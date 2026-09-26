@@ -20,6 +20,7 @@ use crate::connections::ble::{Ble, BleTransport};
 use crate::connections::transport::Transport;
 use crate::connections::Connections;
 use crate::connections::{internet::Internet, lan::Lan};
+use crate::metrics::rpc::Metrics;
 use crate::node::user_accounts::UserAccounts;
 use crate::node::Node;
 use crate::router::users::Users;
@@ -172,7 +173,11 @@ impl Rpc {
 
         match QaulRpc::decode(&data[..]) {
             Ok(message) => {
-                match Modules::try_from(message.module) {
+                let module = Modules::try_from(message.module);
+                if let Ok(module) = module {
+                    state.metrics.rpc_request(module);
+                }
+                match module {
                     Ok(Modules::Node) => {
                         Self::increase_message_counter(state);
                         Node::rpc(
@@ -302,6 +307,9 @@ impl Rpc {
                             message.user_id,
                             message.request_id,
                         );
+                    }
+                    Ok(Modules::Metrics) => {
+                        Metrics::rpc(state, message.data, message.user_id, message.request_id);
                     }
                     Ok(Modules::None) => {
                         log::error!("Message Modules::None received");

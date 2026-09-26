@@ -120,7 +120,7 @@ fn apply_management_outcome(state: &crate::QaulState, outcome: ManagementOutcome
 pub fn qaul_messaging_event(
     state: &crate::QaulState,
     event: QaulMessagingEvent,
-    _module: ConnectionModule,
+    module: ConnectionModule,
 ) {
     match event {
         // received a messaging message
@@ -131,7 +131,7 @@ pub fn qaul_messaging_event(
             );
 
             // forward to messaging module
-            Messaging::received(state, message);
+            Messaging::received(state, message, module);
         }
     }
 }
@@ -161,6 +161,7 @@ pub fn ping_event(
             let rtt_micros = u32::try_from(
                 duration.as_secs() * 1_000_000 + (duration.subsec_nanos() / 1_000) as u64,
             );
+            state.metrics.neighbour_rtt(module, duration);
             if let Some(router_v2) = state.get_router_v2() {
                 match Multikey::try_from_peer_id(&peer) {
                     Ok(mk) => {
