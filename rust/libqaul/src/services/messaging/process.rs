@@ -298,6 +298,30 @@ impl MessagingProcess {
         let envelope = container.envelope.ok_or(ReceiveOutcome::NoEnvelope)?;
         let sender_id =
             PeerId::from_bytes(&envelope.sender_id).map_err(|_| ReceiveOutcome::InvalidId)?;
+        // check sender_id
+        let sender_id;
+        match PeerId::from_bytes(&envelope.sender_id) {
+            Ok(v) => {
+                sender_id = v;
+            }
+            _ => {
+                log::error!("Error retrieving PeerId");
+                return Ok(());
+            }
+        }
+
+        // check key
+        let key;
+        let rs = state.get_router();
+        match router::users::Users::resolve_pub_key(&rs, &sender_id) {
+            Some(v) => {
+                key = v;
+            }
+            _ => {
+                log::error!("No key found for user {}", sender_id.to_base58());
+                return;
+            }
+        }
 
         // verify sign
         let rs = state.get_router();
