@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../styles/chat_surface_shadows.dart';
 import '../../styles/qaul_color_sheet.dart';
 import '../chat/chat_header.dart' show kChatHeaderToolbarHeight;
 
@@ -18,20 +19,6 @@ Color _headerDividerColor(ThemeData theme) {
 }
 
 Color _headerTextColor(ThemeData theme) => theme.colorScheme.onSurface;
-
-BoxShadow _headerShadow(ThemeData theme) {
-  if (theme.platform == TargetPlatform.iOS) {
-    return const BoxShadow(color: Colors.transparent);
-  }
-
-  return theme.brightness == Brightness.dark
-      ? const BoxShadow(
-          offset: Offset(0, 10),
-          blurRadius: 7,
-          color: Color(0x66000000),
-        )
-      : const BoxShadow(blurRadius: 5, color: Color(0x33000000));
-}
 
 class QaulPageHeader extends StatelessWidget implements PreferredSizeWidget {
   const QaulPageHeader({
@@ -92,7 +79,10 @@ class QaulPageHeader extends StatelessWidget implements PreferredSizeWidget {
               width: _kDividerWidth,
             ),
           ),
-          boxShadow: [_headerShadow(theme)],
+          boxShadow: chatSurfaceShadows(
+            theme.brightness,
+            direction: ChatSurfaceShadowDirection.below,
+          ),
         ),
         child: Material(
           color: Colors.transparent,
