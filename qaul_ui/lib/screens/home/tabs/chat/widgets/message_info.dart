@@ -73,7 +73,7 @@ class _MessageInfoSheet extends StatelessWidget {
                       onPressed: onClosePressed,
                       icon: Icon(
                         Icons.close,
-                        size: 48,
+                        size: 24,
                         color: colorScheme.onSurfaceVariant,
                       ),
                     ),

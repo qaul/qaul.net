@@ -1,14 +1,13 @@
 import 'package:flutter/material.dart';
 
 import '../../styles/qaul_color_sheet.dart';
+import '../chat/chat_header.dart' show kChatHeaderToolbarHeight;
 
 const Color kQaulPageHeaderControlColor = Color(0xFF999999);
-const double kQaulPageHeaderHeight = 82;
+const double kQaulPageHeaderHeight = kChatHeaderToolbarHeight;
 const double _kDividerWidth = 0.5;
-const double _kHorizontalPadding = 12;
-const double _kBackVisualGap = 4;
-const double _kVisualTitleGap = 12;
-const double _kControlIconSize = 30;
+const double _kVisualTitleGap = 9;
+const double _kControlIconSize = 20;
 
 Color _headerShellColor(ThemeData theme) {
   return QaulColorSheet(theme.brightness).background;
@@ -62,8 +61,6 @@ class QaulPageHeader extends StatelessWidget implements PreferredSizeWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isIOS = theme.platform == TargetPlatform.iOS;
-    final horizontalPadding = isIOS ? 16.0 : _kHorizontalPadding;
     final hasSubtitle = subtitle != null && subtitle!.isNotEmpty;
     final titleStyle = (theme.textTheme.titleMedium ?? const TextStyle())
         .copyWith(
@@ -71,7 +68,7 @@ class QaulPageHeader extends StatelessWidget implements PreferredSizeWidget {
           fontSize: 20,
           fontWeight: FontWeight.w400,
           height: 1.2,
-          letterSpacing: 1,
+          letterSpacing: 0.5,
           color: _headerTextColor(theme),
         );
     final subtitleStyle = (theme.textTheme.bodySmall ?? const TextStyle())
@@ -102,7 +99,10 @@ class QaulPageHeader extends StatelessWidget implements PreferredSizeWidget {
           child: SizedBox(
             height: height,
             child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
+              padding: EdgeInsetsDirectional.only(
+                start: showBackButton ? 10 : 20,
+                end: 8,
+              ),
               child: IconTheme(
                 data: const IconThemeData(
                   color: kQaulPageHeaderControlColor,
@@ -112,15 +112,21 @@ class QaulPageHeader extends StatelessWidget implements PreferredSizeWidget {
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     if (showBackButton) ...[
-                      IconButton(
-                        tooltip:
-                            backButtonTooltip ??
-                            MaterialLocalizations.of(context).backButtonTooltip,
-                        onPressed:
-                            onBackPressed ?? () => Navigator.maybePop(context),
-                        icon: const Icon(Icons.arrow_back_rounded),
+                      SizedBox.square(
+                        dimension: 40,
+                        child: IconButton(
+                          padding: EdgeInsets.zero,
+                          tooltip:
+                              backButtonTooltip ??
+                              MaterialLocalizations.of(
+                                context,
+                              ).backButtonTooltip,
+                          onPressed:
+                              onBackPressed ??
+                              () => Navigator.maybePop(context),
+                          icon: const Icon(Icons.arrow_back_rounded),
+                        ),
                       ),
-                      const SizedBox(width: _kBackVisualGap),
                     ],
                     if (leadingVisual != null) ...[
                       leadingVisual!,
