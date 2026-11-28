@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qaul_components/qaul_components.dart';
-import 'package:qaul_components/styles/chat_surface_shadows.dart';
 
 void main() {
   for (final brightness in Brightness.values) {
