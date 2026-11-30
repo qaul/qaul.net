@@ -13,10 +13,12 @@ use futures_ticker::Ticker;
 use std::collections::BTreeMap;
 use std::fs::File;
 use std::path::Path;
+use std::sync::atomic::Ordering::SeqCst;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, SystemTime};
 
+use crate::connections::lan::Lan;
 use crate::rpc::authentication::AuthenticationState;
 use crate::rpc::sys::SysRpcState;
 use crate::rpc::RpcState;
@@ -642,6 +644,8 @@ impl Libqaul {
     ) {
         // Take a snapshot of the router state once; it doesn't change after init.
         let router = self.state.get_router();
+        let mut last_tick = SystemTime::now();
+        let mut last_quic = true;
         loop {
             let evt = {
                 let lan_fut = lan.swarm.next().fuse();
@@ -699,8 +703,8 @@ impl Libqaul {
                                 match error {
                                     libp2p::swarm::DialError::Transport(unreachable_addrs) => {
                                         for (addr, _) in unreachable_addrs {
-                                            if Internet::is_active_connection(&*self.state, &addr){
-                                                self.state.connections.internet.add_reconnection(addr);
+                                            if let Some(conf) = Internet::config_address(&*self.state, &addr) {
+                                                self.state.connections.internet.add_reconnection(conf);
                                             }
                                         }
                                     },
@@ -713,6 +717,8 @@ impl Libqaul {
                                 match endpoint{
                                     libp2p::core::ConnectedPoint::Dialer{address, ..} =>{
                                         log::info!("connection established! peer={}, endpoint={}", peer_id.to_base58(), address.to_string());
+                                        // Key by the config entry (we may dial a QUIC entry as TCP in the background on iOS, then it needs converted to QUIC here).
+                                        let address = Internet::config_address(&*self.state, &address).unwrap_or(address);
                                         self.state.connections.internet.remove_reconnection(address.clone());
                                         self.state.connections.internet.add_connection(address.to_string(), &peer_id);
                                     }
@@ -725,8 +731,8 @@ impl Libqaul {
 
                                 match endpoint {
                                     libp2p::core::ConnectedPoint::Dialer{address, ..} =>{
-                                        if Internet::is_active_connection(&*self.state, &address){
-                                            self.state.connections.internet.add_reconnection(address);
+                                        if let Some(conf) = Internet::config_address(&*self.state, &address) {
+                                            self.state.connections.internet.add_reconnection(conf);
                                         }
                                     }
                                     _ => {}
@@ -755,7 +761,7 @@ impl Libqaul {
             };
 
             if let Some(event) = evt {
-                self.handle_event(event, lan, internet, ble).await;
+                self.handle_event(event, lan, internet, ble, &mut last_tick, &mut last_quic).await;
             }
         }
     }
@@ -767,6 +773,8 @@ impl Libqaul {
         lan: &mut connections::lan::Lan,
         internet: &mut connections::internet::Internet,
         ble: &mut BleTransport,
+        last_tick: &mut SystemTime,
+        last_quic: &mut bool,
     ) {
         // Reuse the router snapshot taken in event_loop() instead of cloning the Arc again.
         let router = self.state.get_router();
@@ -921,9 +929,33 @@ impl Libqaul {
                 }
             }
             EventType::ReConnecting => {
+                let gap = SystemTime::now().duration_since(*last_tick).unwrap_or(Duration::ZERO);
+                let quic_state_wanted = self.state.connections.quic_enabled.load(SeqCst);
+                // iOS only for now: only iOS can chnage the quic state and we only check for the gap on iOS.
+                // However, this bug may exist on android/linux, this needs investigated but for now we keep it locked to iOS.
+                if (cfg!(target_os = "ios") && gap > Duration::from_secs(3)) || quic_state_wanted != *last_quic {
+                    // Rebuild the swarms when:
+                    // 1. the tick gap shows the app was frozen (ios has left the suspended state, TCP sockets may have been reclaimed)
+                    // 2. the quic flag flipped (iOS entered the foreground or background, QUIC has problems in background)
+
+                    // Quinns UDP driver can't be stopped on its own, so we need to drop it before it suspends,
+                    // and return it only when we enter the foreground again. While in the background, TCP is used instead.
+                    // If this isn't enforced, Quinn can cause a fatal crash on iOS when it returns from suspension,
+                    // due to the UDP driver maxing out CPU trying to read from the sockets it has lost. 
+                    let node_keys: libp2p::identity::Keypair = Node::get_keys(&self.state);
+
+                    internet.temp_stop();
+                    lan.temp_stop();
+
+                    *internet = Internet::init(&self.state, &node_keys).await;
+                    *lan = Lan::init(&self.state, &node_keys).await;
+                    log::info!("rebuilding LAN/Internet swarms: gap {:?}, quic {} -> {}", gap, *last_quic, quic_state_wanted);
+                    *last_quic = quic_state_wanted;
+                }
+                *last_tick = SystemTime::now();
                 if let Some(addr) = self.state.connections.internet.check_reconnection() {
                     log::trace!("redial....: {:?}", addr);
-                    Internet::peer_redial(&addr, &mut internet.swarm).await;
+                    Internet::peer_redial(&addr, internet.quic, &mut internet.swarm).await;
                     self.state.connections.internet.set_redialed(&addr);
                 }
             }
