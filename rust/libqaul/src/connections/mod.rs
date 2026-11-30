@@ -93,6 +93,8 @@ pub struct ConnectionsState {
     pub ble: ble::BleModuleState,
     /// Consecutive ping failures per neighbour, shared by LAN and Internet.
     pub ping_failures: PingFailureTracker,
+    /// If QUIC is allowed (only ever false on iOS when the app is in the background)
+    pub quic_enabled: std::sync::atomic::AtomicBool,
 }
 
 impl ConnectionsState {
@@ -101,6 +103,7 @@ impl ConnectionsState {
         Self {
             internet: internet::InternetState::new(),
             ble: ble::BleModuleState::new(),
+            quic_enabled: std::sync::atomic::AtomicBool::new(true),
             ping_failures: PingFailureTracker::new(),
         }
     }
@@ -309,7 +312,7 @@ impl Connections {
                                         if connected == false
                                             && matches!(internet.status(), TransportStatus::Running)
                                         {
-                                            Internet::peer_dial(address, &mut internet.swarm);
+                                            Internet::peer_dial(address, internet.quic, &mut internet.swarm);
                                         }
                                     }
                                 }
@@ -475,7 +478,7 @@ impl Connections {
                                         Ok(address) => {
                                             if matches!(internet.status(), TransportStatus::Running)
                                             {
-                                                Internet::peer_dial(address, &mut internet.swarm);
+                                                Internet::peer_dial(address, internet.quic, &mut internet.swarm);
                                             }
                                         }
                                         Err(e) => {
