@@ -611,15 +611,14 @@ impl Internet {
 
     /// Convert quic address to tcp equivalent: /udp/X/quic-v1 -> /tcp/X, anything else returns unchanged.
     pub fn quic_to_tcp(addr: &Multiaddr) -> Multiaddr { 
-        let addresse = if addr.to_string().contains("/quic-v1") {
+        if addr.to_string().contains("/quic-v1") {
             match addr.to_string().replace("/udp/", "/tcp/").replace("/quic-v1", "").parse() {
                 Ok(tcp) => tcp,
                 Err(_) => addr.clone(),
             }
         } else {
             addr.clone()
-        };
-        addresse
+        }
     }
 
     /// Same as `stop()` but without persisting the configuration to have internet active = false, as this stop is only
