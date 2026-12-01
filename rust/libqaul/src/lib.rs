@@ -1102,6 +1102,7 @@ impl Libqaul {
             }
             EventType::RouterV2Outbound => {
                 const MAX_PER_TICK: usize = 64;
+                let router_v2 = self.state.get_router_v2();
                 let mut guard = self.router_v2_rx.lock().unwrap();
                 if let Some(rx) = guard.as_mut() {
                     for _ in 0..MAX_PER_TICK {
@@ -1114,6 +1115,16 @@ impl Libqaul {
                                 );
                             }
                             transport => {
+                                // a disabled transport drops what it is
+                                // handed, so it is not counted as sent
+                                let enabled = match transport {
+                                    ConnectionModule::Lan => lan.is_enabled(),
+                                    ConnectionModule::Internet => internet.is_enabled(),
+                                    _ => ble.is_enabled(),
+                                };
+                                if let (true, Some(r)) = (enabled, router_v2.as_ref()) {
+                                    r.count_outbound(&msg);
+                                }
                                 log::info!(
                                     "router_v2 SEND → peer={} transport={:?} type={:#04x} bytes={}",
                                     msg.peer,

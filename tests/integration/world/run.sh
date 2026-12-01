@@ -28,8 +28,13 @@
 #   -m        after the check, send messages between chosen pairs and time
 #             them (traffic.py, scenario 2); results/traffic-<tag>.json
 #   -f NAME   then run a failure scenario (scenario.py): s1-down, t1-outage,
-#             bridge-cut or walkaway; results/scenario-<name>-<tag>.json.
+#             bridge-cut, walkaway, walkaway-one or t1-down;
+#             results/scenario-<name>-<tag>.json.
 #             Faults are applied from the laptop and always cleared after.
+#   -W NAME   -f walkaway-one: the member who walks away (default: by seed)
+#   -q SECS   after the check, leave the network alone for SECS: the steady
+#             state window for lab/overhead.py; results/quiet-<tag>.json.
+#             Runs before -m and -f.
 #   -j        scenario 1: instead of dialling the whole Internet side at once,
 #             dial the backbone, then one community at a time (stagger.py);
 #             results/stagger-<tag>.json. The check is then timed from the
@@ -56,8 +61,10 @@ MESSAGES=""
 SCENARIO=""
 STAGGER=""
 GAP=180
+QUIET=""
+WHO=""
 
-while getopts "w:1s:HS:mf:jg:" opt; do
+while getopts "w:1s:HS:mf:jg:q:W:" opt; do
   case "$opt" in
     w) WORLD="$OPTARG" ;;
     1) V1="--v1" ;;
@@ -68,6 +75,8 @@ while getopts "w:1s:HS:mf:jg:" opt; do
     f) SCENARIO="$OPTARG" ;;
     j) STAGGER=1 ;;
     g) GAP="$OPTARG" ;;
+    q) QUIET="$OPTARG" ;;
+    W) WHO="$OPTARG" ;;
     *) echo "unknown option; see the header for usage"; exit 2 ;;
   esac
 done
@@ -234,6 +243,16 @@ step "check (directory re-read for up to ${SETTLE}s after the dial)"
   --json "$RESULTS/world-check-$TAG.json"
 CHECK_RC=$?
 
+if [[ -n $QUIET ]]; then
+  step "quiet: ${QUIET}s with nothing done to the network (steady state)"
+  Q_START="$(date +%s.%N)"
+  sleep "$QUIET"
+  Q_END="$(date +%s.%N)"
+  printf '{"tag": "%s", "secs": %s, "t_start": %s, "t_end": %s}\n' \
+    "$TAG" "$QUIET" "$Q_START" "$Q_END" > "$RESULTS/quiet-$TAG.json"
+  echo "  window written to $RESULTS/quiet-$TAG.json"
+fi
+
 TRAFFIC_RC=""
 if [[ -n $MESSAGES ]]; then
   if [[ -n $V1 ]]; then
@@ -259,7 +278,9 @@ if [[ -n $SCENARIO ]]; then
     echo "(-f skipped on the v1 arm: the scenarios read v2 state)"
   else
     step "failure scenario: $SCENARIO"
-    ./scenario.py --roles "$ROLES" "${HYB[@]}" "$SCENARIO" \
+    WHO_ARG=()
+    [[ -n $WHO ]] && WHO_ARG=(--who "$WHO")
+    ./scenario.py --roles "$ROLES" "${HYB[@]}" "$SCENARIO" "${WHO_ARG[@]}" \
       --json "$RESULTS/scenario-$SCENARIO-$TAG.json"
     SCENARIO_RC=$?
     ./faults.py --roles "$ROLES" clear  # belt and braces: scenario.py clears too

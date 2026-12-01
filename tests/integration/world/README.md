@@ -26,7 +26,7 @@ The star suite in `../communities/` is left as it is: the results in
 | `egress_check.sh` | Plan step 3: hybrid lab with no daemons, egress up, ping the server from each far gateway |
 | `common.sh` | Archive-and-scan and teardown, shared by `run.sh` and `egress_check.sh` |
 | `faults.py` | Faults from the laptop (root): cut and restore a lab link (tc matchall at pref 1, both ends), isolate and rejoin a node (its `dl-` port), cut and restore a far gateway's egress (nft, top of the forward chain). `clear` undoes them all. |
-| `scenario.py` | Failure scenarios (`s1-down`, `t1-outage`, `bridge-cut`, `walkaway`), run by `run.sh -f NAME`. A probe sends messages throughout; every 5 s it samples gateway role, links, subscriptions, manifests and directories. It prints a timeline against the spec's predictions and writes `results/scenario-<name>-<tag>.json`. A member left without a gateway for 30 s (`--stuck-after`) gets one snapshot of its own routing table, manifests and delegations, plus one contrast member that did move; the report shows which gateways each could pick under §10.3. |
+| `scenario.py` | Failure scenarios (`s1-down`, `t1-outage`, `bridge-cut`, `walkaway`, `walkaway-one`, `t1-down`), run by `run.sh -f NAME`. `walkaway-one` isolates one member (`-W NAME`, else chosen by seed); `t1-down` isolates gateway T1 entirely, radio and Internet (and its egress in a hybrid run). A probe sends messages throughout; every 5 s it samples gateway role, links, subscriptions, manifests and directories. It prints a timeline against the spec's predictions and writes `results/scenario-<name>-<tag>.json`. A member left without a gateway for 30 s (`--stuck-after`) gets one snapshot of its own routing table, manifests and delegations, plus one contrast member that did move; the report shows which gateways each could pick under §10.3. |
 | `stagger.py` | Scenario 1, run by `run.sh -j`: dials the backbone, then one community at a time (`-g`, default 180 s apart), instead of the whole Internet side at once. Every 5 s it samples each gateway's role, links, manifest version and directory, and each member's gateway. Per community it reports, from that community's dial: links up, gateway role, manifest bumps, members registered, when every gateway already online lists all of its users, and when its own gateways list everyone already online. Writes `results/stagger-<tag>.json`; the check that follows is timed from the last dial. |
 | `draw_world.py` | Draws a world as an SVG (`diagrams/<name>.svg`): every node and link at the generator's own positions, real-Internet links marked. A world whose Internet links form one loop (ring-1) is drawn as a ring, laptop half left and server half right. |
 | `worldlib.py` | Shared helpers |
@@ -48,7 +48,9 @@ sudo QAUL_ROUTING_V2=1 RUST_LOG='libqaul::router_v2=debug,libqaul=info' \
 | `-1` | v1 arm. Erase `QAUL_ROUTING_V2` too. |
 | `-s SECS` | How long `check.py` keeps re-reading the directory after the dial; default 300 |
 | `-m` | After the check, scenario 2: timed messages between chosen pairs (`traffic.py`) |
-| `-f NAME` | After the check, a failure scenario (`scenario.py`): `s1-down`, `t1-outage`, `bridge-cut`, `walkaway` |
+| `-f NAME` | After the check, a failure scenario (`scenario.py`): `s1-down`, `t1-outage`, `bridge-cut`, `walkaway`, `walkaway-one`, `t1-down` |
+| `-W NAME` | With `-f walkaway-one`: the member who walks away; default chosen by seed |
+| `-q SECS` | After the check, leave the network alone for SECS: the steady-state window for `../lab/overhead.py`. Writes `results/quiet-<tag>.json`. Runs before `-m` and `-f`. |
 | `-j` | Scenario 1: step 5 dials the backbone, then one community at a time (`stagger.py`). v2 only. |
 | `-g SECS` | With `-j`: seconds between two communities' dials; default 180 |
 | `-H` | Hybrid run: S1 and r1 on test.qaul.net, started beforehand (see "The hybrid run") |
@@ -75,6 +77,33 @@ The sequence:
 7. Archive every node's log and the results to `../runs/`, then scan every log
    for LAN traffic between spheres. A crossing fails the run, as a failed
    check does.
+
+### Per-node overhead (`../lab/overhead.py`)
+
+Every node writes a cumulative `router_v2 TRAFFIC` log line every 5 s
+(`rust/libqaul/src/router_v2/traffic.rs`): messages, application bytes, index
+mappings and routing entries per direction, transport and message kind, with
+management split into a node's own and what it only forwards. Any window of a
+run is the difference of two lines, so the analysis reads only the archive:
+
+```sh
+../lab/overhead.py ../runs/<archive> [--phase quiet --phase walkaway-one:] [--nodes] [--csv FILE]
+```
+
+It cuts bring-up, formation (or each `-j` community step), the `-q` quiet window
+and each scenario phase from the archive's results, and prints per-node median,
+p90 and max per kind for members, gateways (LAN side and Internet side apart),
+servers and remote users. For a scenario it also lists each node's traffic
+above its baseline rate. `--nodes` adds a table of every node for each phase;
+`--csv` writes those rows for a spreadsheet. A wire-byte ESTIMATE (app bytes + messages x a fixed
+per-message libp2p cost from the 2026-11-07 capture) is printed apart from the
+measured numbers.
+
+A steady state, then one person walking away:
+
+```sh
+sudo ... ./run.sh -w world-1 -q 600 -f walkaway-one
+```
 
 ### Why one apply, before the daemons
 

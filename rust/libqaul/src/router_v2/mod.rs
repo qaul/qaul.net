@@ -11,7 +11,7 @@
 
 use std::{
     collections::{HashMap, HashSet, VecDeque},
-    sync::{atomic::AtomicU32, Arc, RwLock},
+    sync::{atomic::AtomicU32, Arc, Mutex, RwLock},
 };
 
 use libp2p::{identity::Keypair, PeerId};
@@ -34,6 +34,7 @@ use crate::{
         manifest::{ChunkAssembler, Manifest, ManifestLog},
         seq::SeqNum,
         table::{Nodes, RoutingTable, Users},
+        traffic::TrafficCounters,
     },
     storage::configuration::RoutingV2Options,
 };
@@ -52,6 +53,7 @@ pub mod receive;
 pub mod seq;
 pub mod state;
 pub mod table;
+pub mod traffic;
 
 #[derive(Debug, thiserror::Error)]
 pub enum RoutingV2Error {
@@ -261,6 +263,8 @@ pub struct RouterV2State {
     pub manifest_serve_window: RwLock<HashMap<PeerId, VecDeque<u64>>>,
     /// spec 3.5
     pub propagation_form: RwLock<PropagationForm>,
+    /// per-kind message and byte totals, instrumentation only
+    pub traffic: Mutex<TrafficCounters>,
 }
 
 impl RouterV2State {
@@ -313,6 +317,7 @@ impl RouterV2State {
             manifest_request_window: RwLock::new(HashMap::new()),
             manifest_serve_window: RwLock::new(HashMap::new()),
             propagation_form: RwLock::new(PropagationForm::User),
+            traffic: Mutex::new(TrafficCounters::default()),
         };
         (state, rx)
     }

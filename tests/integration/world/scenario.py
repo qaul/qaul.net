@@ -15,6 +15,11 @@ measured.
                restored.
   walkaway     10% of the members with a gateway walk out of range of
                everyone at once, then come back.
+  walkaway-one one member with a gateway (--who, else chosen by --seed) walks
+               out of range of everyone, then comes back.
+  t1-down      gateway T1 drops off the network entirely: its radio links and
+               its Internet link (in a hybrid run, its egress too). Held
+               --hold s, then restored.
 
 Every --interval seconds it samples:
   gateway      which lab nodes hold the gateway role (router v2 status)
@@ -425,16 +430,48 @@ def define(w: World, name_: str, args, rng) -> dict:
                     "X1 drops Y's users from its manifest within ~95 s (§10.7)",
                     "other gateways follow a few seconds per hop later",
                     "after the restore, Y re-delegates to X1 and reappears"]}
-    if name_ == "walkaway":
+    if name_ == "t1-down":
+        t1 = w.id("T1")
+        cut_ = [lambda: faults.isolate(t1)]
+        fix_ = [lambda: faults.rejoin(t1)]
+        how = "T1 isolated: every radio and lab Internet link"
+        if w.hybrid and t1 in egress_nodes(roles):
+            cut_.append(lambda: faults.cut_egress(t1))
+            fix_.append(lambda: faults.restore_egress(t1))
+            how += ", and its egress"
+        cut = lambda: [f() for f in cut_]
+        fix = lambda: [f() for f in fix_]
+        on_t1 = [m for m in w.members("T") if w.baseline_gateway(m) == t1]
+        on_t3 = [m for m in w.members("T") if w.baseline_gateway(m) == w.id("T3")]
+        wanted = [("on T1, must move", x_senders, on_t1), ("on T1, must move", x_senders, on_t1),
+                  ("on T1, must move", x_senders, on_t1), ("control, on T3", x_senders, on_t3)]
+        return {"how": how,
+                "phases": [("baseline", args.baseline, None), ("fault", args.hold or 180, cut),
+                           ("recovery", args.after or 240, fix)],
+                "watch": w.members("T"),
+                "observers": [w.id(g) for g in ("T3", "V2", "X1", "S2") if w.id(g) in w.nodes],
+                "pairs": probe_pairs(w, rng, wanted),
+                "predict": [
+                    "T1's neighbours retire it within 10-15 s (pings every 5 s, 2 misses)",
+                    "its routing entries expire after 35 s (§7.5)",
+                    "its members re-delegate to T2/T3 (§10.3)",
+                    "on return: an INDEX_DUMP to each neighbour (§8.4), manifest pulls (§10.8)"]}
+    if name_ in ("walkaway", "walkaway-one"):
         cands = [m for m in w.lab if w.roles["nodes"][m]["role"] == "member"
                  and w.baseline_gateway(m)]
-        k = max(1, math.ceil(0.10 * len(cands)))
-        away = sorted(rng.sample(cands, k))
+        if name_ == "walkaway-one" and args.who:
+            m = w.id(args.who) if args.who in roles["by_name"] else args.who
+            if m not in cands:
+                raise SystemExit(f"{args.who} is not a lab member with a gateway")
+            away = [m]
+        else:
+            k = 1 if name_ == "walkaway-one" else max(1, math.ceil(0.10 * len(cands)))
+            away = sorted(rng.sample(cands, k))
         cut = lambda: [faults.isolate(m) for m in away]
         fix = lambda: [faults.rejoin(m) for m in away]
         wanted = [("walked away", x_senders, [m]) for m in away[:5]]
         wanted.append(("control", x_senders, [m for m in w.members("T", "V") if m not in away]))
-        return {"how": f"{k} members isolated: {', '.join(w.n(m) for m in away)}",
+        return {"how": f"{len(away)} member(s) isolated: {', '.join(w.n(m) for m in away)}",
                 "phases": [("baseline", args.baseline, None), ("fault", args.hold or 150, cut),
                            ("recovery", args.after or 240, fix)],
                 "watch": away,
@@ -642,7 +679,8 @@ def main() -> None:
     ap.add_argument("--roles", required=True)
     ap.add_argument("--hybrid", action="store_true")
     ap.add_argument("--far", action="append", metavar="NAME=MULTIADDR")
-    ap.add_argument("scenario", choices=("s1-down", "t1-outage", "bridge-cut", "walkaway"))
+    ap.add_argument("scenario", choices=("s1-down", "t1-outage", "bridge-cut", "walkaway",
+                                         "walkaway-one", "t1-down"))
     ap.add_argument("--baseline", type=float, default=30)
     ap.add_argument("--hold", type=float, help="fault duration (default per scenario)")
     ap.add_argument("--after", type=float, help="recovery watch (default per scenario)")
@@ -654,6 +692,7 @@ def main() -> None:
     ap.add_argument("--stuck-after", type=float, default=30,
                     help="snapshot a watched member's own view once it has had no gateway "
                          "this long (s) after the baseline")
+    ap.add_argument("--who", help="walkaway-one: the member who walks away (name or lab id)")
     ap.add_argument("--json")
     args = ap.parse_args()
 
@@ -675,6 +714,7 @@ def main() -> None:
     samples, events = [], []
     stuck = StuckWatch(w, spec["watch"], args.stuck_after)
     t0 = time.time()
+    t_end = None
     try:
         for phase, dur, action in spec["phases"]:
             if action:
@@ -692,6 +732,7 @@ def main() -> None:
                 stuck.check(s, in_fault=phase != "baseline")
                 probe.poll()
                 time.sleep(max(0.0, args.interval - (time.time() - tick)))
+        t_end = time.time()  # the last phase ends here; the late-delivery look is not in it
         # a last look for late deliveries
         time.sleep(args.interval)
         probe.poll()
@@ -710,6 +751,7 @@ def main() -> None:
         with open(args.json, "w") as f:
             json.dump({"scenario": args.scenario, "world": roles["name"], "hybrid": args.hybrid,
                        "how": spec["how"], "predict": spec["predict"], "events": events,
+                       "t_end": t_end,
                        "baseline": base, "samples": samples, "result": result,
                        "snapshots": stuck.snaps}, f, indent=1)
         print(f"\nwrote {args.json}")

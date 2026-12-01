@@ -57,7 +57,7 @@ pub fn qaul_info_event(state: &crate::QaulState, event: QaulInfoEvent, module: C
 pub fn qaul_management_event(
     state: &crate::QaulState,
     event: QaulManagementEvent,
-    _module: ConnectionModule,
+    module: ConnectionModule,
 ) {
     match event {
         QaulManagementEvent::Message(message) => {
@@ -65,6 +65,8 @@ pub fn qaul_management_event(
                 log::trace!("management message received while routing v1 is active, dropping");
                 return;
             };
+
+            router_v2.count_inbound_management(module, &message.data);
 
             let outcome = router_v2.on_management_received(
                 message.received_from,
