@@ -29,7 +29,7 @@ use libp2p::{
     tcp, yamux, Multiaddr, PeerId, SwarmBuilder,
 };
 use prost::Message;
-use std::time::Duration;
+use std::{sync::atomic::Ordering::SeqCst, time::Duration};
 
 use crate::connections::transport::{
     Transport, TransportCapabilities, TransportError, TransportStatus,
@@ -163,6 +163,7 @@ pub struct Lan {
     pub swarm: Swarm<QaulLanBehaviour>,
     status: TransportStatus,
     listener_ids: Vec<ListenerId>,
+    quic: bool,
 }
 
 impl Transport for Lan {
@@ -223,6 +224,10 @@ impl Transport for Lan {
 
         let config = Configuration::get(state);
         for listen in &config.lan.listen {
+
+            if listen.contains("quic") && !self.quic {
+                continue;
+            }
             match listen.parse() {
                 Ok(addr) => match Swarm::listen_on(&mut self.swarm, addr) {
                     Ok(id) => {
@@ -322,7 +327,10 @@ impl Lan {
         };
         behaviour.floodsub.subscribe(Node::get_topic(state));
 
-        let mut swarm = SwarmBuilder::with_existing_identity(node_keys.to_owned())
+        let quic = state.connections.quic_enabled.load(SeqCst);
+
+        let mut swarm = if quic {
+            SwarmBuilder::with_existing_identity(node_keys.to_owned())
             .with_tokio()
             .with_tcp(
                 tcp::Config::new().nodelay(true),
@@ -339,7 +347,27 @@ impl Lan {
             .with_swarm_config(|cfg| {
                 cfg.with_idle_connection_timeout(Duration::from_secs(u64::MAX))
             })
-            .build();
+            .build()
+        } else {
+            // QUIC disabled, only possible when iOS is in background/suspended
+            SwarmBuilder::with_existing_identity(node_keys.to_owned())
+            .with_tokio()
+            .with_tcp(
+                tcp::Config::new().nodelay(true),
+                noise::Config::new,
+                yamux::Config::default,
+            )
+            .unwrap()
+            .with_behaviour(|key| {
+                log::trace!("internal LAN node ID: {:?}", key.public().to_peer_id());
+                Ok(behaviour)
+            })
+            .unwrap()
+            .with_swarm_config(|cfg| {
+                cfg.with_idle_connection_timeout(Duration::from_secs(u64::MAX))
+            })
+            .build()
+        };
 
         log::trace!("Lan::init() swarm created");
 
@@ -352,6 +380,9 @@ impl Lan {
         let mut listener_ids = Vec::new();
         if active {
             for listen in &config.lan.listen {
+                if listen.contains("quic") && !quic {
+                    continue;
+                }
                 let id =
                     Swarm::listen_on(&mut swarm, listen.parse().expect("can get a local socket"))
                         .expect("swarm can be started");
@@ -369,6 +400,31 @@ impl Lan {
                 TransportStatus::Disabled
             },
             listener_ids,
+            quic,
         }
     }
+
+    /// Same as `stop()` but without persisting the configuration to have internet active = false, as this stop is only
+    /// meant to be used as a temporary internal stoppage, with the assumption that the swarms will be reinitialised 
+    /// in the future, not a user toggle.
+    pub fn temp_stop(&mut self) {
+        if self.status == TransportStatus::Disabled {
+            return;
+        }
+        let n_listeners = self.listener_ids.len();
+
+        for id in self.listener_ids.drain(..) {
+            self.swarm.remove_listener(id);
+        }
+
+        let peers: Vec<PeerId> = self.swarm.connected_peers().cloned().collect();
+        let n_peers = peers.len();
+        for peer in peers {
+            let _ = self.swarm.disconnect_peer_id(peer);
+        }
+
+        self.status = TransportStatus::Disabled;
+        log::info!("LAN temp_stop: removed {} listeners, disconnected {} peers", n_listeners, n_peers);
+    }
+
 }

@@ -24,7 +24,13 @@ import Flutter
               result(nil)
           }
       } else if ("initialized" == call.method) {
-          result(initialized())
+          let ok = initialized()
+          // If the app is launched straight into the background,
+          // didEnterBackground will have fired too early, so sync now.
+          if ok == 1 && application.applicationState == .background {
+              qaul_set_foreground(false)
+          }
+          result(ok)
       } else if ("sendRpcMessage" == call.method) {
           if let args = call.arguments as? Dictionary<String, Any>, let message = args["message"] as? FlutterStandardTypedData {
               let byte = [UInt8](message.data)
@@ -63,6 +69,30 @@ import Flutter
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
     
+  // Drop QUIC before iOS can suspend us: quinns UDP driver spins and causes crash on sockets iOS reclaims during 
+  // suspension. The background task keeps awake long enough to rebuild TCP only and for
+  // quinn to close properly while its sockets are still healthy.
+  override func applicationDidEnterBackground(_ application: UIApplication) {
+    super.applicationDidEnterBackground(application)
+    var task: UIBackgroundTaskIdentifier = .invalid
+    task = application.beginBackgroundTask(withName: "qaul-drop-quic") {
+      application.endBackgroundTask(task)
+      task = .invalid
+    }
+    qaul_set_foreground(false)
+    DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+      if task != .invalid {
+        application.endBackgroundTask(task)
+        task = .invalid
+      }
+    }
+  }
+
+  override func applicationWillEnterForeground(_ application: UIApplication) {
+    super.applicationWillEnterForeground(application)
+    qaul_set_foreground(true)
+  }
+
   private func getApplicationDocumentsDirectory() -> String? {
       return NSSearchPathForDirectoriesInDomains(FileManager.SearchPathDirectory.documentDirectory, FileManager.SearchPathDomainMask.userDomainMask, true).first
   }
