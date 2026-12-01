@@ -95,6 +95,9 @@ fn spawn_router_tick(state: Arc<RouterV2State>, storage_path: String) {
             {
                 state.host_manifest_snapshot().save_to_path(&storage_path);
             }
+
+            // overhead measurement: cumulative per-kind totals (traffic.rs)
+            state.log_traffic_if_due(now);
         }
     });
 }

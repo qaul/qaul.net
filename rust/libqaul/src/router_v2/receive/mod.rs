@@ -53,14 +53,17 @@ impl RouterV2State {
             let (header, body_slice) = match Header::decode(buf) {
                 Ok(h) => h,
                 Err(CodecError::BadVersion { payload_len, .. }) => {
-                    let skip = 4 + payload_len;
-                    if buf.len() < skip as usize {
+                    let skip = 4 + payload_len as usize;
+                    if buf.len() < skip {
+                        self.count_inbound_unparsed(transport, buf.len());
                         break;
                     }
-                    buf = &buf[skip as usize..];
+                    self.count_inbound_unparsed(transport, skip);
+                    buf = &buf[skip..];
                     continue;
                 }
                 Err(e) => {
+                    self.count_inbound_unparsed(transport, buf.len());
                     warn!("failed to decode header: {e}");
                     return Ok(());
                 }
@@ -68,12 +71,14 @@ impl RouterV2State {
 
             let payload_len = header.payload_len as usize;
             if body_slice.len() < payload_len {
+                self.count_inbound_unparsed(transport, buf.len());
                 warn!(
                     "received: truncated body, expected {payload_len} got {}",
                     body_slice.len()
                 );
                 return Ok(());
             }
+            self.count_inbound_routing(transport, &buf[..4 + payload_len]);
             let payload = &body_slice[..payload_len];
             buf = &body_slice[payload_len..];
 

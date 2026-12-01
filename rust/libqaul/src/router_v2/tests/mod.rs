@@ -34,5 +34,6 @@ mod self_delegation;
 mod self_entry_rejection;
 mod sphere;
 mod sweep;
+mod traffic;
 mod translate;
 mod v1_bridge;
