@@ -6,6 +6,7 @@ import 'package:flutter/rendering.dart';
 import '../../styles/qaul_color_sheet.dart';
 import '../../styles/qaul_emoji.dart';
 import '../../styles/qaul_text_scaler.dart';
+import 'chat_inline_text.dart';
 import 'chat_mentions.dart';
 import 'chat_message.dart';
 import 'chat_reply_bubble_preview.dart';
@@ -539,7 +540,7 @@ class QaulChatBubble extends StatelessWidget {
                               final messageTextStyle = emojiCount == null
                                   ? ChatBubbleStyle.textStyle
                                   : ChatBubbleStyle.emojiOnlyTextStyle(emojiCount);
-                              final messageSpan = buildChatMentionTextSpan(
+                              final messageSpan = buildChatInlineTextSpan(
                                 text: content,
                                 style: messageTextStyle,
                                 mentionLabels: message.mentionLabels,
@@ -602,7 +603,7 @@ class QaulChatBubble extends StatelessWidget {
                               final replyPreview = message.replyPreview;
                               Widget messageContent;
                               if (!showTimestamp) {
-                                messageContent = RichText(
+                                messageContent = ChatInlineRichText(
                                   textAlign: TextAlign.left,
                                   textWidthBasis: TextWidthBasis.longestLine,
                                   textScaler: textScaler,
@@ -613,7 +614,7 @@ class QaulChatBubble extends StatelessWidget {
                                   crossAxisAlignment: CrossAxisAlignment.end,
                                   children: [
                                     Expanded(
-                                      child: RichText(
+                                      child: ChatInlineRichText(
                                         textAlign: TextAlign.left,
                                         textWidthBasis: TextWidthBasis.longestLine,
                                         textScaler: textScaler,
@@ -630,7 +631,7 @@ class QaulChatBubble extends StatelessWidget {
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
                                     Flexible(
-                                      child: RichText(
+                                      child: ChatInlineRichText(
                                         textAlign: TextAlign.left,
                                         textWidthBasis: TextWidthBasis.longestLine,
                                         textScaler: textScaler,
@@ -646,7 +647,7 @@ class QaulChatBubble extends StatelessWidget {
                                   mainAxisSize: MainAxisSize.min,
                                   crossAxisAlignment: CrossAxisAlignment.stretch,
                                   children: [
-                                    RichText(
+                                    ChatInlineRichText(
                                       textAlign: TextAlign.left,
                                       textWidthBasis: TextWidthBasis.longestLine,
                                       textScaler: textScaler,
@@ -680,7 +681,7 @@ class QaulChatBubble extends StatelessWidget {
                                     mainAxisSize: MainAxisSize.min,
                                     crossAxisAlignment: CrossAxisAlignment.stretch,
                                     children: [
-                                      RichText(
+                                      ChatInlineRichText(
                                         textAlign: TextAlign.left,
                                         textWidthBasis: TextWidthBasis.longestLine,
                                         textScaler: textScaler,
@@ -1004,7 +1005,7 @@ class _QaulMediaCaption extends StatelessWidget {
             if (isPrimary && statusIcon != null) statusIcon,
           ],
         );
-        final caption = RichText(
+        final caption = ChatInlineRichText(
           textAlign: TextAlign.left,
           textWidthBasis: TextWidthBasis.longestLine,
           textScaler: textScaler,
@@ -1062,7 +1063,7 @@ class _QaulMediaCaptionMetrics {
     final textStyle = emojiCount == null
         ? ChatBubbleStyle.textStyle
         : ChatBubbleStyle.emojiOnlyTextStyle(emojiCount);
-    final span = buildChatMentionTextSpan(
+    final span = buildChatInlineTextSpan(
       text: content,
       style: textStyle,
       mentionLabels: message.mentionLabels,

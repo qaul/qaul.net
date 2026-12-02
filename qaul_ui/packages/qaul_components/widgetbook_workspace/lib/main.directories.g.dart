@@ -334,6 +334,12 @@ final directories = <_widgetbook.WidgetbookNode>[
                             .buildIncomingShortUseCase,
                   ),
                   _widgetbook.WidgetbookUseCase(
+                    name: 'Inline formatting and links',
+                    builder:
+                        _qaul_components_widgetbook_use_cases_design_components_chat_bubble_qaul_chat_bubble
+                            .buildInlineFormattingUseCase,
+                  ),
+                  _widgetbook.WidgetbookUseCase(
                     name: 'Interactive — long press',
                     builder:
                         _qaul_components_widgetbook_use_cases_design_components_chat_bubble_qaul_chat_bubble
