@@ -17,6 +17,7 @@ mod handle_node_manifest;
 mod handle_routing_update;
 mod hop_sphere;
 mod management;
+mod manifest_serve;
 mod mapping_sphere;
 mod neighbour_transport;
 mod next_hop;

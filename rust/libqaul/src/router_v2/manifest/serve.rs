@@ -49,7 +49,7 @@ pub fn decide_serve(
         return ServeDecision::Full;
     }
 
-    if !is_fresher_u32(item.have_version, origin.log_base) {
+    if item.have_version != origin.log_base && !is_fresher_u32(item.have_version, origin.log_base) {
         return ServeDecision::Full;
     }
 
