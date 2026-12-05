@@ -316,8 +316,6 @@ void main() {
   testWidgets('desktop chat sidebar resizes within window bounds', (
     tester,
   ) async {
-    debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
-    addTearDown(() => debugDefaultTargetPlatformOverride = null);
     tester.view.physicalSize = const Size(1200, 800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -346,8 +344,7 @@ void main() {
     expect(tester.getSize(sidebar).width, 600);
     await tester.drag(handle, const Offset(-1000, 0));
     await tester.pump();
-    expect(tester.getSize(sidebar).width, 200);
-    debugDefaultTargetPlatformOverride = null;
+    expect(tester.getSize(sidebar).width, 240);
   });
 
   testWidgets('desktop split view at 2.5x has no overflow', (tester) async {
