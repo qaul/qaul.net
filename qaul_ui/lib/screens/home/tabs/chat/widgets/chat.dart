@@ -16,8 +16,9 @@ import 'package:flutter_chat_ui/flutter_chat_ui.dart'
         Chat,
         DefaultChatTheme,
         EmojiEnlargementBehavior,
-        InputOptions,
         ImageGallery,
+        ImageGalleryOptions,
+        InputOptions,
         SendButtonVisibilityMode,
         SystemMessage,
         TextMessage;
@@ -34,6 +35,7 @@ import 'package:mime/mime.dart';
 import 'package:open_filex/open_filex.dart';
 import 'package:path/path.dart' hide context, Context;
 import 'package:path_provider/path_provider.dart';
+import 'package:photo_view/photo_view.dart' show PhotoViewComputedScale;
 import 'package:qaul_components/qaul_components.dart' hide QaulAvatar;
 import 'package:qaul_rpc/qaul_rpc.dart';
 import 'package:record/record.dart';
@@ -286,34 +288,6 @@ class ChatScreen extends StatefulHookConsumerWidget {
 
 class _ChatScreenState extends ConsumerState<ChatScreen>
     with SingleTickerProviderStateMixin {
-  void _openDesktopImageGallery(
-    types.ImageMessage selected,
-    List<types.Message> messages,
-  ) {
-    final images = messages.whereType<types.ImageMessage>().where(
-      (message) => !_isReceivingAttachment(message),
-    ).toList();
-    final index = images.indexWhere((message) => message.id == selected.id);
-    if (index < 0) return;
-    final controller = PageController(initialPage: index);
-    showDialog<void>(
-      context: context,
-      useRootNavigator: true,
-      useSafeArea: false,
-      builder: (dialogContext) => Material(
-        color: Colors.black,
-        child: ImageGallery(
-          images: [
-            for (final image in images)
-              PreviewImage(id: image.id, uri: image.uri),
-          ],
-          pageController: controller,
-          onClosePressed: () => Navigator.of(dialogContext).pop(),
-        ),
-      ),
-    ).whenComplete(controller.dispose);
-  }
-
   ChatRoom get room => widget.room;
 
   User get user => widget.user;
@@ -343,8 +317,46 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
   late final AnimationController _copyFeedbackFadeController;
   int _copyRequestVersion = 0;
 
-  bool get _canShareFromContextMenu =>
-      !(Platform.isLinux || Platform.isMacOS || Platform.isWindows);
+  bool get _isDesktopPlatform =>
+      Platform.isLinux || Platform.isMacOS || Platform.isWindows;
+
+  bool get _canShareFromContextMenu => !_isDesktopPlatform;
+
+  void _openDesktopImageGallery(
+    types.ImageMessage selected,
+    List<types.Message> messages,
+  ) {
+    // Messages are newest-first; the gallery pages oldest to newest, as
+    // flutter_chat_ui's built-in gallery does on mobile.
+    final images = messages.reversed
+        .whereType<types.ImageMessage>()
+        .where((message) => !_isReceivingAttachment(message))
+        .toList();
+    final index = images.indexWhere((message) => message.id == selected.id);
+    if (index < 0) return;
+    final controller = PageController(initialPage: index);
+    showDialog<void>(
+      context: context,
+      useRootNavigator: true,
+      useSafeArea: false,
+      builder: (dialogContext) => Material(
+        color: Colors.black,
+        child: ImageGallery(
+          images: [
+            for (final image in images)
+              PreviewImage(id: image.id, uri: image.uri),
+          ],
+          pageController: controller,
+          // flutter_chat_ui's defaults for its built-in gallery.
+          options: ImageGalleryOptions(
+            minScale: PhotoViewComputedScale.contained,
+            maxScale: PhotoViewComputedScale.covered,
+          ),
+          onClosePressed: () => Navigator.of(dialogContext).pop(),
+        ),
+      ),
+    ).whenComplete(controller.dispose);
+  }
 
   void _handleMessageLongPress(
     BuildContext messageContext,
@@ -1203,8 +1215,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
                     days: 365,
                   ).inMilliseconds,
                   messages: chatMessages,
-                  disableImageGallery:
-                      Platform.isLinux || Platform.isMacOS || Platform.isWindows,
+                  disableImageGallery: _isDesktopPlatform,
                   onSendPressed: sendMessage,
                   inputOptions: const InputOptions(
                     sendButtonVisibilityMode: SendButtonVisibilityMode.always,
@@ -1286,10 +1297,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
                   ),
                   onMessageLongPress: _handleMessageLongPress,
                   onMessageTap: (context, message) async {
-                    if ((Platform.isLinux ||
-                            Platform.isMacOS ||
-                            Platform.isWindows) &&
-                        message is types.ImageMessage) {
+                    if (_isDesktopPlatform && message is types.ImageMessage) {
                       _openDesktopImageGallery(message, chatMessages);
                       return;
                     }
