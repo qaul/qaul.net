@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:ui' show PointerDeviceKind;
 
 import 'package:audioplayers/audioplayers.dart';
@@ -310,7 +311,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
   _PendingFilePreview? _pendingFilePreview;
   String? _activeRoomIdBase58;
   String? _forwardDraftRoomIdBase58;
-  String? _selectedContextMenuMessageId;
   final _selectedContextMenuMessageIdNotifier = ValueNotifier<String?>(null);
   String? _activeMessageSelectionGestureId;
   OverlayEntry? _copyFeedbackEntry;
@@ -408,19 +408,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
       useSafeArea: false,
       barrierColor: Colors.transparent,
       builder: (dialogContext) {
-        final menu = DecoratedBox(
-          decoration: BoxDecoration(
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.28),
-                offset: const Offset(4, 4),
-                blurRadius: 8,
-              ),
-            ],
-          ),
-          child: GestureDetector(
-            onTap: () {},
-            child: ChatMessageContextMenu(
+        final menu = GestureDetector(
+          onTap: () {},
+          child: ChatMessageContextMenu(
             elements: text == null
                 ? _buildAttachmentContextMenuElements(
                     onCopy: () => _copyAttachment(
@@ -480,7 +470,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
                                 AppLocalizations.of(context)!.unknown,
                           ),
                   ),
-            ),
           ),
         );
 
@@ -511,8 +500,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
   }
 
   void _setSelectedContextMenuMessageId(String? messageId) {
-    if (_selectedContextMenuMessageId == messageId) return;
-    setState(() => _selectedContextMenuMessageId = messageId);
     _selectedContextMenuMessageIdNotifier.value = messageId;
   }
 
@@ -1563,10 +1550,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
           _activeMessageSelectionGestureId = null;
         }
       },
-      onSelectionFeedbackChanged: (isSelected) {
-        if (!mounted) return;
-        _setSelectedContextMenuMessageId(isSelected ? message.id : null);
-      },
       onMenuRequested: (bubbleContext, messageRect) => _openMessageContextMenu(
         bubbleContext,
         message,
@@ -1574,41 +1557,47 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
       ),
       builder: (selectionInset, selectionOutlineOpacity, selectionKey) =>
           ValueListenableBuilder<String?>(
-        valueListenable: _selectedContextMenuMessageIdNotifier,
-        builder: (context, selectedMessageId, _) {
-          final isSelected = message.id == selectedMessageId;
-        if (message is types.TextMessage) {
-          return ChatMessageRenderer.renderText(
-            presentation: presentation,
-            mode: _chatRenderMode,
-            clock: DateTime.now(),
-            mentionLabels: _chatRenderMode == ChatRenderMode.group
-                ? ['all', ...room.members.map((member) => member.name)]
-                : const [],
-            isSelected: isSelected,
-            topSpacingOverride: followsDateHeader ? 0 : null,
-            selectionInset: selectionInset,
-            selectionOutlineOpacity: selectionOutlineOpacity,
-            selectionKey: selectionKey,
-          );
-        }
+            valueListenable: _selectedContextMenuMessageIdNotifier,
+            builder: (context, selectedMessageId, _) {
+              // The gesture fades the outline in while holding and out after the
+              // menu closes. While the menu is open (also when it was opened
+              // without a press, e.g. by an accessibility action) it is fully shown.
+              final outlineOpacity = message.id == selectedMessageId
+                  ? 1.0
+                  : selectionOutlineOpacity;
+              final isSelected = outlineOpacity > 0;
+              if (message is types.TextMessage) {
+                return ChatMessageRenderer.renderText(
+                  presentation: presentation,
+                  mode: _chatRenderMode,
+                  clock: DateTime.now(),
+                  mentionLabels: _chatRenderMode == ChatRenderMode.group
+                      ? ['all', ...room.members.map((member) => member.name)]
+                      : const [],
+                  isSelected: isSelected,
+                  topSpacingOverride: followsDateHeader ? 0 : null,
+                  selectionInset: selectionInset,
+                  selectionOutlineOpacity: outlineOpacity,
+                  selectionKey: selectionKey,
+                );
+              }
 
-        return ChatMessageRenderer.renderMedia(
-          child: child,
-          presentation: presentation,
-          mode: _chatRenderMode,
-          clock: DateTime.now(),
-          isSelected: isSelected,
-          mentionLabels: _chatRenderMode == ChatRenderMode.group
-              ? ['all', ...room.members.map((member) => member.name)]
-              : const [],
-          topSpacingOverride: followsDateHeader ? 0 : null,
-          selectionInset: selectionInset,
-          selectionOutlineOpacity: selectionOutlineOpacity,
-          selectionKey: selectionKey,
-        );
-        },
-      ),
+              return ChatMessageRenderer.renderMedia(
+                child: child,
+                presentation: presentation,
+                mode: _chatRenderMode,
+                clock: DateTime.now(),
+                isSelected: isSelected,
+                mentionLabels: _chatRenderMode == ChatRenderMode.group
+                    ? ['all', ...room.members.map((member) => member.name)]
+                    : const [],
+                topSpacingOverride: followsDateHeader ? 0 : null,
+                selectionInset: selectionInset,
+                selectionOutlineOpacity: outlineOpacity,
+                selectionKey: selectionKey,
+              );
+            },
+          ),
     );
     return ChatLinkHandler(onOpenLink: _openLink, child: bubble);
   }
@@ -1679,13 +1668,15 @@ class _MessageSelectionGesture extends StatefulWidget {
     required this.builder,
     required this.onGestureStarted,
     required this.onGestureFinished,
-    required this.onSelectionFeedbackChanged,
     required this.onMenuRequested,
   });
 
   static const _holdDelay = Duration(milliseconds: 200);
   static const _holdDuration = Duration(milliseconds: 600);
-  static const _scaleDuration = Duration(milliseconds: 200);
+  static const _pressDuration = Duration(milliseconds: 200);
+  static const _clickPressDuration = Duration(milliseconds: 100);
+  static const _returnDuration = Duration(milliseconds: 200);
+  static const _outlineFadeOutDuration = Duration(milliseconds: 150);
   static const _selectedInset = 4.0;
 
   final types.Message message;
@@ -1697,7 +1688,6 @@ class _MessageSelectionGesture extends StatefulWidget {
   builder;
   final VoidCallback onGestureStarted;
   final VoidCallback onGestureFinished;
-  final ValueChanged<bool> onSelectionFeedbackChanged;
   final Future<void> Function(BuildContext context, Rect? messageRect)
   onMenuRequested;
 
@@ -1707,13 +1697,21 @@ class _MessageSelectionGesture extends StatefulWidget {
 }
 
 class _MessageSelectionGestureState extends State<_MessageSelectionGesture>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   final _selectionKey = GlobalKey();
-  Timer? _scaleDelayTimer;
-  Timer? _selectionTimer;
+  Timer? _pressDelayTimer;
+  Timer? _menuTimer;
   Offset? _pointerOrigin;
-  late final AnimationController _scaleController;
+
+  /// How far the bubble is pressed in, from 0 (rest) to 1 (fully inset).
+  late final AnimationController _pressController;
+
+  /// Opacity of the selection outline.
+  late final AnimationController _outlineController;
+
   bool _menuIsOpen = false;
+
+  /// Whether [_pressController] is running the bounce back to rest.
   bool _returningToRest = false;
 
   bool get _supportsHaptics => switch (defaultTargetPlatform) {
@@ -1724,32 +1722,35 @@ class _MessageSelectionGestureState extends State<_MessageSelectionGesture>
   @override
   void initState() {
     super.initState();
-    _scaleController = AnimationController(
+    _pressController = AnimationController(
       vsync: this,
-      duration: _MessageSelectionGesture._scaleDuration,
-      reverseDuration: _MessageSelectionGesture._scaleDuration,
+      duration: _MessageSelectionGesture._pressDuration,
+    );
+    _outlineController = AnimationController(
+      vsync: this,
+      duration: _MessageSelectionGesture._pressDuration,
+      reverseDuration: _MessageSelectionGesture._outlineFadeOutDuration,
     );
   }
 
   @override
   void dispose() {
-    _scaleDelayTimer?.cancel();
-    _selectionTimer?.cancel();
-    _scaleController.dispose();
+    _pressDelayTimer?.cancel();
+    _menuTimer?.cancel();
+    _pressController.dispose();
+    _outlineController.dispose();
     super.dispose();
   }
 
   void _onPointerDown(PointerDownEvent event) {
     if (_menuIsOpen) return;
-    _returningToRest = false;
 
     final isSecondaryMouseClick =
         event.kind == PointerDeviceKind.mouse &&
         (event.buttons & kSecondaryMouseButton) != 0;
     if (isSecondaryMouseClick) {
       widget.onGestureStarted();
-      widget.onSelectionFeedbackChanged(true);
-      _openMenu();
+      _openMenu(fromClick: true);
       return;
     }
 
@@ -1757,16 +1758,14 @@ class _MessageSelectionGestureState extends State<_MessageSelectionGesture>
     _cancelPendingSelection();
     _pointerOrigin = event.position;
     widget.onGestureStarted();
-    _scaleDelayTimer = Timer(_MessageSelectionGesture._holdDelay, () {
-      if (_pointerOrigin != null && !_menuIsOpen) {
-        widget.onSelectionFeedbackChanged(true);
-        _scaleController.forward();
-      }
+    _pressDelayTimer = Timer(_MessageSelectionGesture._holdDelay, () {
+      if (_pointerOrigin == null || _menuIsOpen) return;
+      _returningToRest = false;
+      _pressController.forward();
+      _outlineController.forward();
     });
-    _selectionTimer = Timer(_MessageSelectionGesture._holdDuration, () {
-      if (_pointerOrigin != null && !_menuIsOpen) {
-        _openMenu(completeScale: true);
-      }
+    _menuTimer = Timer(_MessageSelectionGesture._holdDuration, () {
+      if (_pointerOrigin != null && !_menuIsOpen) _openMenu();
     });
   }
 
@@ -1778,21 +1777,15 @@ class _MessageSelectionGestureState extends State<_MessageSelectionGesture>
     }
   }
 
-  void _onPointerUp(PointerUpEvent event) {
-    if (!_menuIsOpen) _cancelPendingSelection();
-  }
-
   void _cancelPendingSelection() {
     if (_pointerOrigin == null) return;
     _pointerOrigin = null;
-    _returningToRest = false;
-    _scaleDelayTimer?.cancel();
-    _selectionTimer?.cancel();
+    _pressDelayTimer?.cancel();
+    _menuTimer?.cancel();
     widget.onGestureFinished();
-    widget.onSelectionFeedbackChanged(false);
-    if (_scaleController.value > 0) {
-      _scaleController.reverse();
-    }
+    _returningToRest = false;
+    if (_pressController.value > 0) _pressController.reverse();
+    if (_outlineController.value > 0) _outlineController.reverse();
   }
 
   Rect? _surfaceRect() {
@@ -1808,62 +1801,104 @@ class _MessageSelectionGestureState extends State<_MessageSelectionGesture>
         surfaceBox.size;
   }
 
-  Future<void> _openMenu({bool completeScale = false}) async {
+  Future<void> _openMenu({bool fromClick = false}) async {
     if (_menuIsOpen) return;
-    _menuIsOpen = true;
-    _scaleDelayTimer?.cancel();
-    _selectionTimer?.cancel();
-    if (completeScale) {
-      _scaleController.value = 1;
-    } else {
-      _scaleController.forward();
-    }
+    setState(() => _menuIsOpen = true);
+    // Opening the menu route cancels the pointer that is still down. Forget
+    // it first so that cancel doesn't read as the user letting go and drop
+    // the selection while the menu is visible.
+    _pointerOrigin = null;
+    _pressDelayTimer?.cancel();
+    _menuTimer?.cancel();
     if (_supportsHaptics) unawaited(HapticFeedback.mediumImpact());
 
     final menu = widget.onMenuRequested(context, _surfaceRect());
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || !_menuIsOpen) return;
-      setState(() => _returningToRest = true);
-      _scaleController.reverse();
-    });
+    _outlineController.forward();
+    unawaited(_playReturnToRest(fromClick: fromClick));
 
     await menu;
     if (!mounted) return;
-    _menuIsOpen = false;
-    _returningToRest = false;
-    _pointerOrigin = null;
+    setState(() => _menuIsOpen = false);
     widget.onGestureFinished();
-    widget.onSelectionFeedbackChanged(false);
-    if (_scaleController.value > 0) await _scaleController.reverse();
+    _outlineController.reverse();
+  }
+
+  /// Presses in (instantly for a right-click, which has no hold) and then
+  /// returns the bubble to rest with a single bounce once the menu shows.
+  Future<void> _playReturnToRest({required bool fromClick}) async {
+    try {
+      _returningToRest = false;
+      if (fromClick) {
+        await _pressController
+            .animateTo(
+              1,
+              duration: _MessageSelectionGesture._clickPressDuration,
+              curve: Curves.easeOut,
+            )
+            .orCancel;
+      } else {
+        _pressController.value = 1;
+      }
+      if (!mounted) return;
+      _returningToRest = true;
+      await _pressController
+          .animateBack(0, duration: _MessageSelectionGesture._returnDuration)
+          .orCancel;
+    } on TickerCanceled {
+      // A new press took over the animation.
+    } finally {
+      if (mounted) _returningToRest = false;
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
-      animation: _scaleController,
+      animation: Listenable.merge([_pressController, _outlineController]),
       builder: (context, _) {
-        final progress = _returningToRest
-            ? 1 - Curves.easeOutBack.transform(1 - _scaleController.value)
-            : _scaleController.value;
-        final selectionInset =
-            _MessageSelectionGesture._selectedInset * progress;
-        final selectionOutlineOpacity = _menuIsOpen
-            ? 1.0
-            : _scaleController.value;
+        final pressed = _returningToRest
+            ? 1 - _singleBounce.transform(1 - _pressController.value)
+            : Curves.easeOut.transform(_pressController.value);
         return Listener(
           behavior: HitTestBehavior.translucent,
           onPointerDown: _onPointerDown,
           onPointerMove: _onPointerMove,
-          onPointerUp: _onPointerUp,
-          onPointerCancel: (_) => _cancelPendingSelection(),
+          onPointerUp: (_) {
+            if (!_menuIsOpen) _cancelPendingSelection();
+          },
+          onPointerCancel: (_) {
+            if (!_menuIsOpen) _cancelPendingSelection();
+          },
           child: widget.builder(
-            selectionInset,
-            selectionOutlineOpacity,
+            _MessageSelectionGesture._selectedInset * pressed,
+            _outlineController.value,
             _selectionKey,
           ),
         );
       },
     );
+  }
+}
+
+const _singleBounce = _SingleBounceCurve();
+
+/// Reaches the end at 60% of the duration, then dips back once and settles,
+/// like [Curves.bounceOut] with a single bounce. With the 4 px selection inset
+/// the dip is 1.5 px, enough to be seen.
+class _SingleBounceCurve extends Curve {
+  const _SingleBounceCurve();
+
+  static const _impact = 0.6;
+  static const _depth = 0.375;
+
+  @override
+  double transformInternal(double t) {
+    if (t < _impact) {
+      final x = t / _impact;
+      return x * x;
+    }
+    final x = (t - _impact) / (1 - _impact);
+    return 1 - _depth * math.sin(math.pi * x);
   }
 }
 
@@ -1874,7 +1909,8 @@ class _MessageContextMenuLayoutDelegate extends SingleChildLayoutDelegate {
     required this.viewportPadding,
   });
 
-  static const _gap = 8.0;
+  /// Distance between the message and the menu, from the Penpot design.
+  static const _gap = 6.0;
 
   final Rect messageRect;
   final bool alignRight;

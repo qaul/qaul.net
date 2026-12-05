@@ -57,6 +57,7 @@ export 'models/account.dart';
 export 'models/chat_message.dart';
 export 'models/chat_user.dart';
 export 'styles/chat_bubble_content_colors.dart';
+export 'styles/chat_bubble_selection_style.dart';
 export 'styles/chat_surface_shadows.dart';
 export 'styles/qaul_app_theme.dart';
 export 'styles/qaul_color_sheet.dart';

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
 import '../../styles/chat_bubble_content_colors.dart';
+import '../../styles/chat_bubble_selection_style.dart';
 import '../../styles/qaul_color_sheet.dart';
 import '../../styles/qaul_emoji.dart';
 import '../../styles/qaul_text_scaler.dart';
@@ -58,7 +59,6 @@ class ChatBubbleStyle {
   static const verticalPadding = 6.0;
   static const replyBubbleVerticalPadding = 10.0;
   static const gapAfterReplyPreview = 6.0;
-  static const selectedOutlineWidth = 2.0;
 
   static const gapBetweenTextAndDate = 4.0;
 
@@ -484,6 +484,11 @@ class QaulChatBubble extends StatelessWidget {
     );
 
     final borderRadius = _chatBubbleBorderRadius(message.edges);
+    final selectionStyle = ChatBubbleSelectionStyle.resolve(
+      Theme.of(context).brightness,
+      isOutgoing: isPrimary,
+    );
+    final outlineOpacity = isSelected ? selectionOutlineOpacity : 0.0;
 
     final timeLabel = formatQaulChatBubbleTime(message, clock);
     final textScaler = chatBubbleTextScaler(context);
@@ -509,12 +514,14 @@ class QaulChatBubble extends StatelessWidget {
             end: isPrimary ? gutter : 0,
           ),
           child: Align(
-              alignment: isPrimary ? Alignment.centerRight : Alignment.centerLeft,
-              child: _FixedInsetScale(
-                inset: selectionInset,
-                alignment: Alignment.center,
-                child: KeyedSubtree(
-                  key: selectionKey,
+            alignment: isPrimary ? Alignment.centerRight : Alignment.centerLeft,
+            child: _FixedInsetScale(
+              inset: selectionInset,
+              child: KeyedSubtree(
+                key: selectionKey,
+                child: _SelectionShadow(
+                  shadow: selectionStyle.shadowAt(outlineOpacity),
+                  borderRadius: borderRadius,
                   child: ConstrainedBox(
                     constraints: BoxConstraints(
                       minWidth: ChatBubbleStyle.minBubbleWidth,
@@ -525,14 +532,7 @@ class QaulChatBubble extends StatelessWidget {
                       decoration: BoxDecoration(
                         color: backgroundColor,
                         borderRadius: borderRadius,
-                        border: isSelected && selectionOutlineOpacity > 0
-                            ? Border.all(
-                                color: Colors.white.withValues(
-                                  alpha: selectionOutlineOpacity,
-                                ),
-                                width: ChatBubbleStyle.selectedOutlineWidth,
-                              )
-                            : null,
+                        border: selectionStyle.border(outlineOpacity),
                       ),
                       child: Padding(
                         key: const ValueKey('chat-bubble-padding'),
@@ -584,10 +584,8 @@ class QaulChatBubble extends StatelessWidget {
                                 timeBlockWidth += statusIconSize;
                               }
                               final maxMessageWidth =
-                                  (constraints.maxWidth - gap - timeBlockWidth).clamp(
-                                    0.0,
-                                    double.infinity,
-                                  );
+                                  (constraints.maxWidth - gap - timeBlockWidth)
+                                      .clamp(0.0, double.infinity);
 
                               final painter = TextPainter(
                                 text: messageSpan,
@@ -601,7 +599,8 @@ class QaulChatBubble extends StatelessWidget {
                               // Emoji-only messages always stack the timestamp underneath
                               // so the enlarged emoji never shares a line with it.
                               final fitsOnOneLine =
-                                  emojiCount == null && painter.height <= lineHeight * 1.1;
+                                  emojiCount == null &&
+                                  painter.height <= lineHeight * 1.1;
 
                               final timeRow = Row(
                                 mainAxisSize: MainAxisSize.min,
@@ -613,9 +612,11 @@ class QaulChatBubble extends StatelessWidget {
                                     textScaler: textScaler,
                                   ),
                                   const SizedBox(
-                                    width: ChatBubbleStyle.gapBetweenTimeAndStatusIcon,
+                                    width: ChatBubbleStyle
+                                        .gapBetweenTimeAndStatusIcon,
                                   ),
-                                  if (isPrimary && statusIcon != null) statusIcon,
+                                  if (isPrimary && statusIcon != null)
+                                    statusIcon,
                                 ],
                               );
 
@@ -649,13 +650,16 @@ class QaulChatBubble extends StatelessWidget {
                               } else if (replyPreview != null) {
                                 messageContent = Column(
                                   mainAxisSize: MainAxisSize.min,
-                                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
                                   children: [
                                     messageWidget,
                                     Align(
                                       alignment: Alignment.centerRight,
                                       child: Padding(
-                                        padding: const EdgeInsets.only(top: gap),
+                                        padding: const EdgeInsets.only(
+                                          top: gap,
+                                        ),
                                         child: timeRow,
                                       ),
                                     ),
@@ -670,7 +674,8 @@ class QaulChatBubble extends StatelessWidget {
                                   textScaler: textScaler,
                                   textWidthBasis: TextWidthBasis.longestLine,
                                 )..layout(maxWidth: constraints.maxWidth);
-                                final stackedWidth = stackedPainter.width > timeBlockWidth
+                                final stackedWidth =
+                                    stackedPainter.width > timeBlockWidth
                                     ? stackedPainter.width
                                     : timeBlockWidth;
                                 stackedPainter.dispose();
@@ -678,13 +683,16 @@ class QaulChatBubble extends StatelessWidget {
                                   width: stackedWidth.ceilToDouble(),
                                   child: Column(
                                     mainAxisSize: MainAxisSize.min,
-                                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
                                     children: [
                                       messageWidget,
                                       Align(
                                         alignment: Alignment.centerRight,
                                         child: Padding(
-                                          padding: const EdgeInsets.only(top: gap),
+                                          padding: const EdgeInsets.only(
+                                            top: gap,
+                                          ),
                                           child: timeRow,
                                         ),
                                       ),
@@ -697,7 +705,8 @@ class QaulChatBubble extends StatelessWidget {
                                   message.senderDisplayName != null &&
                                   message.senderDisplayName!.isNotEmpty;
 
-                              if (!hasSenderDisplayName && replyPreview == null) {
+                              if (!hasSenderDisplayName &&
+                                  replyPreview == null) {
                                 return messageContent;
                               }
 
@@ -729,7 +738,8 @@ class QaulChatBubble extends StatelessWidget {
                                   if (replyPreview != null)
                                     Padding(
                                       padding: const EdgeInsets.only(
-                                        bottom: ChatBubbleStyle.gapAfterReplyPreview,
+                                        bottom: ChatBubbleStyle
+                                            .gapAfterReplyPreview,
                                       ),
                                       child: SizedBox(
                                         width: double.infinity,
@@ -751,6 +761,7 @@ class QaulChatBubble extends StatelessWidget {
                   ),
                 ),
               ),
+            ),
           ),
         );
       },
@@ -794,6 +805,11 @@ class _QaulChatBubbleSurface extends StatelessWidget {
           : sheet.incomingChatBubbleTimestamp,
     );
     final borderRadius = _chatBubbleBorderRadius(message.edges);
+    final selectionStyle = ChatBubbleSelectionStyle.resolve(
+      Theme.of(context).brightness,
+      isOutgoing: isPrimary,
+    );
+    final outlineOpacity = isSelected ? selectionOutlineOpacity : 0.0;
 
     final textScaler = chatBubbleTextScaler(context);
     final statusIconSize = textScaler.scale(14);
@@ -808,11 +824,7 @@ class _QaulChatBubbleSurface extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.end,
       children: [
-        Text(
-          timeLabel,
-          style: timeStyle,
-          textScaler: textScaler,
-        ),
+        Text(timeLabel, style: timeStyle, textScaler: textScaler),
         const SizedBox(width: ChatBubbleStyle.gapBetweenTimeAndStatusIcon),
         if (isPrimary && statusIcon != null) statusIcon,
       ],
@@ -886,12 +898,14 @@ class _QaulChatBubbleSurface extends StatelessWidget {
             end: isPrimary ? gutter : 0,
           ),
           child: Align(
-              alignment: isPrimary ? Alignment.centerRight : Alignment.centerLeft,
-              child: _FixedInsetScale(
-                inset: selectionInset,
-                alignment: Alignment.center,
-                child: KeyedSubtree(
-                  key: selectionKey,
+            alignment: isPrimary ? Alignment.centerRight : Alignment.centerLeft,
+            child: _FixedInsetScale(
+              inset: selectionInset,
+              child: KeyedSubtree(
+                key: selectionKey,
+                child: _SelectionShadow(
+                  shadow: selectionStyle.shadowAt(outlineOpacity),
+                  borderRadius: borderRadius,
                   child: ConstrainedBox(
                     constraints: BoxConstraints(
                       minWidth: ChatBubbleStyle.minBubbleWidth,
@@ -903,16 +917,10 @@ class _QaulChatBubbleSurface extends StatelessWidget {
                         color: backgroundColor,
                         borderRadius: borderRadius,
                       ),
-                      foregroundDecoration:
-                          isSelected && selectionOutlineOpacity > 0
+                      foregroundDecoration: outlineOpacity > 0
                           ? BoxDecoration(
                               borderRadius: borderRadius,
-                              border: Border.all(
-                                color: Colors.white.withValues(
-                                  alpha: selectionOutlineOpacity,
-                                ),
-                                width: ChatBubbleStyle.selectedOutlineWidth,
-                              ),
+                              border: selectionStyle.border(outlineOpacity),
                             )
                           : null,
                       child: buildMediaContent(maxBubbleWidth),
@@ -920,6 +928,7 @@ class _QaulChatBubbleSurface extends StatelessWidget {
                   ),
                 ),
               ),
+            ),
           ),
         );
       },
@@ -1015,11 +1024,7 @@ class _QaulMediaCaption extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.end,
           children: [
-            Text(
-              timeLabel,
-              style: timeStyle,
-              textScaler: textScaler,
-            ),
+            Text(timeLabel, style: timeStyle, textScaler: textScaler),
             const SizedBox(width: ChatBubbleStyle.gapBetweenTimeAndStatusIcon),
             if (isPrimary && statusIcon != null) statusIcon,
           ],
@@ -1111,11 +1116,7 @@ class _QaulMediaCaptionMetrics {
         timePainter.width + ChatBubbleStyle.gapBetweenTimeAndStatusIcon;
     timePainter.dispose();
     if (isPrimary &&
-        _buildChatBubbleStatusIcon(
-              message.status,
-              textColor,
-              statusIconSize,
-            ) !=
+        _buildChatBubbleStatusIcon(message.status, textColor, statusIconSize) !=
             null) {
       timeBlockWidth += statusIconSize;
     }
@@ -1236,16 +1237,12 @@ class _RenderMediaCaptionColumn extends RenderBox
   }
 
   @override
-  double computeMinIntrinsicWidth(double height) => math.max(
-    _media.getMinIntrinsicWidth(double.infinity),
-    _captionWidth,
-  );
+  double computeMinIntrinsicWidth(double height) =>
+      math.max(_media.getMinIntrinsicWidth(double.infinity), _captionWidth);
 
   @override
-  double computeMaxIntrinsicWidth(double height) => math.max(
-    _media.getMaxIntrinsicWidth(double.infinity),
-    _captionWidth,
-  );
+  double computeMaxIntrinsicWidth(double height) =>
+      math.max(_media.getMaxIntrinsicWidth(double.infinity), _captionWidth);
 
   @override
   double computeMinIntrinsicHeight(double width) =>
@@ -1382,59 +1379,46 @@ Widget? _buildChatBubbleStatusIcon(
 /// the child's layout size. This keeps the selection feedback consistent for
 /// short and long messages alike.
 class _FixedInsetScale extends SingleChildRenderObjectWidget {
-  const _FixedInsetScale({
-    required this.inset,
-    required this.alignment,
-    required super.child,
-  });
+  const _FixedInsetScale({required this.inset, required super.child});
 
   final double inset;
-  final Alignment alignment;
 
   @override
   RenderObject createRenderObject(BuildContext context) =>
-      _RenderFixedInsetScale(inset: inset, alignment: alignment);
+      _RenderFixedInsetScale(inset: inset);
 
   @override
   void updateRenderObject(
     BuildContext context,
     _RenderFixedInsetScale renderObject,
   ) {
-    renderObject
-      ..inset = inset
-      ..alignment = alignment;
+    renderObject.inset = inset;
   }
 }
 
 class _RenderFixedInsetScale extends RenderProxyBox {
-  _RenderFixedInsetScale({required double inset, required Alignment alignment})
-    : _inset = inset,
-      _alignment = alignment;
+  _RenderFixedInsetScale({required double inset}) : _inset = inset;
 
   double _inset;
-  Alignment _alignment;
 
   set inset(double value) {
     if (_inset == value) return;
     _inset = value;
     markNeedsPaint();
-    markNeedsSemanticsUpdate();
   }
 
-  set alignment(Alignment value) {
-    if (_alignment == value) return;
-    _alignment = value;
-    markNeedsPaint();
-    markNeedsSemanticsUpdate();
-  }
+  /// Smallest scale applied, so tiny bubbles don't shrink out of proportion.
+  static const _minScale = 0.9;
 
+  // Scales both axes by the same factor, so the longer side loses `inset` on
+  // each end and the bubble keeps its aspect ratio instead of being squashed.
   Matrix4 _transformFor(Size size) {
-    final scaleX = (size.width - _inset * 2) / size.width;
-    final scaleY = (size.height - _inset * 2) / size.height;
-    final origin = _alignment.alongSize(size);
+    final longestSide = size.longestSide;
+    final scale = (1 - _inset * 2 / longestSide).clamp(_minScale, 1.0);
+    final origin = size.center(Offset.zero);
     return Matrix4.identity()
       ..translateByDouble(origin.dx, origin.dy, 0, 1)
-      ..scaleByDouble(scaleX, scaleY, 1, 1)
+      ..scaleByDouble(scale, scale, 1, 1)
       ..translateByDouble(-origin.dx, -origin.dy, 0, 1);
   }
 
@@ -1442,6 +1426,10 @@ class _RenderFixedInsetScale extends RenderProxyBox {
   void paint(PaintingContext context, Offset offset) {
     final child = this.child;
     if (child == null || size.isEmpty) return;
+    if (_inset == 0) {
+      context.paintChild(child, offset);
+      return;
+    }
     context.pushTransform(
       needsCompositing,
       offset,
@@ -1491,4 +1479,114 @@ List<TailEdge> tailEdgesForSecondary(
   }
 
   return const [TailEdge.topStart];
+}
+
+/// Paints the light-mode selection shadow of a chat bubble.
+///
+/// Chat rows clip their content (flutter_chat_ui wraps each one in a
+/// [SizeTransition]), which would cut off a shadow drawn inside the bubble.
+/// The shadow is therefore painted on the overlay, following the bubble.
+class _SelectionShadow extends StatefulWidget {
+  const _SelectionShadow({
+    required this.shadow,
+    required this.borderRadius,
+    required this.child,
+  });
+
+  final BoxShadow? shadow;
+  final BorderRadiusGeometry borderRadius;
+  final Widget child;
+
+  @override
+  State<_SelectionShadow> createState() => _SelectionShadowState();
+}
+
+class _SelectionShadowState extends State<_SelectionShadow> {
+  final _link = LayerLink();
+  final _portal = OverlayPortalController();
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.shadow != null) _portal.show();
+  }
+
+  @override
+  void didUpdateWidget(_SelectionShadow oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final shouldShow = widget.shadow != null;
+    if (shouldShow == _portal.isShowing) return;
+    // The portal can't be toggled while the tree is building.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || (widget.shadow != null) == _portal.isShowing) return;
+      widget.shadow != null ? _portal.show() : _portal.hide();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return OverlayPortal(
+      controller: _portal,
+      overlayChildBuilder: (context) {
+        final shadow = widget.shadow;
+        if (shadow == null) return const SizedBox.shrink();
+        return CompositedTransformFollower(
+          link: _link,
+          showWhenUnlinked: false,
+          child: IgnorePointer(
+            child: CustomPaint(
+              painter: _SelectionShadowPainter(
+                link: _link,
+                shadow: shadow,
+                borderRadius: widget.borderRadius.resolve(
+                  Directionality.of(context),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+      child: CompositedTransformTarget(link: _link, child: widget.child),
+    );
+  }
+}
+
+class _SelectionShadowPainter extends CustomPainter {
+  _SelectionShadowPainter({
+    required this.link,
+    required this.shadow,
+    required this.borderRadius,
+  });
+
+  final LayerLink link;
+  final BoxShadow shadow;
+  final BorderRadius borderRadius;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final bubbleSize = link.leaderSize;
+    if (bubbleSize == null || bubbleSize.isEmpty) return;
+    final bubble = borderRadius.toRRect(Offset.zero & bubbleSize);
+    final reach = shadow.blurRadius * 2 + shadow.offset.distance;
+    // Only the part outside the bubble, so it doesn't darken the bubble.
+    canvas
+      ..save()
+      ..clipPath(
+        Path()
+          ..fillType = PathFillType.evenOdd
+          ..addRect(bubble.outerRect.inflate(reach))
+          ..addRRect(bubble),
+      )
+      ..drawRRect(
+        bubble.shift(shadow.offset).inflate(shadow.spreadRadius),
+        shadow.toPaint(),
+      )
+      ..restore();
+  }
+
+  @override
+  bool shouldRepaint(_SelectionShadowPainter oldDelegate) =>
+      shadow != oldDelegate.shadow ||
+      borderRadius != oldDelegate.borderRadius ||
+      link != oldDelegate.link;
 }

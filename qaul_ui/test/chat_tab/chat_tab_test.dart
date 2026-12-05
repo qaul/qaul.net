@@ -933,7 +933,7 @@ void main() {
     expect(contextMenu, findsOneWidget);
     final contextMenuRect = tester.getRect(contextMenu);
     final overlayRect = tester.getRect(find.byType(Overlay));
-    const menuGap = 8.0;
+    const menuGap = 6.0;
     const menuViewportPadding = 16.0;
     final minimumLeft = overlayRect.left + menuViewportPadding;
     final maximumLeft =
@@ -1050,7 +1050,7 @@ void main() {
     final gap = menuRect.top >= bubbleRect.bottom
         ? menuRect.top - bubbleRect.bottom
         : bubbleRect.top - menuRect.bottom;
-    expect(gap, closeTo(8, 0.01));
+    expect(gap, closeTo(6, 0.01));
   });
 
   for (final isSent in [true, false]) {
@@ -1327,7 +1327,7 @@ void main() {
     },
   );
 
-  testWidgets('holding a bubble insets it and fades in a white outline', (
+  testWidgets('holding a bubble insets it and fades in the selection outline', (
     tester,
   ) async {
     final message = textMessage(
@@ -1364,7 +1364,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 1));
     await tester.pump(const Duration(milliseconds: 100));
     final fadingBorder = bubbleBorder(tester)! as Border;
-    expect(fadingBorder.top.color, Colors.white.withValues(alpha: 0.5));
+    // Half way through the fade: the light-mode outline is black at 30%.
+    expect(fadingBorder.top.color.a, closeTo(0.15, 0.01));
     expect(find.byType(ChatMessageContextMenu), findsNothing);
 
     await tester.pump(const Duration(milliseconds: 300));
@@ -1372,8 +1373,10 @@ void main() {
     expect(hapticCount, 1);
     debugDefaultTargetPlatformOverride = null;
 
+    expect(bubbleBorder(tester), isNotNull);
+
     final menuShadow = tester.widget<DecoratedBox>(
-      find.ancestor(
+      find.descendant(
         of: find.byType(ChatMessageContextMenu),
         matching: find.byWidgetPredicate(
           (widget) =>
@@ -1391,6 +1394,7 @@ void main() {
     await gesture.up();
     await tester.pump();
     expect(find.byType(ChatMessageContextMenu), findsOneWidget);
+    expect(bubbleBorder(tester), isNotNull);
   });
 
   testWidgets('releasing before selection clears the selection feedback', (
@@ -1743,6 +1747,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(ChatMessageContextMenu), findsOneWidget);
+    expect(bubbleBorder(tester), isNotNull);
   });
 
   testWidgets('forward action opens recipient selector with users and groups', (
