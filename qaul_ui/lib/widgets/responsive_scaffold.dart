@@ -29,8 +29,13 @@ class ResponsiveScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isIOS = Theme.of(context).platform == TargetPlatform.iOS;
-
+    final textScaler = MediaQuery.textScalerOf(context);
+    final headerHeight = textScaler is qc.QaulTextScaler
+        ? (textScaler.scale(20) * 1.2 + 12).clamp(
+            qc.kQaulPageHeaderHeight,
+            double.infinity,
+          )
+        : qc.kQaulPageHeaderHeight;
     return Scaffold(
       backgroundColor: backgroundColor,
       appBar: !hasAppBar
@@ -43,7 +48,7 @@ class ResponsiveScaffold extends StatelessWidget {
                       ? null
                       : Icon(icon, color: qc.kQaulPageHeaderControlColor)),
               actions: actions ?? const [],
-              height: isIOS ? 64 : 82,
+              height: headerHeight,
             ),
       body: Align(
         alignment: bodyAlignment,
