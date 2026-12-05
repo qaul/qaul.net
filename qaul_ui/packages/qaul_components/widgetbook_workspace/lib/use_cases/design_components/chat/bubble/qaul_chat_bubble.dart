@@ -7,6 +7,34 @@ import '../../../../support/widgetbook_preview.dart';
 final _clock = DateTime(2026, 4, 12, 14, 30);
 
 @widgetbook.UseCase(
+  name: 'Inline formatting and links',
+  type: QaulChatBubble,
+  path: 'design_components/chat/bubble',
+)
+Widget buildInlineFormattingUseCase(BuildContext context) {
+  return widgetbookChatComponentFrame(
+    context,
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (final type in MessageType.values)
+          QaulChatBubble(
+            message: QaulChatBubbleMessage(
+              content: '*Bold* _italic_ ~struck~ `code` and https://qaul.net',
+              sentAt: _clock,
+              receivedAt: _clock,
+              status: MessageStatus.sent,
+              messageType: type,
+              edges: const [],
+            ),
+            clock: _clock,
+          ),
+      ],
+    ),
+  );
+}
+
+@widgetbook.UseCase(
   name: 'Outgoing — sent',
   type: QaulChatBubble,
   path: 'design_components/chat/bubble',
@@ -200,9 +228,9 @@ Widget buildMediaSeparatedBubblesUseCase(BuildContext context) {
                 const SizedBox(width: 12),
                 Text(
                   'report.pdf',
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: Colors.white,
-                  ),
+                  style: Theme.of(
+                    context,
+                  ).textTheme.bodyMedium?.copyWith(color: Colors.white),
                 ),
               ],
             ),
