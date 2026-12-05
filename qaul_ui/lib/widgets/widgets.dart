@@ -13,6 +13,9 @@ import 'package:qaul_components/qaul_components.dart'
     as qc
     show
         kQaulPageHeaderControlColor,
+        kQaulHeaderVisualTitleGap,
+        kQaulPageHeaderIconSize,
+        qaulHeaderHeight,
         QaulAvatar,
         QaulAvatarBadge,
         QaulAvatarSize,

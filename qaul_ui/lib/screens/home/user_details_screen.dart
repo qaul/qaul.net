@@ -54,7 +54,7 @@ class UserDetailsScreen extends HookConsumerWidget {
     }, [l10n, ref, context.mounted]);
 
     return Scaffold(
-      appBar: AppBar(leading: const IconButtonFactory()),
+      appBar: qaulPageAppBar(context, title: l10n.usersNavButtonTooltip),
       body: ListView(
         padding: EdgeInsets.fromLTRB(
           16 + MediaQuery.of(context).viewPadding.left,

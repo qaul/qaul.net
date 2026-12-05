@@ -142,6 +142,14 @@ class _PublicTabViewState extends ConsumerState<_PublicTabView> {
     final l10n = AppLocalizations.of(context)!;
 
     return Scaffold(
+      appBar: qaulPageAppBar(
+        context,
+        title: l10n.publicNavButtonTooltip,
+        leadingVisual: SvgPicture.asset('assets/logo/logo_small.svg'),
+        leadingVisualSize: kQaulPageHeaderLogoSize,
+        leadingVisualGap: kQaulPageHeaderLogoTitleGap,
+        showBackButton: false,
+      ),
       resizeToAvoidBottomInset: true,
       floatingActionButton: QaulFAB(
         onPressed: () async {

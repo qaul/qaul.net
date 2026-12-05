@@ -171,7 +171,7 @@ void main() {
       ),
     );
 
-    expect(find.byIcon(Icons.arrow_back_rounded), findsNothing);
+    expect(find.byType(QaulHeaderBackGlyph), findsNothing);
     expect(
       tester.getCenter(find.text('MaxX')).dy,
       closeTo(tester.getCenter(find.byType(CircleAvatar)).dy, 1),
@@ -190,8 +190,8 @@ void main() {
       final surface = find.byKey(const ValueKey('chat-header-surface'));
       final avatar = find.byKey(const ValueKey('chat-header-avatar'));
       final backButton = find.byKey(const ValueKey('chat-header-back-button'));
-      final backIcon = find.byIcon(Icons.arrow_back_rounded);
-      final overflowIcon = find.byIcon(Icons.more_vert);
+      final backIcon = find.byType(QaulHeaderBackGlyph);
+      final overflowIcon = find.byType(QaulHeaderMoreGlyph);
       final surfaceRect = tester.getRect(surface);
       final avatarRect = tester.getRect(avatar);
       final backButtonRect = tester.getRect(backButton);
