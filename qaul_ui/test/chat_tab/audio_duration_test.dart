@@ -99,7 +99,7 @@ void main() {
       );
       await tester.pump();
       await tester.pump();
-      expect(find.text('12 Seconds'), findsOneWidget);
+      expect(find.text('0:12'), findsOneWidget);
       expect(fake.durationCalls, 0);
       await tester.pumpWidget(const SizedBox.shrink());
     },
