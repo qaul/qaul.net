@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 
 use prost::Message;
 use qaul_proto::qaul_net_router_management::{management_message::Body, ManagementMessage};
-use tracing::info;
+use tracing::debug;
 
 use crate::{
     connections::ConnectionModule,
@@ -356,7 +356,7 @@ impl RouterV2State {
             }
             counters.last_log_ms = Some(now_ms);
         }
-        info!("{}", self.traffic_log_line(now_ms));
+        debug!("{}", self.traffic_log_line(now_ms));
         true
     }
 }

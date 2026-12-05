@@ -22,8 +22,9 @@ run is judged by numbers rather than by re-reading 31 logs:
   deferred      node_manifest ... deferred: origin key unknown
   no_key        No key found for user                       defect 1
 
-Several are logged at debug. A node whose log holds no DEBUG line reports them
-as "-" rather than as a misleading 0; run the lab with
+Several are logged at debug, and so is the INDEX_DUMP line behind redump. A
+node whose log holds no DEBUG line reports them as "-" rather than as a
+misleading 0; run the lab with
 RUST_LOG='libqaul::router_v2=debug,libqaul=info'.
 
 A dump split into several chunks counts once per chunk. At lab sizes every dump
@@ -64,7 +65,7 @@ SIGNATURES = [
     ("deferred", re.compile(r"deferred: origin key unknown"), True),
     ("no_key", re.compile(r"No key found for user"), False),
 ]
-DEBUG_ONLY = {name for name, _, debug in SIGNATURES if debug}
+DEBUG_ONLY = {name for name, _, debug in SIGNATURES if debug} | {"redump"}
 COLUMNS = [name for name, _, _ in SIGNATURES[:6]] + ["redump"] + [
     name for name, _, _ in SIGNATURES[6:]
 ]

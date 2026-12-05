@@ -8,7 +8,7 @@
 
 use std::sync::{Arc, RwLock};
 
-use tracing::{info, warn};
+use tracing::{debug, info, warn};
 
 use crate::{
     connections::ConnectionModule,
@@ -143,10 +143,6 @@ impl RouterV2State {
             }
         };
         if !accept {
-            info!(
-                    "receive-loop drop: not better than stored (own_idx={own_idx}, seq={}, metric={metric})",
-                    entry.seq
-                );
             return Ok(EvaluateOutcome::RejectedButTargetKnown { target_ref: target });
         }
 
@@ -263,17 +259,16 @@ impl RouterV2State {
             .unwrap()
             .insert((space, accepted.own_idx));
 
-        // TEMP(smoke test): positive confirmation that an entry landed. Without
-        // this, acceptance is only inferable from the *absence* of a drop log.
-        info!(
-            "router_v2 ACCEPT ✓ space={space:?} own_idx={} metric={} hop_count={} next_hop={} local_only={} peer={}",
-            accepted.own_idx,
-            accepted.metric,
-            accepted.hop_count.saturating_add(1),
-            accepted.next_hop_idx,
-            accepted.local_only,
-            ctx.neighbour,
-        );
+        // §7.4
+        if !accepted.local_only && Sphere::of(ctx.transport) == Sphere::Local {
+            debug!(
+                "router_v2 ACCEPT local_only=false over {:?} space={space:?} own_idx={} hop_count={} peer={} (§7.4)",
+                ctx.transport,
+                accepted.own_idx,
+                accepted.hop_count.saturating_add(1),
+                ctx.neighbour,
+            );
+        }
 
         if let Some(user_id) = needs_profile {
             self.management_in_flight

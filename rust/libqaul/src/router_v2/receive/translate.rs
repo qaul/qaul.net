@@ -4,7 +4,7 @@
 //! Index translation and mapping application (spec §3.6, §3.8, §8.8).
 
 use libp2p::PeerId;
-use tracing::{debug, info, warn};
+use tracing::{debug, warn};
 
 use crate::router_v2::{
     codec::messages::{IndexDump, Mapping},
@@ -240,8 +240,7 @@ impl RouterV2State {
     }
 
     pub fn handle_index_dump(&self, neighbour: PeerId, msg: IndexDump, now: u64) -> Result<()> {
-        // TEMP(smoke test)
-        info!(
+        debug!(
             "router_v2 INDEX_DUMP ← peer={neighbour} user_mappings={} node_mappings={}",
             msg.user_mappings.len(),
             msg.node_mappings.len(),

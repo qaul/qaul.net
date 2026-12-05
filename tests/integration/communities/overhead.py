@@ -66,7 +66,8 @@ LOCAL_SPHERE_TRANSPORTS = {"Lan", "Ble"}
 # a refreshed entry must have had a new seq by now.
 REFRESH_WATCH_S = 13
 
-# ' 2026-10-17T17:56:31.097Z INFO  libqaul > router_v2 SEND -> peer=12D3K... '
+# ' 2026-12-05T10:00:00.000Z DEBUG libqaul::router_v2 > router_v2 SEND -> peer=12D3K... '
+# (logs from before December 2026 have 'INFO  libqaul >'; the level is not matched)
 # Matched on the SEND/RECV keyword rather than the arrow glyphs, so the
 # regex does not depend on how the log file is encoded.
 FRAME_RE = re.compile(

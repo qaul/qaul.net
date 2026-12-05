@@ -11,7 +11,7 @@ mod routing_update;
 mod translate;
 
 use libp2p::PeerId;
-use tracing::{error, info, warn};
+use tracing::{debug, error, warn};
 
 use crate::{
     connections::ConnectionModule,
@@ -41,9 +41,7 @@ impl RouterV2State {
         mut buf: &[u8],
         now: u64,
     ) -> Result<()> {
-        // TEMP(): first thing to check when nothing arrives — this
-        // separates "never sent" from "sent but not dispatched here".
-        info!(
+        debug!(
             "router_v2 RECV ← peer={neighbour} transport={transport:?} type={:#04x} bytes={}",
             buf.get(1).copied().unwrap_or(0),
             buf.len(),

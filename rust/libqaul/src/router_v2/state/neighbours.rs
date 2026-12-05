@@ -97,7 +97,7 @@ impl RouterV2State {
             .unwrap()
             .mark_first_time(Space::Node, idx);
 
-        tracing::info!("router_v2: neighbour node {node_id:?} allocated node index {idx}");
+        tracing::debug!("router_v2: neighbour node {node_id:?} allocated node index {idx}");
     }
 
     /// saves `transport` as a way to reach `peer`.

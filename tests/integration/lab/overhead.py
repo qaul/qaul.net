@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Per-node router_v2 overhead, by message kind, from a lab archive.
 
-Reads the `router_v2 TRAFFIC` lines libqaul writes every 5 s (router_v2/
-traffic.rs). Each line holds a node's cumulative totals since start-up, one
+Reads the `router_v2 TRAFFIC` lines libqaul writes every 5 s at debug level
+(router_v2/traffic.rs), so the lab must run with libqaul::router_v2=debug. Each line holds a node's cumulative totals since start-up, one
 cell per direction, transport and kind:
 
     out.lan.update_relay=<msgs>,<bytes>,<mappings>,<entries>
@@ -530,7 +530,8 @@ def main() -> None:
     roles, nodes = load_archive(args.archive)
     if not nodes:
         sys.exit(f"{args.archive}: no node log has a 'router_v2 TRAFFIC' line "
-                 "(was the lab running a qauld built with router_v2/traffic.rs?)")
+                 "(was the lab running a qauld built with router_v2/traffic.rs, and "
+                 "with RUST_LOG including libqaul::router_v2=debug?)")
     missing = sorted(roles["nodes"][n]["name"] for n in roles["nodes"] if n not in nodes)
     restarted = sorted(n["name"] for n in nodes.values() if n["resets"])
     phases = find_phases(args.archive, nodes)

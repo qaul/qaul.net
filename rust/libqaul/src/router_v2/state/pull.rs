@@ -69,7 +69,7 @@ impl RouterV2State {
             .insert(origin_node_id);
 
         if newly_queued {
-            tracing::info!(
+            tracing::debug!(
                 "router_v2 PULL queued: origin={origin_node_id:?} advertised={advertised_version} committed={committed} via peer={neighbour}"
             );
         }

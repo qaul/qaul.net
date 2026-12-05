@@ -1125,7 +1125,8 @@ impl Libqaul {
                                 if let (true, Some(r)) = (enabled, router_v2.as_ref()) {
                                     r.count_outbound(&msg);
                                 }
-                                log::info!(
+                                log::debug!(
+                                    target: "libqaul::router_v2",
                                     "router_v2 SEND → peer={} transport={:?} type={:#04x} bytes={}",
                                     msg.peer,
                                     transport,
