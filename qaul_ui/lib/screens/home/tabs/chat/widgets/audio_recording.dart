@@ -25,7 +25,6 @@ class _RecordAudioDialogState extends ConsumerState<_RecordAudioDialog> {
 
   final _log = Logger('RecordAudioDialog');
 
-  final audioPlayer = AudioPlayer();
   final audioRecorder = AudioRecorder();
 
   bool isRecording = false;
@@ -81,7 +80,6 @@ class _RecordAudioDialogState extends ConsumerState<_RecordAudioDialog> {
   @override
   void dispose() {
     _timer.cancel();
-    audioPlayer.dispose();
     audioRecorder.dispose();
     super.dispose();
   }

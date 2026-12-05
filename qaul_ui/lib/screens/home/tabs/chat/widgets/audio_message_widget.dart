@@ -52,8 +52,12 @@ class _AudioMessageWidgetState extends State<AudioMessageWidget> {
   }
 
   void _loadAudioFile() {
-    audioPath = widget.message.uri;
-    _getDuration();
+    final uri = widget.message.uri;
+    // The bubble rebuilds on every delivery status change. Reloading the same
+    // file would clear the duration, and the player doesn't report it again.
+    if (uri == audioPath) return;
+    audioPath = uri;
+    _duration = null;
     _audioPlayer.setSource(_source);
   }
 
@@ -230,11 +234,6 @@ class _AudioMessageWidgetState extends State<AudioMessageWidget> {
   Future<void> stop() async {
     await _audioPlayer.stop();
     setState(() {});
-  }
-
-  Future<void> _getDuration() async {
-    final duration = await _audioPlayer.getDuration();
-    _duration = duration;
   }
 
   Source get _source => DeviceFileSource(audioPath!);
