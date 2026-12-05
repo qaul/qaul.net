@@ -35,6 +35,8 @@ part 'platform_aware_builder.dart';
 
 part 'platform_aware_switch.dart';
 
+part 'resizable_split_view.dart';
+
 part 'responsive_layout.dart';
 
 part 'theme_select_dropdown.dart';

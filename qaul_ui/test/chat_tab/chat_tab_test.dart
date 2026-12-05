@@ -313,6 +313,40 @@ void main() {
     expect(find.byKey(const ValueKey('chat-footer-preview')), findsNothing);
   });
 
+  testWidgets('desktop chat sidebar resizes within window bounds', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          defaultUserProvider.overrideWith((_) => defaultUser),
+          chatNotificationControllerProvider.overrideWithValue(
+            NullChatNotificationController(),
+          ),
+          chatRoomsProvider.overrideWith(TestChatRoomListNotifier.new),
+          usersStoreProvider.overrideWith(TestUsersStore.new),
+          qaulWorkerProvider.overrideWith((ref) => StubLibqaulWorker(ref)),
+        ],
+        child: materialAppWithLocalizations(BaseTab.chat(key: chatKey)),
+      ),
+    );
+    await tester.pump();
+
+    final sidebar = find.byKey(const ValueKey('chat-list-sidebar'));
+    final handle = find.byKey(const ValueKey('chat-sidebar-resize-handle'));
+    expect(tester.getSize(sidebar).width, 300);
+    await tester.drag(handle, const Offset(1000, 0));
+    await tester.pump();
+    expect(tester.getSize(sidebar).width, 600);
+    await tester.drag(handle, const Offset(-1000, 0));
+    await tester.pump();
+    expect(tester.getSize(sidebar).width, 240);
+  });
+
   testWidgets('desktop split view at 2.5x has no overflow', (tester) async {
     tester.view.physicalSize = const Size(1200, 760);
     tester.view.devicePixelRatio = 1;

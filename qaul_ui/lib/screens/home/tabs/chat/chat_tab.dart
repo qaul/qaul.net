@@ -178,12 +178,14 @@ class _ChatState extends _BaseTabState<_Chat> {
     final filteredRooms = chatRooms
         .where((m) => !blockedIds.contains(m.conversationId))
         .toList();
-    final displayRooms =
-        roomSearch.isActive ? roomSearch.results : filteredRooms;
+    final displayRooms = roomSearch.isActive
+        ? roomSearch.results
+        : filteredRooms;
     final showInvites = !roomSearch.isActive;
     final listItemCount =
         (showInvites ? groupInvites.length : 0) + displayRooms.length;
-    final isListLoading = _isLoadingMore ||
+    final isListLoading =
+        _isLoadingMore ||
         (roomSearch.isActive &&
             roomSearch.isLoading &&
             roomSearch.results.isEmpty);
@@ -337,38 +339,33 @@ class _ChatState extends _BaseTabState<_Chat> {
         body: chatRoomsListView,
         floatingActionButton: createChatButton,
       ),
-      tabletBody: Row(
-        children: [
-          ConstrainedBox(
-            constraints: Responsiveness.kSideMenuWidthConstraints,
-            child: Stack(
-              children: [
-                chatRoomsListView,
-                Positioned.directional(
-                  textDirection: Directionality.of(context),
-                  end: 0,
-                  bottom: 0,
-                  child: Padding(
-                    padding: const EdgeInsets.all(20.0),
-                    child: createChatButton,
-                  ),
+      tabletBody: ResizableSplitView(
+        startKey: const ValueKey('chat-list-sidebar'),
+        handleKey: const ValueKey('chat-sidebar-resize-handle'),
+        storageId: 'chat-list-sidebar-width',
+        start: Stack(
+          children: [
+            chatRoomsListView,
+            Positioned.directional(
+              textDirection: Directionality.of(context),
+              end: 0,
+              bottom: 0,
+              child: Padding(
+                padding: const EdgeInsets.all(20.0),
+                child: createChatButton,
+              ),
+            ),
+          ],
+        ),
+        end: Scaffold(
+          body: currentOpenChat == null
+              ? Center(child: Text(l10n.noOpenChats))
+              : ChatScreen(
+                  currentOpenChat,
+                  defaultUser,
+                  otherUser: getOtherUser(currentOpenChat, defaultUser),
                 ),
-              ],
-            ),
-          ),
-          const VerticalDivider(width: 1),
-          Expanded(
-            child: Scaffold(
-              body: currentOpenChat == null
-                  ? Center(child: Text(l10n.noOpenChats))
-                  : ChatScreen(
-                      currentOpenChat,
-                      defaultUser,
-                      otherUser: getOtherUser(currentOpenChat, defaultUser),
-                    ),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
