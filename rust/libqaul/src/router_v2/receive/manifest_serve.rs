@@ -4,7 +4,7 @@
 //! Answers MANIFEST_REQUEST (spec §8.7, §8.8 steps 1-5, §10.8).
 
 use libp2p::PeerId;
-use tracing::{debug, error, info};
+use tracing::{debug, error};
 
 use crate::{
     connections::ConnectionModule,
@@ -43,7 +43,7 @@ impl RouterV2State {
             };
 
             let decision = decide_serve(item, &origin, requester_sphere);
-            info!(
+            debug!(
                 "router_v2 MANIFEST_REQUEST ← peer={neighbour} origin={origin_node_id:?} have={} have_none={} committed={} log_base={} → {decision:?}",
                 item.have_version,
                 item.have_none(),

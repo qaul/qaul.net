@@ -80,7 +80,8 @@ The sequence:
 
 ### Per-node overhead (`../lab/overhead.py`)
 
-Every node writes a cumulative `router_v2 TRAFFIC` log line every 5 s
+Every node writes a cumulative `router_v2 TRAFFIC` log line every 5 s, at
+debug level, which the `RUST_LOG` above includes
 (`rust/libqaul/src/router_v2/traffic.rs`): messages, application bytes, index
 mappings and routing entries per direction, transport and message kind, with
 management split into a node's own and what it only forwards. Any window of a

@@ -90,10 +90,7 @@ impl RouterV2State {
         };
 
         {
-            // §8.8 step 5: only trusted entries feed `delegation_gateways`, so a
-            // user this origin no longer trusts (dropped, revoked, expired)
-            // loses it as well, or §9.2 keeps routing to a host that will not
-            // deliver (§10.7).
+            // §8.8 step 5: only trusted entries feed `delegation_gateways
             let trusted: HashSet<[u8; 8]> = trusted.iter().copied().collect();
             let weak_node = Arc::downgrade(&node_arc);
             let users = self.users.read().unwrap();
@@ -118,11 +115,19 @@ impl RouterV2State {
             }
         }
 
-        info!(
-            "router_v2 TRUST origin={origin_node_id:?} trusted={} unverifiable={}",
-            trusted.len(),
-            unverifiable.len(),
-        );
+        // a delegation we cannot verify is worth seeing; a clean apply is routine
+        if unverifiable.is_empty() {
+            debug!(
+                "router_v2 TRUST origin={origin_node_id:?} trusted={} unverifiable=0",
+                trusted.len(),
+            );
+        } else {
+            info!(
+                "router_v2 TRUST origin={origin_node_id:?} trusted={} unverifiable={}",
+                trusted.len(),
+                unverifiable.len(),
+            );
+        }
 
         // §11.5: fetch the keys we are missing, which is what lets these
         drop(node_arc);
@@ -335,11 +340,7 @@ impl RouterV2State {
         if let Some(node_arc) = nodes.get(&origin_node_id) {
             let mut node = node_arc.write().unwrap();
             // §8.8 step 4: the completed manifest must be strictly fresher than what
-            // we committed. The signature proves the origin authored this version, not
-            // that it is the latest version it authored, so without this an older but
-            // genuinely signed manifest rolls `delegated_users`, `is_gateway` and the
-            // delta-log base back to it. Re-checked here because the pre-assembly check
-            // above ran before the chunks completed, under a lock we had since dropped.
+            // we committed.
             if !is_fresher_u32(completed_manifest.manifest_version, node.manifest_version) {
                 debug!(
                     "node_manifest from {origin_node_id:?} discarded: completed version {} not \
@@ -348,8 +349,7 @@ impl RouterV2State {
                 );
                 return Ok(Reply::Answered);
             }
-            // §3.8 trigger 3: strictly fresher by the check above, so the version always
-            // moved and there is always a re-introduction to make.
+            // §3.8 trigger 3: strictly fresher by the check above
             advertisement_changed = true;
             node.manifest_version = completed_manifest.manifest_version;
             node.is_gateway = is_gateway;
@@ -434,7 +434,7 @@ impl RouterV2State {
             (node.manifest_version, entries)
         };
         if committed != msg.from_version {
-            info!(
+            debug!(
                 "manifest_delta from {origin_node_id:?} dropped: committed {committed} != from_version {}",
                 msg.from_version
             );
@@ -503,7 +503,7 @@ impl RouterV2State {
             self.mark_manifest_version_bump(&origin_node_id);
         }
 
-        info!(
+        debug!(
             "router_v2 MANIFEST_DELTA ← origin={origin_node_id:?} {} → {} (+{} -{})",
             msg.from_version,
             msg.to_version,

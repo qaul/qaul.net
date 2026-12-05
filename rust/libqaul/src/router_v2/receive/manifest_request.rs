@@ -4,7 +4,7 @@
 //! The requester side of manifest synchronization (spec §8.7, §10.8).
 
 use libp2p::PeerId;
-use tracing::{debug, error, info};
+use tracing::{debug, error};
 
 use crate::router_v2::{
     codec::{
@@ -40,7 +40,7 @@ impl RouterV2State {
             return;
         }
 
-        info!(
+        debug!(
             "router_v2 PULL → peer={peer} transport={transport:?} items={}",
             req.items.len()
         );
