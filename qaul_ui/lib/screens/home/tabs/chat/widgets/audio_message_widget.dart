@@ -52,7 +52,7 @@ class _AudioMessageWidgetState extends State<AudioMessageWidget> {
 
   void _loadAudioFile() {
     audioPath = widget.message.uri;
-    _getDuration();
+    _duration = null;
     _audioPlayer.setSource(_source);
   }
 
@@ -205,11 +205,6 @@ class _AudioMessageWidgetState extends State<AudioMessageWidget> {
   Future<void> stop() async {
     await _audioPlayer.stop();
     setState(() {});
-  }
-
-  Future<void> _getDuration() async {
-    final duration = await _audioPlayer.getDuration();
-    _duration = duration;
   }
 
   Source get _source => DeviceFileSource(audioPath!);
