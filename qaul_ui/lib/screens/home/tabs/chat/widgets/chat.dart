@@ -1269,8 +1269,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
                       },
                   fileMessageBuilder: (message, {required int messageWidth}) {
                     final contentWidth = _chatContentWidth(messageWidth);
-                    return SizedBox(
-                      width: contentWidth.toDouble(),
+                    return ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: contentWidth.toDouble(),
+                      ),
                       child: FileMessageWidget(
                         message: message,
                         isDefaultUser: message.author.id == user.idBase58,
@@ -1288,7 +1290,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
                   audioMessageBuilder: (message, {required int messageWidth}) {
                     final contentWidth = _chatContentWidth(messageWidth);
                     return SizedBox(
-                      width: contentWidth.toDouble(),
+                      width: AudioMessageWidget.width(contentWidth.toDouble()),
                       child: AudioMessageWidget(
                         message: message,
                         messageWidth: chatMediaExtent(contentWidth),

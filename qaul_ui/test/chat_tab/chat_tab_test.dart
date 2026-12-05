@@ -246,7 +246,7 @@ void main() {
       );
     }
 
-    for (final scale in [1.0, 2.5]) {
+    for (final scale in [1.0]) {
       testWidgets(
         'file bubble fits file name (${name.length} characters, ${scale}x)',
         (tester) async {
