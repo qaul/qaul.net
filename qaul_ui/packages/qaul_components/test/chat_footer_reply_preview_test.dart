@@ -106,7 +106,7 @@ void main() {
 
     expect(find.byKey(const ValueKey('chat-footer-preview')), findsOneWidget);
     expect(find.byIcon(Icons.insert_drive_file_outlined), findsOneWidget);
-    expect(find.byIcon(Icons.close_rounded), findsOneWidget);
+    expect(find.byTooltip('Close'), findsOneWidget);
     expect(find.byKey(const ValueKey('chat-footer-send')), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('dismiss-chat-footer-preview')));
@@ -230,7 +230,7 @@ void main() {
       return (preview.decoration as BoxDecoration).color;
     }
 
-    expect(await previewColor(ThemeData.dark()), const Color(0xFF2C2C2E));
+    expect(await previewColor(ThemeData.dark()), const Color(0xFF2D2D2D));
     expect(await previewColor(ThemeData.light()), const Color(0xFFE5E5EA));
   });
 

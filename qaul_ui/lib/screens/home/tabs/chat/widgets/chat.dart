@@ -589,6 +589,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
     ChatRoom room,
     ForwardAttachment attachment,
   ) {
+    if (room.idBase58 != _activeRoomIdBase58) {
+      _log.warning('Not attaching a forwarded file to a different chat');
+      return;
+    }
     final file = File(attachment.path);
     if (!file.existsSync()) {
       _log.warning('Could not forward an attachment that is not local');
@@ -639,15 +643,16 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
         displayName: displayName ?? basename(file.path),
         sizeLabel: fileSize(file.lengthSync()),
       );
-      _initialComposerText = initialDescription;
+      // Only a forwarded caption replaces the composer text; a draft typed
+      // before picking the file stays and becomes the caption.
+      if (initialDescription != null && initialDescription.isNotEmpty) {
+        _initialComposerText = initialDescription;
+      }
     });
   }
 
   void _dismissFilePreview() {
-    setState(() {
-      _pendingFilePreview = null;
-      _initialComposerText = null;
-    });
+    setState(() => _pendingFilePreview = null);
   }
 
   Future<void> _openPhotoPicker(ChatRoom room) async {
@@ -1108,6 +1113,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
     final sendMessage = useCallback((types.PartialText msg) {
       if (!mounted) return;
       final filePreview = _pendingFilePreview;
+      if (filePreview == null && msg.text.trim().isEmpty) return;
       setState(() {
         _initialComposerText = null;
         _forwardDraftRoomIdBase58 = null;
@@ -1195,9 +1201,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
                       ),
                   systemMessageBuilder: _buildSystemMessage,
                   customBottomWidget: _ChatTextFooter(
-                    key: ValueKey(
-                      '${room.idBase58}:${_pendingFilePreview?.file.path ?? ''}:${_initialComposerText ?? ''}',
-                    ),
+                    key: ValueKey(room.idBase58),
                     isDisabled: room.status != ChatRoomStatus.active,
                     disabledMessage:
                         room.status != ChatRoomStatus.inviteAccepted
@@ -1227,6 +1231,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
                         ? null
                         : ChatFooterPreviewData(
                             title: _pendingFilePreview!.displayName,
+                            titleIsFileName: true,
                             content: _pendingFilePreview!.sizeLabel,
                             leading: const Icon(
                               Icons.insert_drive_file_outlined,
@@ -1236,6 +1241,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
                     onDismissPreview: _pendingFilePreview == null
                         ? null
                         : _dismissFilePreview,
+                    previewDismissTooltip: l10n.removeAttachment,
                     allowEmptySend: _pendingFilePreview != null,
                     onSendPressed: sendMessage,
                     onSendAudioPressed: Platform.isLinux

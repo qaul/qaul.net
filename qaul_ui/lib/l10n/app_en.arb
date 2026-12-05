@@ -13,6 +13,7 @@
   "cancelDialogButton": "CANCEL",
   "backButtonTooltip": "Back",
   "sendTooltip": "Send",
+  "removeAttachment": "Remove attachment",
   "sendFileTooltip": "Send File",
   "sendPhotoTooltip": "Send Photo",
   "sendAudioTooltip": "Record audio message",

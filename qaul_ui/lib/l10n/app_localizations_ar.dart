@@ -21,6 +21,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get sendTooltip => 'أرسل';
 
   @override
+  String get removeAttachment => 'Remove attachment';
+
+  @override
   String get sendFileTooltip => 'أرسل ملف';
 
   @override

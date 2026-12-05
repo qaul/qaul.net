@@ -5,6 +5,7 @@
   "cancelDialogButton": "Cancella",
   "backButtonTooltip": "Indietro",
   "sendTooltip": "Invia",
+  "removeAttachment": "Rimuovi allegato",
   "sendFileTooltip": "Invia file",
   "sendPhotoTooltip": "Invia foto",
   "sendAudioTooltip": "Registra un messaggio audio",  

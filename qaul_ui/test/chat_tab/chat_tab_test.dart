@@ -188,11 +188,7 @@ void main() {
     await tester.pump();
   }
 
-  void expectSingleLineFileName(
-    WidgetTester tester,
-    String name, {
-    bool textIsPreTruncated = true,
-  }) {
+  void expectSingleLineFileName(WidgetTester tester, String name) {
     final finder = find.byWidgetPredicate(
       (widget) => widget is Text && widget.semanticsLabel == name,
     );
@@ -200,7 +196,7 @@ void main() {
     final text = tester.widget<Text>(finder);
     expect(text.maxLines, 1);
     expect(text.data, endsWith('.pdf'));
-    if (textIsPreTruncated && name.length >= 120) {
+    if (name.length >= 120) {
       expect(text.data, contains('…'));
     } else {
       expect(text.data, name);
@@ -210,18 +206,12 @@ void main() {
       text: TextSpan(text: text.data, style: text.style),
       textScaler: MediaQuery.textScalerOf(context),
       textDirection: Directionality.of(context),
-      maxLines: text.maxLines,
-      ellipsis: text.overflow == TextOverflow.ellipsis ? '…' : null,
-    )..layout(maxWidth: tester.getSize(finder).width);
+    )..layout();
     expect(painter.computeLineMetrics(), hasLength(1));
-    if (!textIsPreTruncated && name.length >= 120) {
-      expect(painter.didExceedMaxLines, isTrue);
-    } else {
-      expect(
-        painter.width,
-        lessThanOrEqualTo(tester.getSize(finder).width + 0.01),
-      );
-    }
+    expect(
+      painter.width,
+      lessThanOrEqualTo(tester.getSize(finder).width + 0.01),
+    );
     painter.dispose();
     expect(tester.takeException(), isNull);
   }
@@ -251,7 +241,7 @@ void main() {
             ),
           );
           await tester.pumpAndSettle();
-          expectSingleLineFileName(tester, name, textIsPreTruncated: false);
+          expectSingleLineFileName(tester, name);
           expect(
             find.byKey(const ValueKey('chat-footer-preview')),
             findsOneWidget,

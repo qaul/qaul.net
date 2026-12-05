@@ -18,6 +18,7 @@ class _ChatTextFooter extends StatefulWidget {
     this.onSendAudioPressed,
     this.preview,
     this.onDismissPreview,
+    this.previewDismissTooltip,
     this.allowEmptySend = false,
     this.mentionSuggestions = const [],
     this.initialText,
@@ -31,6 +32,7 @@ class _ChatTextFooter extends StatefulWidget {
   final VoidCallback? onSendAudioPressed;
   final ChatFooterPreviewData? preview;
   final VoidCallback? onDismissPreview;
+  final String? previewDismissTooltip;
   final bool allowEmptySend;
   final List<ChatMentionSuggestion> mentionSuggestions;
   final String? initialText;
@@ -160,7 +162,7 @@ class _ChatTextFooterState extends State<_ChatTextFooter> {
   /// has to go through the same trim/empty rules the button applies.
   void _handleSendPressed() {
     final trimmedText = _textController.text.trim();
-    if (trimmedText == '') return;
+    if (trimmedText.isEmpty && !widget.allowEmptySend) return;
     _handleSend(trimmedText);
   }
 
@@ -191,6 +193,7 @@ class _ChatTextFooterState extends State<_ChatTextFooter> {
       onSend: _handleSend,
       preview: widget.preview,
       onDismissPreview: widget.onDismissPreview,
+      previewDismissTooltip: widget.previewDismissTooltip,
       allowEmptySend: widget.allowEmptySend,
       onVoicePressed: widget.isDisabled ? null : widget.onSendAudioPressed,
       onCameraPressed: widget.isDisabled ? null : widget.onPickImagePressed,

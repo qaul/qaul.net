@@ -21,6 +21,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get sendTooltip => 'Отправить';
 
   @override
+  String get removeAttachment => 'Remove attachment';
+
+  @override
   String get sendFileTooltip => 'Отправить файл';
 
   @override
