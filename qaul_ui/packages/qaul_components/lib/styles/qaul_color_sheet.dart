@@ -17,12 +17,12 @@ class QaulColorSheet {
   Color get chatBubbleSelectionOutline => _isDark ? Colors.white : Colors.black;
 
   Color get incomingChatBubble =>
-      _isDark ? const Color(0xFF424242) : surfaceContainer;
+      _isDark ? const Color(0xFF424242) : const Color(0xFFE8E8E8);
 
   Color get incomingChatBubbleText => _isDark ? Colors.white : Colors.black;
 
   Color get incomingChatBubbleTimestamp =>
-      _isDark ? Colors.white70 : Colors.black54;
+      _isDark ? const Color(0xCCFFFFFF) : const Color(0x99000000);
 
   Color get chatSurfaceDivider => chatSurfaceDividerColor(brightness);
 

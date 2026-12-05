@@ -88,11 +88,11 @@ class _ImageMessageWidgetState extends State<ImageMessageWidget> {
 
   @override
   Widget build(BuildContext context) {
-    var attachmentStyle = Theme.of(context).textTheme.bodyLarge!.copyWith(
-          color: Colors.white,
-          fontSize: 17,
-          fontWeight: FontWeight.w400,
-        );
+    final colors = ChatBubbleContentColors.resolve(
+      Theme.of(context).brightness,
+      isOutgoing: widget.isDefaultUser,
+    );
+    final textScaler = chatBubbleTextScaler(context);
 
     Widget image;
     if (_isReceivingImage()) {
@@ -105,46 +105,45 @@ class _ImageMessageWidgetState extends State<ImageMessageWidget> {
     } else if (_size.aspectRatio == 0) {
       image = SizedBox(height: _size.height, width: _size.width);
     } else if (_size.aspectRatio < 0.1 || _size.aspectRatio > 10) {
-      image = Row(
+      image = Padding(
+        padding: ChatBubbleContentColors.contentPadding,
+        child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              height: 64,
-              margin: const EdgeInsets.all(16),
-              width: 64,
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(15),
-                child: Image(
-                  fit: BoxFit.cover,
-                  image: _image!,
-                ),
+            ClipRRect(
+              borderRadius: ChatBubbleContentColors.tileRadius,
+              child: SizedBox.square(
+                dimension: ChatBubbleContentColors.tileSize,
+                child: Image(fit: BoxFit.cover, image: _image!),
               ),
             ),
+            const SizedBox(width: ChatBubbleContentColors.tileGap),
             Flexible(
-              child: Container(
-                margin: const EdgeInsets.all(12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      widget.message.name,
-                      style: attachmentStyle,
-                      textWidthBasis: TextWidthBasis.longestLine,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    widget.message.name,
+                    style: ChatBubbleStyle.textStyle.copyWith(
+                      color: colors.foreground,
                     ),
-                    Container(
-                      margin: const EdgeInsets.only(
-                        top: 4,
-                      ),
-                      child: Text(
-                        fileSize(widget.message.size.truncate()),
-                        style: attachmentStyle,
-                      ),
+                    textScaler: textScaler,
+                    textWidthBasis: TextWidthBasis.longestLine,
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    fileSize(widget.message.size.truncate()),
+                    style: ChatBubbleStyle.timeStyle.copyWith(
+                      color: colors.secondary,
                     ),
-                  ],
-                ),
+                    textScaler: textScaler,
+                  ),
+                ],
               ),
             ),
           ],
+        ),
       );
     } else {
       image = Container(

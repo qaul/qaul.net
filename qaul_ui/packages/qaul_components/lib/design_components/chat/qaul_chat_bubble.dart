@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
+import '../../styles/chat_bubble_content_colors.dart';
 import '../../styles/qaul_color_sheet.dart';
 import '../../styles/qaul_emoji.dart';
 import '../../styles/qaul_text_scaler.dart';
@@ -66,6 +67,7 @@ class ChatBubbleStyle {
   static const radius = Radius.circular(10);
 
   static const primaryColor = Color(0xFF0288D1);
+  static const primaryTimeColor = Color(0xCCFFFFFF);
   static const secondaryColor = Color(0xFF424242);
 
   static const textStyle = TextStyle(
@@ -89,7 +91,7 @@ class ChatBubbleStyle {
     fontWeight: FontWeight.w400,
     height: 1.2,
     letterSpacing: 0,
-    color: Colors.white70,
+    color: primaryTimeColor,
   );
 }
 
@@ -472,7 +474,9 @@ class QaulChatBubble extends StatelessWidget {
         : sheet.incomingChatBubble;
     final textColor = isPrimary ? Colors.white : sheet.incomingChatBubbleText;
     final timeStyle = ChatBubbleStyle.timeStyle.copyWith(
-      color: isPrimary ? Colors.white70 : sheet.incomingChatBubbleTimestamp,
+      color: isPrimary
+          ? ChatBubbleStyle.primaryTimeColor
+          : sheet.incomingChatBubbleTimestamp,
     );
 
     final borderRadius = _chatBubbleBorderRadius(message.edges);
@@ -723,8 +727,16 @@ class QaulChatBubble extends StatelessWidget {
                                         message.senderDisplayName!,
                                         style: kGroupSenderNameTextStyle.copyWith(
                                           color:
-                                              message.senderDisplayNameColor ??
-                                              textColor.withValues(alpha: 0.85),
+                                              message.senderDisplayNameColor ==
+                                                  null
+                                              ? textColor.withValues(
+                                                  alpha: 0.85,
+                                                )
+                                              : readableOn(
+                                                  message
+                                                      .senderDisplayNameColor!,
+                                                  backgroundColor,
+                                                ),
                                         ),
                                         textScaler: textScaler,
                                       ),
@@ -790,7 +802,9 @@ class _QaulChatBubbleSurface extends StatelessWidget {
         ? ChatBubbleStyle.primaryColor
         : sheet.incomingChatBubble;
     final timeStyle = ChatBubbleStyle.timeStyle.copyWith(
-      color: isPrimary ? Colors.white70 : sheet.incomingChatBubbleTimestamp,
+      color: isPrimary
+          ? ChatBubbleStyle.primaryTimeColor
+          : sheet.incomingChatBubbleTimestamp,
     );
     final borderRadius = _chatBubbleBorderRadius(message.edges);
 
@@ -985,7 +999,9 @@ class _QaulMediaCaption extends StatelessWidget {
     final sheet = QaulColorSheet(Theme.of(context).brightness);
     final textColor = isPrimary ? Colors.white : sheet.incomingChatBubbleText;
     final timeStyle = ChatBubbleStyle.timeStyle.copyWith(
-      color: isPrimary ? Colors.white70 : sheet.incomingChatBubbleTimestamp,
+      color: isPrimary
+          ? ChatBubbleStyle.primaryTimeColor
+          : sheet.incomingChatBubbleTimestamp,
     );
     final textScaler = chatBubbleTextScaler(context);
     final timeLabel = formatQaulChatBubbleTime(message, clock);
@@ -1073,7 +1089,9 @@ class _QaulMediaCaptionMetrics {
     final sheet = QaulColorSheet(Theme.of(context).brightness);
     final textColor = isPrimary ? Colors.white : sheet.incomingChatBubbleText;
     final timeStyle = ChatBubbleStyle.timeStyle.copyWith(
-      color: isPrimary ? Colors.white70 : sheet.incomingChatBubbleTimestamp,
+      color: isPrimary
+          ? ChatBubbleStyle.primaryTimeColor
+          : sheet.incomingChatBubbleTimestamp,
     );
     final textScaler = chatBubbleTextScaler(context);
     final content = message.content.trim();
