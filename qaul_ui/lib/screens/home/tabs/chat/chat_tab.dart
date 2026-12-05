@@ -334,8 +334,15 @@ class _ChatState extends _BaseTabState<_Chat> {
       svgAsset: 'assets/icons/comment.svg',
     );
 
+    final chatListHeader = qaulPageAppBar(
+      context,
+      title: l10n.chatNavButtonTooltip,
+      showBackButton: false,
+    );
+
     return ResponsiveLayout(
       mobileBody: Scaffold(
+        appBar: chatListHeader,
         body: chatRoomsListView,
         floatingActionButton: createChatButton,
       ),
@@ -343,19 +350,22 @@ class _ChatState extends _BaseTabState<_Chat> {
         startKey: const ValueKey('chat-list-sidebar'),
         handleKey: const ValueKey('chat-sidebar-resize-handle'),
         storageId: 'chat-list-sidebar-width',
-        start: Stack(
-          children: [
-            chatRoomsListView,
-            Positioned.directional(
-              textDirection: Directionality.of(context),
-              end: 0,
-              bottom: 0,
-              child: Padding(
-                padding: const EdgeInsets.all(20.0),
-                child: createChatButton,
+        start: Scaffold(
+          appBar: chatListHeader,
+          body: Stack(
+            children: [
+              chatRoomsListView,
+              Positioned.directional(
+                textDirection: Directionality.of(context),
+                end: 0,
+                bottom: 0,
+                child: Padding(
+                  padding: const EdgeInsets.all(20.0),
+                  child: createChatButton,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
         end: Scaffold(
           body: currentOpenChat == null

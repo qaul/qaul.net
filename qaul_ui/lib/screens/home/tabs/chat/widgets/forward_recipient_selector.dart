@@ -64,11 +64,7 @@ class _ForwardRecipientSelectorScreenState
     );
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Forward to'),
-        centerTitle: false,
-        leading: const IconButtonFactory(),
-      ),
+      appBar: qaulPageAppBar(context, title: 'Forward to'),
       body: ListView(
         children: [
           _ForwardRecipientSectionHeader(

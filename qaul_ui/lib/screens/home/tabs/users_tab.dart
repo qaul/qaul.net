@@ -106,6 +106,11 @@ class _UsersState extends _BaseTabState<_Users> {
 
     final l10n = AppLocalizations.of(context)!;
     return Scaffold(
+      appBar: qaulPageAppBar(
+        context,
+        title: l10n.usersNavButtonTooltip,
+        showBackButton: false,
+      ),
       body: LoadingDecorator(
         isLoading: isLoading,
         child: RefreshIndicator(

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:utils/utils.dart';
 
+import '../../shell/qaul_close_cross.dart';
+
 /// Display-only data rendered above the chat composer.
 @immutable
 class ChatFooterPreviewData {
@@ -214,9 +216,9 @@ class _DismissButton extends StatelessWidget {
                     top: ChatFooterPreview._closeGlyphTop,
                     end: ChatFooterPreview._closeGlyphEnd,
                   ),
-                  child: CustomPaint(
+                  child: QaulCloseCross(
                     size: ChatFooterPreview._closeGlyphSize,
-                    painter: _CrossPainter(ChatFooterPreview._closeColor),
+                    color: ChatFooterPreview._closeColor,
                   ),
                 ),
               ),
@@ -226,34 +228,4 @@ class _DismissButton extends StatelessWidget {
       ),
     );
   }
-}
-
-class _CrossPainter extends CustomPainter {
-  const _CrossPainter(this.color);
-
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    const inset = 0.4;
-    final paint = Paint()
-      ..color = color
-      ..strokeWidth = 1.1
-      ..strokeCap = StrokeCap.square
-      ..isAntiAlias = true;
-    canvas
-      ..drawLine(
-        const Offset(inset, inset),
-        Offset(size.width - inset, size.height - inset),
-        paint,
-      )
-      ..drawLine(
-        Offset(size.width - inset, inset),
-        Offset(inset, size.height - inset),
-        paint,
-      );
-  }
-
-  @override
-  bool shouldRepaint(_CrossPainter oldDelegate) => oldDelegate.color != color;
 }

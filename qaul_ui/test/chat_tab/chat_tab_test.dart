@@ -18,6 +18,7 @@ import 'package:qaul_components/qaul_components.dart'
         ChatHeader,
         ChatMessageContextMenu,
         QaulChatBubble,
+        QaulHeaderMoreGlyph,
         QaulTextScaler,
         QaulLoadingIndicator,
         QaulComponentsLocalizations,
@@ -790,7 +791,7 @@ void main() {
     expect(find.text('Group Chat'), findsOneWidget);
     expect(find.text('2 members'), findsOneWidget);
     expect(find.text('Group chat message'), findsOneWidget);
-    expect(find.byIcon(Icons.more_vert), findsOneWidget);
+    expect(find.byType(QaulHeaderMoreGlyph), findsOneWidget);
     expect(find.byTooltip('Back'), findsNothing);
   });
 
@@ -1251,7 +1252,7 @@ void main() {
   testWidgets('group header menu opens group settings', (tester) async {
     await pumpChatScreen(tester, buildGroupChat());
 
-    await tester.tap(find.byIcon(Icons.more_vert));
+    await tester.tap(find.byType(QaulHeaderMoreGlyph));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Group Settings'));
     await tester.pumpAndSettle();

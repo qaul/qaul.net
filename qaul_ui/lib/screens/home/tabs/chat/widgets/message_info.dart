@@ -71,11 +71,7 @@ class _MessageInfoSheet extends StatelessWidget {
                       key: const ValueKey('close-message-info'),
                       tooltip: 'Close',
                       onPressed: onClosePressed,
-                      icon: Icon(
-                        Icons.close,
-                        size: 24,
-                        color: colorScheme.onSurfaceVariant,
-                      ),
+                      icon: const QaulCloseCross(),
                     ),
                   ],
                 ),

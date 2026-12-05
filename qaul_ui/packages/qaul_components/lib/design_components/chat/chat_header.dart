@@ -1,50 +1,22 @@
 import 'package:flutter/material.dart';
 
 import '../../l10n/qaul_components_l10n_ext.dart';
-import '../../styles/chat_surface_shadows.dart';
-import '../../styles/qaul_color_sheet.dart';
-import '../../styles/qaul_text_scaler.dart';
+import '../shell/qaul_header_bar.dart';
+import '../shell/qaul_header_glyphs.dart';
 import '../users/qaul_avatar.dart';
 
-const Color _kChatHeaderControlColor = Color(0xFF999999);
-
-const double kChatHeaderToolbarHeight = 58.6;
+const double kChatHeaderToolbarHeight = kQaulHeaderHeight;
 const double kChatHeaderAvatarSize = 40;
-const double _kContentStartInset = 20;
-const double _kBackButtonStartInset = 10;
 const double _kControlTapTargetSize = 40;
-const double _kHeaderTrailingInset = 8;
-const double _kAvatarTitleGap = 9;
-const double _kTitleSubtitleGap = 4;
-const double _kHeaderControlIconSize = 20;
+// Penpot: the dots' right edge sits 18 from the screen edge, i.e. 10 inside
+// the tap target given the header's 8 px trailing inset.
+const double _kMenuGlyphEndInset = 10;
 
 class ChatHeaderMenuEntry {
   const ChatHeaderMenuEntry({required this.id, required this.label});
 
   final String id;
   final String label;
-}
-
-Color _chatHeaderShellColor(ThemeData theme) {
-  final sheet = QaulColorSheet(theme.brightness);
-  return sheet.background;
-}
-
-Color _chatHeaderTextColor(ThemeData theme) => theme.colorScheme.onSurface;
-
-TextStyle _chatHeaderLineStyle(
-  ThemeData theme, {
-  required TextStyle? base,
-  required double fontSize,
-}) {
-  return (base ?? const TextStyle()).copyWith(
-    fontFamily: 'Roboto',
-    fontSize: fontSize,
-    fontWeight: FontWeight.w400,
-    height: 1.2,
-    letterSpacing: 0.5,
-    color: _chatHeaderTextColor(theme),
-  );
 }
 
 class _ChatHeaderOverflowMenuButton extends StatelessWidget {
@@ -58,21 +30,25 @@ class _ChatHeaderOverflowMenuButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox.square(
-      dimension: _kControlTapTargetSize,
-      child: PopupMenuButton<String>(
-        key: const ValueKey('chat-header-overflow-menu'),
-        padding: EdgeInsets.zero,
-        tooltip: MaterialLocalizations.of(context).showMenuTooltip,
-        onSelected: onSelected,
-        itemBuilder: (context) => [
-          for (final entry in entries)
-            PopupMenuItem<String>(value: entry.id, child: Text(entry.label)),
-        ],
-        icon: const Icon(
-          Icons.more_vert,
-          size: _kHeaderControlIconSize,
-          color: _kChatHeaderControlColor,
+    return PopupMenuButton<String>(
+      key: const ValueKey('chat-header-overflow-menu'),
+      tooltip: MaterialLocalizations.of(context).showMenuTooltip,
+      onSelected: onSelected,
+      itemBuilder: (context) => [
+        for (final entry in entries)
+          PopupMenuItem<String>(value: entry.id, child: Text(entry.label)),
+      ],
+      child: const SizedBox.square(
+        dimension: _kControlTapTargetSize,
+        child: Align(
+          alignment: AlignmentDirectional.centerEnd,
+          child: Padding(
+            padding: EdgeInsetsDirectional.only(end: _kMenuGlyphEndInset),
+            child: QaulHeaderMoreGlyph(
+              key: ValueKey('chat-header-overflow-glyph'),
+              color: kQaulHeaderControlColor,
+            ),
+          ),
         ),
       ),
     );
@@ -154,26 +130,7 @@ class ChatHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final primaryStyle = _chatHeaderLineStyle(
-      theme,
-      base: theme.textTheme.titleMedium,
-      fontSize: 20,
-    );
-    final secondaryStyle = _chatHeaderLineStyle(
-      theme,
-      base: theme.textTheme.bodySmall,
-      fontSize: 11,
-    );
     final subtitle = _subtitle(context);
-    final hasSubtitle = subtitle.isNotEmpty;
-    final textScaler = MediaQuery.textScalerOf(context);
-    final textHeight = textScaler.scale(20) * 1.2 +
-        (hasSubtitle ? _kTitleSubtitleGap + textScaler.scale(11) * 1.2 : 0);
-    final toolbarHeight = textScaler is QaulTextScaler
-        ? (textHeight + 12).clamp(kChatHeaderToolbarHeight, double.infinity)
-        : kChatHeaderToolbarHeight;
-
     final menu = menuEntries.isNotEmpty && onMenuSelected != null
         ? _ChatHeaderOverflowMenuButton(
             entries: menuEntries,
@@ -181,94 +138,31 @@ class ChatHeader extends StatelessWidget {
           )
         : null;
 
-    final header = SizedBox(
-      height: toolbarHeight,
-      child: Padding(
-        padding: EdgeInsetsDirectional.only(
-          start: showBackButton ? _kBackButtonStartInset : _kContentStartInset,
-          end: _kHeaderTrailingInset,
-        ),
-        child: Row(
-          children: [
-            if (showBackButton)
-              SizedBox.square(
-                dimension: _kControlTapTargetSize,
-                child: IconButton(
-                  key: const ValueKey('chat-header-back-button'),
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints.tightFor(
-                    width: _kControlTapTargetSize,
-                    height: _kControlTapTargetSize,
-                  ),
-                  tooltip:
-                      backButtonTooltip ??
-                      MaterialLocalizations.of(context).backButtonTooltip,
-                  onPressed: onBackPressed,
-                  icon: const Icon(
-                    Icons.arrow_back_rounded,
-                    size: _kHeaderControlIconSize,
-                    color: _kChatHeaderControlColor,
-                  ),
-                ),
-              ),
-            _AvatarWithOnlineBadge(
-              showOnline: _showOnlineDot,
-              child: SizedBox.square(
-                key: const ValueKey('chat-header-avatar'),
-                dimension: kChatHeaderAvatarSize,
-                child: avatar,
-              ),
+    return QaulHeaderBar(
+      surfaceKey: const ValueKey('chat-header-surface'),
+      showBackButton: showBackButton,
+      onBackPressed: onBackPressed,
+      backButtonKey: const ValueKey('chat-header-back-button'),
+      backButtonTooltip: backButtonTooltip,
+      hasSubtitle: subtitle.isNotEmpty,
+      applyTopSafeArea: applyTopSafeArea,
+      extraTopPadding: extraTopPadding,
+      actions: [?menu],
+      child: Row(
+        children: [
+          _AvatarWithOnlineBadge(
+            showOnline: _showOnlineDot,
+            child: SizedBox.square(
+              key: const ValueKey('chat-header-avatar'),
+              dimension: kChatHeaderAvatarSize,
+              child: avatar,
             ),
-            const SizedBox(width: _kAvatarTitleGap),
-            Expanded(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    _primaryTitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: primaryStyle,
-                  ),
-                  if (hasSubtitle) ...[
-                    const SizedBox(height: _kTitleSubtitleGap),
-                    Text(
-                      subtitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: secondaryStyle,
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            if (menu != null) menu,
-          ],
-        ),
-      ),
-    );
-
-    final content = applyTopSafeArea
-        ? SafeArea(bottom: false, child: header)
-        : header;
-
-    return DecoratedBox(
-      key: const ValueKey('chat-header-surface'),
-      decoration: BoxDecoration(
-        color: _chatHeaderShellColor(theme),
-        border: Border(bottom: chatSurfaceStroke(theme.brightness)),
-        boxShadow: chatSurfaceShadows(
-          theme.brightness,
-          direction: ChatSurfaceShadowDirection.below,
-        ),
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: Padding(
-          padding: EdgeInsets.only(top: extraTopPadding),
-          child: content,
-        ),
+          ),
+          const SizedBox(width: kQaulHeaderVisualTitleGap),
+          Expanded(
+            child: QaulHeaderTitle(title: _primaryTitle, subtitle: subtitle),
+          ),
+        ],
       ),
     );
   }

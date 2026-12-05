@@ -1,25 +1,22 @@
 import 'package:flutter/material.dart';
 
-import '../../styles/chat_surface_shadows.dart';
-import '../../styles/qaul_color_sheet.dart';
-import '../chat/chat_header.dart' show kChatHeaderToolbarHeight;
+import 'qaul_header_bar.dart';
 
-const Color kQaulPageHeaderControlColor = Color(0xFF999999);
-const double kQaulPageHeaderHeight = kChatHeaderToolbarHeight;
-const double _kDividerWidth = 0.5;
-const double _kVisualTitleGap = 9;
-const double _kControlIconSize = 20;
+const Color kQaulPageHeaderControlColor = kQaulHeaderControlColor;
+const double kQaulPageHeaderHeight = kQaulHeaderHeight;
+const double kQaulPageHeaderIconSize = 20;
+const double kQaulPageHeaderLogoSize = 29;
+const double kQaulPageHeaderLogoTitleGap = 19;
 
-Color _headerShellColor(ThemeData theme) {
-  return QaulColorSheet(theme.brightness).background;
-}
+// Penpot (Chat overview): a title-first header starts its text box at 19 so
+// Roboto's side bearing puts the ink on the 20 px grid, like the back arrow.
+const double _kTitleFirstStartInset = 19;
 
-Color _headerDividerColor(ThemeData theme) {
-  return QaulColorSheet(theme.brightness).chatHeaderDivider;
-}
-
-Color _headerTextColor(ThemeData theme) => theme.colorScheme.onSurface;
-
+/// The header of every non-chat page: an optional back button, an optional
+/// icon, the title and trailing actions, on the shared [QaulHeaderBar] shell.
+///
+/// When used as a [Scaffold.appBar], pass [height] from [qaulHeaderHeight]
+/// so the scaffold reserves room for the header at the current zoom level.
 class QaulPageHeader extends StatelessWidget implements PreferredSizeWidget {
   const QaulPageHeader({
     super.key,
@@ -30,136 +27,65 @@ class QaulPageHeader extends StatelessWidget implements PreferredSizeWidget {
     this.onBackPressed,
     this.backButtonTooltip,
     this.showBackButton = true,
-    this.height = kQaulPageHeaderHeight,
+    this.height,
+    this.leadingVisualSize = kQaulPageHeaderIconSize,
+    this.leadingVisualGap = kQaulHeaderVisualTitleGap,
   });
 
   final String title;
+
+  /// Shown before the title, scaled to fit a [leadingVisualSize] box.
   final Widget? leadingVisual;
+
+  /// [kQaulPageHeaderIconSize] for icons; [kQaulPageHeaderLogoSize] for the qaul logo (Penpot
+  /// "Public Chats" header).
+  final double leadingVisualSize;
+
+  /// Gap between [leadingVisual] and the title; the logo uses
+  /// [kQaulPageHeaderLogoTitleGap].
+  final double leadingVisualGap;
   final String? subtitle;
   final List<Widget> actions;
   final VoidCallback? onBackPressed;
   final String? backButtonTooltip;
   final bool showBackButton;
-  final double height;
+  final double? height;
 
   @override
-  Size get preferredSize => Size.fromHeight(height);
+  Size get preferredSize => Size.fromHeight(height ?? kQaulHeaderHeight);
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final hasSubtitle = subtitle != null && subtitle!.isNotEmpty;
-    final titleStyle = (theme.textTheme.titleMedium ?? const TextStyle())
-        .copyWith(
-          fontFamily: 'Roboto',
-          fontSize: 20,
-          fontWeight: FontWeight.w400,
-          height: 1.2,
-          letterSpacing: 0.5,
-          color: _headerTextColor(theme),
-        );
-    final subtitleStyle = (theme.textTheme.bodySmall ?? const TextStyle())
-        .copyWith(
-          fontFamily: 'Roboto',
-          fontSize: 11,
-          fontWeight: FontWeight.w400,
-          height: 1.2,
-          letterSpacing: 0.5,
-          color: _headerTextColor(theme),
-        );
-
-    return SafeArea(
-      bottom: false,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: _headerShellColor(theme),
-          border: Border(
-            bottom: BorderSide(
-              color: _headerDividerColor(theme),
-              width: _kDividerWidth,
-            ),
-          ),
-          boxShadow: chatSurfaceShadows(
-            theme.brightness,
-            direction: ChatSurfaceShadowDirection.below,
-          ),
-        ),
-        child: Material(
-          color: Colors.transparent,
-          child: SizedBox(
-            height: height,
-            child: Padding(
-              padding: EdgeInsetsDirectional.only(
-                start: showBackButton ? 10 : 20,
-                end: 8,
+    final leadingVisual = this.leadingVisual;
+    return QaulHeaderBar(
+      showBackButton: showBackButton,
+      onBackPressed: onBackPressed,
+      backButtonTooltip: backButtonTooltip,
+      hasSubtitle: subtitle != null && subtitle!.isNotEmpty,
+      actions: actions,
+      height: height,
+      startInset: leadingVisual == null ? _kTitleFirstStartInset : null,
+      child: Row(
+        children: [
+          if (leadingVisual != null)
+            IconTheme.merge(
+              data: IconThemeData(
+                color: kQaulHeaderControlColor,
+                size: leadingVisualSize,
               ),
-              child: IconTheme(
-                data: const IconThemeData(
-                  color: kQaulPageHeaderControlColor,
-                  size: _kControlIconSize,
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    if (showBackButton) ...[
-                      SizedBox.square(
-                        dimension: 40,
-                        child: IconButton(
-                          padding: EdgeInsets.zero,
-                          tooltip:
-                              backButtonTooltip ??
-                              MaterialLocalizations.of(
-                                context,
-                              ).backButtonTooltip,
-                          onPressed:
-                              onBackPressed ??
-                              () => Navigator.maybePop(context),
-                          icon: const Icon(Icons.arrow_back_rounded),
-                        ),
-                      ),
-                    ],
-                    if (leadingVisual != null) ...[
-                      leadingVisual!,
-                      const SizedBox(width: _kVisualTitleGap),
-                    ],
-                    Expanded(
-                      child: hasSubtitle
-                          ? Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  title,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: titleStyle,
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  subtitle!,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: subtitleStyle,
-                                ),
-                              ],
-                            )
-                          : Align(
-                              alignment: Alignment.centerLeft,
-                              child: Text(
-                                title,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: titleStyle,
-                              ),
-                            ),
-                    ),
-                    if (actions.isNotEmpty) ...actions,
-                  ],
-                ),
+              child: SizedBox.square(
+                dimension: leadingVisualSize,
+                child: FittedBox(child: leadingVisual),
               ),
             ),
-          ),
-        ),
+          // The title keeps the visual gap after the back button too, as in
+          // the Penpot page headers.
+          if (leadingVisual != null)
+            SizedBox(width: leadingVisualGap)
+          else if (showBackButton)
+            const SizedBox(width: kQaulHeaderVisualTitleGap),
+          Expanded(child: QaulHeaderTitle(title: title, subtitle: subtitle)),
+        ],
       ),
     );
   }

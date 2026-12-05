@@ -1,5 +1,26 @@
 part of 'widgets.dart';
 
+/// The shared page header as a [Scaffold.appBar], sized for the current zoom.
+PreferredSizeWidget qaulPageAppBar(
+  BuildContext context, {
+  required String title,
+  Widget? leadingVisual,
+  double leadingVisualSize = qc.kQaulPageHeaderIconSize,
+  double leadingVisualGap = qc.kQaulHeaderVisualTitleGap,
+  List<Widget> actions = const [],
+  bool showBackButton = true,
+}) {
+  return qc.QaulPageHeader(
+    title: title,
+    leadingVisual: leadingVisual,
+    leadingVisualSize: leadingVisualSize,
+    leadingVisualGap: leadingVisualGap,
+    actions: actions,
+    showBackButton: showBackButton,
+    height: qc.qaulHeaderHeight(MediaQuery.textScalerOf(context)),
+  );
+}
+
 class ResponsiveScaffold extends StatelessWidget {
   const ResponsiveScaffold({
     super.key,
@@ -29,18 +50,12 @@ class ResponsiveScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final textScaler = MediaQuery.textScalerOf(context);
-    final headerHeight = textScaler is qc.QaulTextScaler
-        ? (textScaler.scale(20) * 1.2 + 12).clamp(
-            qc.kQaulPageHeaderHeight,
-            double.infinity,
-          )
-        : qc.kQaulPageHeaderHeight;
     return Scaffold(
       backgroundColor: backgroundColor,
       appBar: !hasAppBar
           ? null
-          : qc.QaulPageHeader(
+          : qaulPageAppBar(
+              context,
               title: title ?? '',
               leadingVisual:
                   titleIcon ??
@@ -48,7 +63,6 @@ class ResponsiveScaffold extends StatelessWidget {
                       ? null
                       : Icon(icon, color: qc.kQaulPageHeaderControlColor)),
               actions: actions ?? const [],
-              height: headerHeight,
             ),
       body: Align(
         alignment: bodyAlignment,

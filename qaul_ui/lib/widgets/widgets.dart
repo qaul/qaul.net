@@ -13,12 +13,13 @@ import 'package:qaul_components/qaul_components.dart'
     as qc
     show
         kQaulPageHeaderControlColor,
-        kQaulPageHeaderHeight,
+        kQaulHeaderVisualTitleGap,
+        kQaulPageHeaderIconSize,
+        qaulHeaderHeight,
         QaulAvatar,
         QaulAvatarBadge,
         QaulAvatarSize,
-        QaulPageHeader,
-        QaulTextScaler;
+        QaulPageHeader;
 import 'package:qaul_rpc/qaul_rpc.dart';
 import 'package:utils/utils.dart';
 

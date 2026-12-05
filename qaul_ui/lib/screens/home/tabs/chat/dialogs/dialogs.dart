@@ -92,11 +92,7 @@ class _CreateNewGroupDialog extends HookConsumerWidget {
     final l10n = AppLocalizations.of(context)!;
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.groupInvite),
-        centerTitle: false,
-        leading: IconButtonFactory.close(),
-      ),
+      appBar: qaulPageAppBar(context, title: l10n.groupInvite),
       body: LoadingDecorator(
         isLoading: loading.value,
         backgroundColor: Colors.black38,

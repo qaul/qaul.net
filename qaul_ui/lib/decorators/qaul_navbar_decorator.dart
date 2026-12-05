@@ -168,15 +168,10 @@ void handleNavBarOverflowSelected(
     case NavBarOverflowOption.oldNetwork:
       Navigator.push(context, MaterialPageRoute(builder: (_) {
         return Scaffold(
-          appBar: AppBar(
-            leading: const IconButtonFactory(),
-            title: Row(
-              children: [
-                const Icon(Icons.language),
-                const SizedBox(width: 8),
-                Text(AppLocalizations.of(context)!.routingDataTable),
-              ],
-            ),
+          appBar: qaulPageAppBar(
+            context,
+            title: AppLocalizations.of(context)!.routingDataTable,
+            leadingVisual: const Icon(Icons.language),
           ),
           body: BaseTab.network(),
         );
