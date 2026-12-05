@@ -100,7 +100,8 @@ class UsersTranslator extends RpcModuleTranslator {
     }
 
     ConnectionInfo toConnectionInfo(RoutingTableConnection c) => ConnectionInfo(
-          ping: c.rtt ~/ 1000,
+          // An RTT of 0 means "not measured": the v2 router does not report one.
+          ping: c.rtt == 0 ? null : c.rtt ~/ 1000,
           hopCount: c.hopCount == 0 ? 1 : c.hopCount,
           nodeID: Uint8List.fromList(c.via),
           nodeIDBase58: Base58Encode(c.via),

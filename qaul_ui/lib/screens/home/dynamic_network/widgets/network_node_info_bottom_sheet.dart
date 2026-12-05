@@ -1,11 +1,11 @@
 part of '../dynamic_network_screen.dart';
 
+/// A user's profile, shown in the sheet of the user's branch.
 class _NetworkNodeInfoBottomSheet extends StatelessWidget {
   const _NetworkNodeInfoBottomSheet({
-    required this.node, this.onClosePressed,
+    required this.user,
   });
-  final NetworkNode node;
-  final VoidCallback? onClosePressed;
+  final User user;
 
   List<ConnectionType> get _supportedTypes =>
       [ConnectionType.ble, ConnectionType.lan, ConnectionType.internet];
@@ -33,30 +33,16 @@ class _NetworkNodeInfoBottomSheet extends StatelessWidget {
 
     return GestureDetector(
       child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 20.0),
-        padding: const EdgeInsets.fromLTRB(20.0, 16.0, 20.0, 16.0),
-        decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.surface,
-          borderRadius: const BorderRadius.vertical(
-            top: Radius.circular(20.0),
-          ),
-        ),
+        padding: const EdgeInsets.fromLTRB(20.0, 0.0, 20.0, 16.0),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.end,
           mainAxisAlignment: MainAxisAlignment.start,
           children: <Widget>[
-            Align(
-              alignment: Alignment.topLeft,
-              child: GestureDetector(
-                onTap: onClosePressed,
-                child: const Icon(Icons.close_rounded),
-              ),
-            ),
             QaulListTile.user(
-              node.user,
+              user,
               content: Text(
-                'ID: ${node.user.idBase58}',
+                'ID: ${user.idBase58}',
                 style: theme.bodySmall!.copyWith(fontSize: 10),
               ),
             ),
@@ -80,7 +66,7 @@ class _NetworkNodeInfoBottomSheet extends StatelessWidget {
                 ),
                 ...List<TableRow>.generate(_supportedTypes.length, (index) {
                   var type = _supportedTypes[index];
-                  var info = node.user.availableTypes?[type];
+                  var info = user.availableTypes?[type];
                   var ping = info?.ping == null ? '-' : '${info!.ping!} ms';
                   return TableRow(children: [
                     TableCell(
