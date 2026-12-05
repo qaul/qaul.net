@@ -143,8 +143,7 @@ class _MenuPalette {
 
   Color get active => _isDark ? Colors.white : const Color(0xFF252525);
   Color get disabled => _isDark ? _kDisabledDarkColor : _kDisabledLightColor;
-  Color get surface =>
-      _isDark ? const Color(0xFF282828) : const Color(0xFFF1F1F1);
+  Color get surface => _isDark ? const Color(0xFF282828) : Colors.white;
   Color get reactionSurface =>
       _isDark ? const Color(0xFF5A5A5A) : const Color(0xFFE0E0E0);
 
@@ -168,6 +167,16 @@ class ChatMessageContextMenu extends StatefulWidget {
   final List<ChatMessageContextMenuElement> elements;
 
   static const double width = 180;
+
+  static const _borderRadius = BorderRadius.all(Radius.circular(18));
+
+  /// Drop shadow from the Penpot menu design: offset to the bottom right so it
+  /// mostly shows along the right and bottom edges.
+  static const shadow = BoxShadow(
+    color: Color(0x33000000),
+    offset: Offset(4, 4),
+    blurRadius: 4,
+  );
 
   @override
   State<ChatMessageContextMenu> createState() => _ChatMessageContextMenuState();
@@ -215,23 +224,27 @@ class _ChatMessageContextMenuState extends State<ChatMessageContextMenu> {
         ),
     ];
 
-    return Material(
-      color: palette.surface,
-      elevation: 8,
-      shadowColor: Colors.black.withValues(alpha: 0.35),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
-        side: const BorderSide(color: _kNormalColor, width: 1),
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        borderRadius: ChatMessageContextMenu._borderRadius,
+        boxShadow: [ChatMessageContextMenu.shadow],
       ),
-      clipBehavior: Clip.antiAlias,
-      child: SizedBox(
-        width: ChatMessageContextMenu.width,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(10, 12, 10, 14),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            spacing: 2,
-            children: rows,
+      child: Material(
+        color: palette.surface,
+        shape: const RoundedRectangleBorder(
+          borderRadius: ChatMessageContextMenu._borderRadius,
+          side: BorderSide(color: _kNormalColor, width: 1),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: SizedBox(
+          width: ChatMessageContextMenu.width,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(10, 12, 10, 14),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              spacing: 2,
+              children: rows,
+            ),
           ),
         ),
       ),

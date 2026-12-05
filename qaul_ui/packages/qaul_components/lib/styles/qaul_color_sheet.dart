@@ -14,8 +14,6 @@ class QaulColorSheet {
   Color get surfaceContainer =>
       _isDark ? const Color(0xFF333333) : const Color(0xFFE5E5E5);
 
-  Color get chatBubbleSelectionOutline => _isDark ? Colors.white : Colors.black;
-
   Color get incomingChatBubble =>
       _isDark ? const Color(0xFF424242) : const Color(0xFFE8E8E8);
 
