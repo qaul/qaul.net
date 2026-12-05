@@ -7,12 +7,18 @@ void main() {
       '*bold* _italic_ ~strike~ `code` *_both_*',
     );
     expect(segments.map((s) => s.text).join(), 'bold italic strike code both');
-    expect(segments.first.bold, isTrue);
-    expect(segments.firstWhere((s) => s.text == 'italic').italic, isTrue);
-    expect(segments.firstWhere((s) => s.text == 'strike').strike, isTrue);
-    expect(segments.firstWhere((s) => s.text == 'code').code, isTrue);
+    expect(segments.first.styles, {ChatInlineStyle.bold});
+    expect(segments.firstWhere((s) => s.text == 'italic').styles, {
+      ChatInlineStyle.italic,
+    });
+    expect(segments.firstWhere((s) => s.text == 'strike').styles, {
+      ChatInlineStyle.strike,
+    });
+    expect(segments.firstWhere((s) => s.text == 'code').styles, {
+      ChatInlineStyle.code,
+    });
     final both = segments.firstWhere((s) => s.text == 'both');
-    expect(both.bold && both.italic, isTrue);
+    expect(both.styles, {ChatInlineStyle.bold, ChatInlineStyle.italic});
   });
 
   test('preserves unmatched and intraword markers', () {
@@ -25,11 +31,11 @@ void main() {
       '`*literal* https://example.org` https://example.org/path www.example.org.',
     );
     expect(segments.first.text, '*literal* https://example.org');
-    expect(segments.first.code, isTrue);
-    expect(segments.first.url, isNull);
-    expect(segments.where((s) => s.url != null).map((s) => s.url), [
-      'https://example.org/path',
-      'www.example.org',
+    expect(segments.first.styles, {ChatInlineStyle.code});
+    expect(segments.first.link, isNull);
+    expect(segments.where((s) => s.link != null).map((s) => s.link), [
+      Uri.parse('https://example.org/path'),
+      Uri.parse('https://www.example.org'),
     ]);
   });
 
@@ -37,10 +43,10 @@ void main() {
     final segments = parseChatInlineFormatting(
       '(https://example.org/a_b?x=2*3), https://example.org/a_(b).',
     );
-    expect(segments.where((s) => s.url != null).map((s) => s.url), [
-      'https://example.org/a_b?x=2*3',
-      'https://example.org/a_(b)',
+    expect(segments.where((s) => s.link != null).map((s) => s.link), [
+      Uri.parse('https://example.org/a_b?x=2*3'),
+      Uri.parse('https://example.org/a_(b)'),
     ]);
-    expect(segments.any((s) => s.bold || s.italic), isFalse);
+    expect(segments.any((s) => s.styles.isNotEmpty), isFalse);
   });
 }

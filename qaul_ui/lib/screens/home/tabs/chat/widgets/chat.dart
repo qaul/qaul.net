@@ -1531,7 +1531,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
     final presentation = _messagePresentations[message.id];
     if (presentation == null) return child;
 
-    return _MessageSelectionGesture(
+    final bubble = _MessageSelectionGesture(
       message: message,
       onGestureStarted: () => _activeMessageSelectionGestureId = message.id,
       onGestureFinished: () {
@@ -1573,6 +1573,18 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
           selectionScale: selectionScale,
           selectionKey: selectionKey,
         );
+      },
+    );
+    return ChatLinkHandler(onOpenLink: _openLink, child: bubble);
+  }
+
+  void _openLink(Uri link) {
+    launchUrl(link, mode: LaunchMode.externalApplication).then(
+      (opened) {
+        if (!opened) _log.warning('Could not open link $link');
+      },
+      onError: (Object error, StackTrace stackTrace) {
+        _log.warning('Could not open link $link', error, stackTrace);
       },
     );
   }

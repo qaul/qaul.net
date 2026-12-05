@@ -14,13 +14,17 @@ void main() {
           body: Listener(
             onPointerDown: (_) => pointerDown = true,
             onPointerUp: (_) => pointerUp = true,
-            child: ChatInlineRichText(
-              text: buildChatInlineTextSpan(
-                text: 'www.example.org',
-                style: const TextStyle(fontSize: 20),
-              ),
-              textScaler: TextScaler.noScaling,
+            child: ChatLinkHandler(
               onOpenLink: (uri) => opened = uri,
+              child: const ChatInlineRichText(
+                text: ChatInlineText(
+                  text: 'www.example.org',
+                  style: TextStyle(fontSize: 20),
+                  linkColor: Colors.blue,
+                  codeBackgroundColor: Colors.grey,
+                ),
+                textScaler: TextScaler.noScaling,
+              ),
             ),
           ),
         ),
@@ -38,11 +42,13 @@ void main() {
   });
 
   test('renders formatting and preserves mentions', () {
-    final span = buildChatInlineTextSpan(
+    final span = const ChatInlineText(
       text: '*hello @Ada* and `code`',
-      style: const TextStyle(color: Colors.white),
+      style: TextStyle(color: Colors.white),
+      linkColor: Colors.blue,
+      codeBackgroundColor: Colors.grey,
       mentionLabels: ['Ada'],
-    );
+    ).toSpan();
     expect(span.toPlainText(), 'hello @Ada and code');
     final bold = span.children!.first as TextSpan;
     expect(bold.style!.fontWeight, FontWeight.bold);

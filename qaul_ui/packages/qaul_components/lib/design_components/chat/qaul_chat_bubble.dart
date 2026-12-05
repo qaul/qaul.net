@@ -8,7 +8,6 @@ import '../../styles/qaul_color_sheet.dart';
 import '../../styles/qaul_emoji.dart';
 import '../../styles/qaul_text_scaler.dart';
 import 'chat_inline_text.dart';
-import 'chat_mentions.dart';
 import 'chat_message.dart';
 import 'chat_reply_bubble_preview.dart';
 
@@ -550,13 +549,17 @@ class QaulChatBubble extends StatelessWidget {
                                   : ChatBubbleStyle.emojiOnlyTextStyle(
                                       emojiCount,
                                     ).copyWith(color: textColor);
-                              final messageSpan = buildChatInlineTextSpan(
+                              final messageText = ChatInlineText.bubble(
                                 text: content,
                                 style: messageTextStyle,
+                                brightness: Theme.of(context).brightness,
+                                isOutgoing: isPrimary,
                                 mentionLabels: message.mentionLabels,
-                                mentionBackgroundColor: chatMentionBubbleBackground(
-                                  Theme.of(context).brightness,
-                                ),
+                              );
+                              final messageSpan = messageText.toSpan();
+                              final messageWidget = ChatInlineRichText(
+                                text: messageText,
+                                textScaler: textScaler,
                               );
                               const gap = ChatBubbleStyle.gapBetweenTextAndDate;
                               final timeLabelPainter = TextPainter(
@@ -613,23 +616,13 @@ class QaulChatBubble extends StatelessWidget {
                               final replyPreview = message.replyPreview;
                               Widget messageContent;
                               if (!showTimestamp) {
-                                messageContent = ChatInlineRichText(
-                                  textAlign: TextAlign.left,
-                                  textWidthBasis: TextWidthBasis.longestLine,
-                                  textScaler: textScaler,
-                                  text: messageSpan,
-                                );
+                                messageContent = messageWidget;
                               } else if (fitsOnOneLine && replyPreview != null) {
                                 messageContent = Row(
                                   crossAxisAlignment: CrossAxisAlignment.end,
                                   children: [
                                     Expanded(
-                                      child: ChatInlineRichText(
-                                        textAlign: TextAlign.left,
-                                        textWidthBasis: TextWidthBasis.longestLine,
-                                        textScaler: textScaler,
-                                        text: messageSpan,
-                                      ),
+                                      child: messageWidget,
                                     ),
                                     const SizedBox(width: gap),
                                     timeRow,
@@ -641,12 +634,7 @@ class QaulChatBubble extends StatelessWidget {
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
                                     Flexible(
-                                      child: ChatInlineRichText(
-                                        textAlign: TextAlign.left,
-                                        textWidthBasis: TextWidthBasis.longestLine,
-                                        textScaler: textScaler,
-                                        text: messageSpan,
-                                      ),
+                                      child: messageWidget,
                                     ),
                                     const SizedBox(width: gap),
                                     timeRow,
@@ -657,12 +645,7 @@ class QaulChatBubble extends StatelessWidget {
                                   mainAxisSize: MainAxisSize.min,
                                   crossAxisAlignment: CrossAxisAlignment.stretch,
                                   children: [
-                                    ChatInlineRichText(
-                                      textAlign: TextAlign.left,
-                                      textWidthBasis: TextWidthBasis.longestLine,
-                                      textScaler: textScaler,
-                                      text: messageSpan,
-                                    ),
+                                    messageWidget,
                                     Align(
                                       alignment: Alignment.centerRight,
                                       child: Padding(
@@ -691,12 +674,7 @@ class QaulChatBubble extends StatelessWidget {
                                     mainAxisSize: MainAxisSize.min,
                                     crossAxisAlignment: CrossAxisAlignment.stretch,
                                     children: [
-                                      ChatInlineRichText(
-                                        textAlign: TextAlign.left,
-                                        textWidthBasis: TextWidthBasis.longestLine,
-                                        textScaler: textScaler,
-                                        text: messageSpan,
-                                      ),
+                                      messageWidget,
                                       Align(
                                         alignment: Alignment.centerRight,
                                         child: Padding(
@@ -1036,10 +1014,8 @@ class _QaulMediaCaption extends StatelessWidget {
           ],
         );
         final caption = ChatInlineRichText(
-          textAlign: TextAlign.left,
-          textWidthBasis: TextWidthBasis.longestLine,
+          text: metrics.text,
           textScaler: textScaler,
-          text: metrics.span,
         );
 
         if (!showTimestamp) {
@@ -1102,14 +1078,14 @@ class _QaulMediaCaptionMetrics {
         : ChatBubbleStyle.emojiOnlyTextStyle(emojiCount).copyWith(
             color: textColor,
           );
-    final span = buildChatInlineTextSpan(
+    final text = ChatInlineText.bubble(
       text: content,
       style: textStyle,
+      brightness: Theme.of(context).brightness,
+      isOutgoing: isPrimary,
       mentionLabels: message.mentionLabels,
-      mentionBackgroundColor: chatMentionBubbleBackground(
-        Theme.of(context).brightness,
-      ),
     );
+    final span = text.toSpan();
 
     final statusIconSize = textScaler.scale(14);
     final timePainter = TextPainter(
@@ -1162,7 +1138,7 @@ class _QaulMediaCaptionMetrics {
     }
 
     return _QaulMediaCaptionMetrics._(
-      span: span,
+      text: text,
       fitsOnOneLine: fitsOnOneLine,
       textWidth: textWidth,
       timeBlockWidth: timeBlockWidth,
@@ -1170,13 +1146,13 @@ class _QaulMediaCaptionMetrics {
   }
 
   const _QaulMediaCaptionMetrics._({
-    required this.span,
+    required this.text,
     required this.fitsOnOneLine,
     required this.textWidth,
     required this.timeBlockWidth,
   });
 
-  final InlineSpan span;
+  final ChatInlineText text;
   final bool fitsOnOneLine;
   final double textWidth;
   final double timeBlockWidth;
