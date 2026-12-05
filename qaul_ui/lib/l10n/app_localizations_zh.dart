@@ -21,6 +21,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get sendTooltip => '发送';
 
   @override
+  String get removeAttachment => 'Remove attachment';
+
+  @override
   String get sendFileTooltip => '发送文件';
 
   @override

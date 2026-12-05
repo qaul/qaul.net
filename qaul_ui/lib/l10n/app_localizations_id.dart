@@ -21,6 +21,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get sendTooltip => 'Kirim';
 
   @override
+  String get removeAttachment => 'Remove attachment';
+
+  @override
   String get sendFileTooltip => 'Kirim File';
 
   @override

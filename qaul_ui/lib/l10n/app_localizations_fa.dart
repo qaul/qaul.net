@@ -21,6 +21,9 @@ class AppLocalizationsFa extends AppLocalizations {
   String get sendTooltip => 'ارسال';
 
   @override
+  String get removeAttachment => 'Remove attachment';
+
+  @override
   String get sendFileTooltip => 'ارسال پرونده';
 
   @override

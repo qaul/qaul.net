@@ -21,6 +21,9 @@ class AppLocalizationsUk extends AppLocalizations {
   String get sendTooltip => 'Надіслати';
 
   @override
+  String get removeAttachment => 'Remove attachment';
+
+  @override
   String get sendFileTooltip => 'Надіслати файл';
 
   @override

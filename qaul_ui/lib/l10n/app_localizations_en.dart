@@ -21,6 +21,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sendTooltip => 'Send';
 
   @override
+  String get removeAttachment => 'Remove attachment';
+
+  @override
   String get sendFileTooltip => 'Send File';
 
   @override
