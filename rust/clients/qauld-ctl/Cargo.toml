@@ -29,7 +29,7 @@ qaul-proto = { path = "../../qaul-proto" }
 tokio = { version = "1", features = ["full"] }
 futures = "0.3"
 log = "0.4"
-pretty_env_logger = "0.5"
+pretty_env_logger = "0.6"
 prost = "0.14"
 clap = { version = "4.5", features = ["derive", "env"]}
 clap_complete = "4.5"
