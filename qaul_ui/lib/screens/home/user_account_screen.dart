@@ -32,7 +32,7 @@ class UserAccountScreen extends HookConsumerWidget {
       child: ListView(
         padding: MediaQuery.of(
           context,
-        ).viewPadding.add(const EdgeInsets.fromLTRB(16, 8, 16, 8)),
+        ).viewPadding.add(const EdgeInsets.fromLTRB(20, 8, 20, 8)),
         children: [
           QaulAccountHeading(
             account: QaulAccountSummary(
@@ -119,6 +119,7 @@ class _StorageUsersList extends HookConsumerWidget {
       callback: refreshDTN,
       schedule: const Duration(milliseconds: 200),
       child: QaulTable(
+        addRowHorizontalPadding: 0,
         titleIcon: Icons.storage,
         title: l10n.storageUsers,
         addRowLabel: l10n.addStorageUser,
@@ -136,6 +137,7 @@ class _StorageUsersList extends HookConsumerWidget {
           var user = config!.users[i];
           return QaulListTile.user(
             user,
+            horizontalPadding: 0,
             trailingIcon: IconButton(
               splashRadius: 20,
               icon: const Icon(CupertinoIcons.delete),

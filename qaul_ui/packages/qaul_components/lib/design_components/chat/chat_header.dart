@@ -8,9 +8,8 @@ import '../users/qaul_avatar.dart';
 const double kChatHeaderToolbarHeight = kQaulHeaderHeight;
 const double kChatHeaderAvatarSize = 40;
 const double _kControlTapTargetSize = 40;
-// Penpot: the dots' right edge sits 18 from the screen edge, i.e. 10 inside
-// the tap target given the header's 8 px trailing inset.
-const double _kMenuGlyphEndInset = 10;
+// The 8 px shell inset plus 12 px inside the target puts the glyph at 20 px.
+const double _kMenuGlyphEndInset = 12;
 
 class ChatHeaderMenuEntry {
   const ChatHeaderMenuEntry({required this.id, required this.label});

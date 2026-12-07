@@ -57,9 +57,9 @@ class UserDetailsScreen extends HookConsumerWidget {
       appBar: qaulPageAppBar(context, title: l10n.usersNavButtonTooltip),
       body: ListView(
         padding: EdgeInsets.fromLTRB(
-          16 + MediaQuery.of(context).viewPadding.left,
+          20 + MediaQuery.of(context).viewPadding.left,
           Platform.isIOS ? 20 : 32,
-          16 + MediaQuery.of(context).viewPadding.right,
+          20 + MediaQuery.of(context).viewPadding.right,
           8 + MediaQuery.of(context).viewPadding.bottom,
         ),
         children: [

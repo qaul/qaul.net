@@ -759,7 +759,7 @@ class _InternetNodesList extends HookConsumerWidget {
 
     if (isLoading.value) {
       return const Padding(
-        padding: EdgeInsets.fromLTRB(28, 24, 28, 0),
+        padding: EdgeInsets.fromLTRB(20, 24, 20, 0),
         child: Align(
           alignment: Alignment.topCenter,
           child: CircularProgressIndicator(),
@@ -793,7 +793,7 @@ class _InternetNodesList extends HookConsumerWidget {
               var nodeAddr = node.address;
 
               return ListTile(
-                contentPadding: const EdgeInsets.all(4.0),
+                contentPadding: EdgeInsets.zero,
                 title: Text(
                   node.name.isNotEmpty && node.name != 'undefined'
                       ? node.name

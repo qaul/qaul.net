@@ -37,7 +37,7 @@ class _MessageInfoSheet extends StatelessWidget {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final size = MediaQuery.sizeOf(context);
-    final horizontalPadding = size.width >= 600 ? 62.0 : 32.0;
+    const horizontalPadding = 20.0;
 
     return SizedBox(
       key: const ValueKey('message-info-sheet'),
@@ -71,6 +71,8 @@ class _MessageInfoSheet extends StatelessWidget {
                       key: const ValueKey('close-message-info'),
                       tooltip: 'Close',
                       onPressed: onClosePressed,
+                      padding: EdgeInsets.zero,
+                      alignment: AlignmentDirectional.centerEnd,
                       icon: const QaulCloseCross(),
                     ),
                   ],

@@ -46,7 +46,7 @@ class CreateAccountScreen extends HookConsumerWidget {
                 scrollbars: false,
               ),
               child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(40, 24, 40, 32),
+                padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
                 child: ConstrainedBox(
                   constraints: BoxConstraints(minHeight: constraints.maxHeight),
                   child: Align(

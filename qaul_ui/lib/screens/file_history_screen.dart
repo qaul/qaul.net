@@ -64,7 +64,10 @@ class _FileHistoryScreenState extends ConsumerState<FileHistoryScreen> {
             state: state,
             fetchNextPage: fetchNextPage,
             builderDelegate: PagedChildBuilderDelegate<FileHistoryEntity>(
-              noItemsFoundIndicatorBuilder: (_) => Text(l10n.noneAvailableMessage),
+              noItemsFoundIndicatorBuilder: (_) => Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Text(l10n.noneAvailableMessage),
+              ),
               itemBuilder: (context, file, index) {
                 return Padding(
                   padding: const EdgeInsets.all(4.0),

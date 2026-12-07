@@ -13,6 +13,7 @@ class QaulTable extends StatelessWidget {
     this.addButtonEnabled = true,
     this.showTitle = true,
     this.contentPadding = EdgeInsets.zero,
+    this.addRowHorizontalPadding = 20,
   });
   final IconData titleIcon;
   final String title;
@@ -24,6 +25,7 @@ class QaulTable extends StatelessWidget {
   final bool addButtonEnabled;
   final bool showTitle;
   final EdgeInsetsGeometry contentPadding;
+  final double addRowHorizontalPadding;
 
   @override
   Widget build(BuildContext context) {
@@ -70,6 +72,7 @@ class QaulTable extends StatelessWidget {
         if (addButtonEnabled) ...[
           const SizedBox(height: 12.0),
           ListTile(
+            contentPadding: EdgeInsets.symmetric(horizontal: addRowHorizontalPadding),
             leading: const Icon(Icons.add),
             title: Text(addRowLabel),
             onTap: onAddRowPressed,

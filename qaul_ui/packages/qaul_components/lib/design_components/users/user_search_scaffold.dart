@@ -39,27 +39,42 @@ class UserSearchScaffold extends StatelessWidget {
         bottom: false,
         left: false,
         right: false,
-        child: SizedBox(
-          height: searchHeight,
-          child: TextField(
-            controller: controller,
-            decoration: InputDecoration(
-              prefixIcon: const Icon(Icons.search),
-              hintText: searchHint,
-              border: const UnderlineInputBorder(),
-              focusedBorder: const UnderlineInputBorder(
-                borderSide: BorderSide(color: Colors.white),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: SizedBox(
+            height: searchHeight,
+            child: TextField(
+              controller: controller,
+              decoration: InputDecoration(
+                prefixIconConstraints: const BoxConstraints(
+                  minWidth: 40,
+                  minHeight: 40,
+                ),
+                prefixIcon: const SizedBox(
+                  width: 40,
+                  child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Icon(Icons.search),
+                  ),
+                ),
+                hintText: searchHint,
+                border: const UnderlineInputBorder(),
+                focusedBorder: const UnderlineInputBorder(
+                  borderSide: BorderSide(color: Colors.white),
+                ),
+                suffixIcon: IconButton(
+                  onPressed: () {
+                    controller?.clear();
+                    onClear();
+                  },
+                  splashRadius: 16,
+                  padding: EdgeInsets.zero,
+                  alignment: AlignmentDirectional.centerEnd,
+                  icon: const Icon(Icons.clear_rounded),
+                ),
               ),
-              suffixIcon: IconButton(
-                onPressed: () {
-                  controller?.clear();
-                  onClear();
-                },
-                splashRadius: 16,
-                icon: const Icon(Icons.clear_rounded),
-              ),
+              onChanged: onQueryChanged,
             ),
-            onChanged: onQueryChanged,
           ),
         ),
       ),

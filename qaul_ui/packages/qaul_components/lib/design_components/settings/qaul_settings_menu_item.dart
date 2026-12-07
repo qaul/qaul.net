@@ -31,7 +31,7 @@ class _QaulSettingsMenuItemState extends State<QaulSettingsMenuItem> {
   Widget build(BuildContext context) {
     final isIOS = Theme.of(context).platform == TargetPlatform.iOS;
     final rowHeight = isIOS ? 48.0 : 56.0;
-    final horizontalPadding = isIOS ? 20.0 : 28.0;
+    const horizontalPadding = 20.0;
     final iconBoxSize = isIOS ? 30.0 : 36.0;
     final iconSize = isIOS ? 28.0 : 36.0;
     final gap = isIOS ? 14.0 : 18.0;
@@ -86,7 +86,7 @@ class _QaulSettingsMenuItemState extends State<QaulSettingsMenuItem> {
               return SizedBox(
                 height: rowHeight,
                 child: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
+                  padding: const EdgeInsets.symmetric(horizontal: horizontalPadding),
                   child: Row(
                     children: [
                       SizedBox(

@@ -270,17 +270,23 @@ class _ForwardRecipientSearchField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 8, 8),
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
       child: TextField(
         controller: controller,
         focusNode: focusNode,
         decoration: InputDecoration(
-          prefixIcon: const Icon(Icons.search),
+          prefixIconConstraints: const BoxConstraints(minWidth: 40, minHeight: 48),
+          prefixIcon: const SizedBox(
+            width: 40,
+            child: Align(alignment: AlignmentDirectional.centerStart, child: Icon(Icons.search)),
+          ),
           hintText: hintText,
           border: const UnderlineInputBorder(),
           suffixIcon: IconButton(
             onPressed: onClear,
             splashRadius: 16,
+            padding: EdgeInsets.zero,
+            alignment: AlignmentDirectional.centerEnd,
             icon: const Icon(Icons.clear_rounded),
           ),
         ),

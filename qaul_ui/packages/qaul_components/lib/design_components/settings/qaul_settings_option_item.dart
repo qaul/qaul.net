@@ -26,7 +26,7 @@ class _QaulSettingsOptionItemState extends State<QaulSettingsOptionItem> {
     final isIOS = Theme.of(context).platform == TargetPlatform.iOS;
     final verticalPadding = isIOS ? 2.0 : 4.0;
     final rowHeight = isIOS ? 44.0 : 48.0;
-    final horizontalPadding = isIOS ? 20.0 : 28.0;
+    const horizontalPadding = 20.0;
     final letterSpacing = isIOS ? 1.0 : 1.8;
     final isActive = widget.selected || _isHovered;
 
@@ -42,7 +42,7 @@ class _QaulSettingsOptionItemState extends State<QaulSettingsOptionItem> {
           child: SizedBox(
             height: rowHeight,
             child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
+              padding: const EdgeInsets.symmetric(horizontal: horizontalPadding),
               child: Row(
                 children: [
                   Expanded(

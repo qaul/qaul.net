@@ -87,7 +87,7 @@ class QaulAccountLanding extends StatelessWidget {
     return Scaffold(
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 120),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 120),
           children: [
             const SizedBox(width: double.maxFinite),
             Center(child: SizedBox(width: 320, height: 320, child: logo)),

@@ -114,6 +114,9 @@ class ChatMessageRenderer {
       selectionOutlineOpacity: selectionOutlineOpacity,
       selectionKey: selectionKey,
       child: child,
+      horizontalGutter: mode == ChatRenderMode.group && !presentation.isPrimary
+          ? 0
+          : ChatBubbleStyle.horizontalGutter,
     );
 
     if (mode != ChatRenderMode.group || presentation.isPrimary) {
@@ -226,6 +229,7 @@ class GroupTextMessageItem extends StatelessWidget {
         selectionInset: selectionInset,
         selectionOutlineOpacity: selectionOutlineOpacity,
         selectionKey: selectionKey,
+        horizontalGutter: 0,
       ),
     );
   }
@@ -254,7 +258,7 @@ class GroupMessageShell extends StatelessWidget {
         ? null
         : colorGenerationStrategy(sender!.idBase58);
     return Padding(
-      padding: EdgeInsetsDirectional.only(top: marginTop, start: 12),
+      padding: EdgeInsetsDirectional.only(top: marginTop, start: 14),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
