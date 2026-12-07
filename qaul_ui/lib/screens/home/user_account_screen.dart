@@ -65,7 +65,7 @@ class UserAccountScreen extends HookConsumerWidget {
                 children: [
                   TableCell(
                     child: Padding(
-                      padding: const EdgeInsets.all(8.0),
+                      padding: const EdgeInsets.symmetric(vertical: 8),
                       child: Text(nodeInfo!.knownAddresses[index]),
                     ),
                   ),
