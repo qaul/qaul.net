@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 
+import '../shell/qaul_header_glyphs.dart';
 import 'qaul_auth_tokens.dart';
 
 const double _kAuthHeaderHeight = 82;
 const double _kAuthHeaderDividerWidth = 0.5;
-const double _kAuthHeaderHorizontalPadding = 12;
+// A 20 px glyph centered in the 48 px target starts 14 px inside it.
+const double _kAuthHeaderHorizontalPadding = 6;
 const double _kAuthHeaderButtonSize = 48;
 
 class QaulAuthPageScaffold extends StatelessWidget {
@@ -84,7 +86,7 @@ class _QaulAuthHeader extends StatelessWidget {
                           width: _kAuthHeaderButtonSize,
                           height: _kAuthHeaderButtonSize,
                         ),
-                        icon: const Icon(Icons.arrow_back_rounded),
+                        icon: const QaulHeaderBackGlyph(),
                       ),
                     ),
                   ),

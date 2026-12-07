@@ -38,23 +38,23 @@ class QaulAuthActionRow extends StatelessWidget {
               children: [
                 SizedBox(
                   width: kQaulAuthIconSize + 17,
-                  child:
-                      leading ??
-                      Icon(
-                        icon,
-                        color: secondaryColor,
-                        size: kQaulAuthIconSize,
-                      ),
+                  child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child:
+                        leading ??
+                        Icon(
+                          icon,
+                          color: secondaryColor,
+                          size: kQaulAuthIconSize,
+                        ),
+                  ),
                 ),
                 Expanded(
                   child: Text(
                     label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: qaulAuthLabelTextStyle(
-                      context,
-                      color: labelColor,
-                    ),
+                    style: qaulAuthLabelTextStyle(context, color: labelColor),
                   ),
                 ),
                 if (value != null)
