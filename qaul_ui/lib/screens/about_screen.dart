@@ -20,7 +20,7 @@ class AboutScreen extends StatelessWidget {
       title: l10n.about,
       body: SingleChildScrollView(
         child: Padding(
-          padding: const EdgeInsets.all(24.0),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
           child: Column(
             children: [
               SvgPicture.asset('assets/logo/logo.svg', width: 200, height: 200),

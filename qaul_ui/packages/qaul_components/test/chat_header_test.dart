@@ -204,7 +204,7 @@ void main() {
       expect(avatarRect.left, closeTo(50, 1));
       expect(tester.getRect(find.text('MaxX')).left, closeTo(99, 1));
       expect(surfaceRect.bottom - avatarRect.bottom, closeTo(9.3, 1));
-      expect(surfaceRect.right - overflowIconRect.right, closeTo(18, 1));
+      expect(surfaceRect.right - overflowIconRect.right, closeTo(20, 1));
       expect(tester.widget<Text>(find.text('MaxX')).style!.letterSpacing, 0.5);
       expect(
         tester.widget<Text>(find.text('online')).style!.letterSpacing,

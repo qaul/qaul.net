@@ -66,7 +66,7 @@ class _AvailableConnectionsTable extends ConsumerWidget {
         style: theme.headlineSmall);
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16.0),
+      padding: const EdgeInsets.symmetric(horizontal: 20.0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

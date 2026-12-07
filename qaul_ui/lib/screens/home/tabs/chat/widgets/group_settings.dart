@@ -27,7 +27,7 @@ class _GroupSettingsPage extends HookConsumerWidget {
       child: Scaffold(
         appBar: qaulPageAppBar(context, title: l10n.groupSettings),
         body: ListView(
-          padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 16),
+          padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 20),
           children: [
             QaulAvatar.groupLarge(),
             const SizedBox(height: 28.0),
@@ -58,6 +58,7 @@ class _GroupSettingsPage extends HookConsumerWidget {
                   ),
             const SizedBox(height: 20),
             QaulTable(
+              addRowHorizontalPadding: 0,
               title: l10n.members,
               addButtonEnabled: isAdmin,
               addRowLabel: l10n.inviteUser,
@@ -69,6 +70,7 @@ class _GroupSettingsPage extends HookConsumerWidget {
 
                 return QaulListTile.user(
                   user,
+                  horizontalPadding: 0,
                   trailingIcon: !isNotDefaultUser
                       ? const SizedBox()
                       : Row(
