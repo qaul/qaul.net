@@ -16,7 +16,7 @@ ble-encryption = []
 rtc = []
 
 [dependencies]
-libp2p = { version = "0.56.0", features = ["tokio", "macros", "floodsub", "identify", "mdns", "noise", "ping", "tcp", "yamux", "quic"] }
+libp2p = { version = "0.57.1", features = ["tokio", "macros", "floodsub", "identify", "mdns", "noise", "ping", "tcp", "yamux", "quic"] }
 tokio = { version = "1", features = ["full"] }
 futures = "0.3"
 serde = {version = "1.0", features = ["derive"] }
