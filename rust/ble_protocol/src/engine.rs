@@ -1,7 +1,7 @@
-use std::{collections::{HashMap, HashSet}, time::{Duration, Instant}};
+use std::{collections::HashMap, time::{Duration, Instant}};
 use std::hash::Hash;
 
-use crate::{QAUL_ID_ADVERT_BYTES, constants::{WRONG_ROLE_DEFER_MS}};
+use crate::{QAUL_ID_ADVERT_BYTES, constants::{WRONG_ROLE_DEFER_MS, RECONNECT_FREE_RETRIES, RECONNECT_DELAY_MIN_MS, RECONNECT_DELAY_MAX_MS}};
 use crate::constants::MAX_CONNECTIONS;
 use crate::gossip::{Gossip, NeighbourList, Prefix};
 use crate::link::{LinkAction, LinkEvent};
@@ -29,7 +29,8 @@ pub trait Peer: Copy + Eq + Hash {
 /// Engine events are the engines input, something that I/O wants done.
 #[derive(Debug, PartialEq)]
 pub enum EngineEvent<P> {
-    /// Peer subscribed / central finished discovery
+    /// Peer subscribed / central finished discovery. Only send once per connection: a second one
+    /// for an already ready link is taken as a new connection, so the old link is dropped and started fresh.
     PeerReady { peer: P, mtu: usize },        
     /// Received a frame, process.
     Frame { peer: P, bytes: Vec<u8> }, 
@@ -84,8 +85,10 @@ pub struct Engine<P> {
     links: HashMap<P, Link>,
     /// Each identified peer's qaul ID. see Mac rotation
     ids: HashMap<P, [u8; QAUL_ID_BYTES]>,
-    /// Connects weve asked for that haven't become a link or failed yet.
-    connecting: HashSet<P>,
+    /// Connects weve asked for that haven't become a link or failed yet (so a failure can be counted against that node).
+    connecting: HashMap<P, Prefix>,
+    /// Failed connects per node, keyed by advert prefix as addresses rotate: how many in a row, and when we can try again.
+    backoff: HashMap<Prefix, (u32, Instant)>,
     /// When we first heard a node who should be connecting to us, used in the wrong role fallback.
     deferred_since: HashMap<[u8; QAUL_ID_ADVERT_BYTES], Instant>,
     /// Neighbour gossip: our own list and the relay of everyone elses.
@@ -105,7 +108,8 @@ impl<P: Peer> Engine<P> {
             qaul_id,
             links: HashMap::new(),
             ids: HashMap::new(),
-            connecting: HashSet::new(),
+            connecting: HashMap::new(),
+            backoff: HashMap::new(),
             deferred_since: HashMap::new(),
             gossip: Gossip::new(prefix(&qaul_id), gossip_seq),
             neighbours_changed: false,
@@ -164,6 +168,11 @@ impl<P: Peer> Engine<P> {
             EngineEvent::PeerReady {peer, mtu} => {
                 // A connect we started has finished.
                 self.connecting.remove(&peer);
+                // Platforms send PeerReady once per connection, so an already peer readied link means the old
+                // connection ended without a PeerGone so we start clean. 
+                if self.links.get(&peer).is_some_and(|link| link.is_ready()) {
+                    out.extend(self.remove_peer(peer));
+                }
                 let Some(link) = self.link_for(peer, now) else {
                     out.push(EngineAction::Disconnect { peer });
                     return out;
@@ -211,15 +220,20 @@ impl<P: Peer> Engine<P> {
             }
             EngineEvent::Discovered { peer, id_prefix, .. } => {
                 if self.should_connect(peer, id_prefix, now) {
-                    self.connecting.insert(peer);
+                    self.connecting.insert(peer, id_prefix);
                     out.push(EngineAction::Connect { peer });
                 }
             }
             EngineEvent::ConnectFailed { peer } => {
-                self.connecting.remove(&peer);
+                if let Some(prefix) = self.connecting.remove(&peer) {
+                    self.note_connect_failure(prefix, now);
+                }
             }
             EngineEvent::Tick => {
                 self.gossip.expire(now);
+                // Forget a nodes failures once its backoff has been over for a while with no new attempt, reduces bloat
+                let forgive = Duration::from_millis(RECONNECT_DELAY_MAX_MS);
+                self.backoff.retain(|_, &mut (_, until)| now < until + forgive);
                 // Two passes: handling actions needs &mut self and a Close
                 // would remove from links, which can't happen while iterating it.
                 let ticked: Vec<_> = self.links
@@ -245,7 +259,7 @@ impl<P: Peer> Engine<P> {
     /// `None` if it would be a new link while we're at MAX_CONNECTIONS: a central that connected to us
     /// anyway, e.g. from an advert seen just before we stopped advertising.
     fn link_for(&mut self, peer: P, now: Instant) -> Option<&mut Link> {
-        if !self.links.contains_key(&peer) && !self.connecting.contains(&peer) && !self.has_room() {
+        if !self.links.contains_key(&peer) && !self.connecting.contains_key(&peer) && !self.has_room() {
             return None;
         }
         let our_id = self.qaul_id;
@@ -255,7 +269,7 @@ impl<P: Peer> Engine<P> {
     /// Below MAX_CONNECTIONS, counting links and connects still in progress. The platform
     /// advertises only while this is true.
     pub fn has_room(&self) -> bool {
-        let connecting = self.connecting.iter().filter(|p| !self.links.contains_key(p)).count();
+        let connecting = self.connecting.keys().filter(|p| !self.links.contains_key(p)).count();
         self.links.len() + connecting < MAX_CONNECTIONS
     }
 
@@ -267,9 +281,36 @@ impl<P: Peer> Engine<P> {
                 // The lane is dropped on purpose: FIFO until the scheduler lands.
                 LinkAction::Transmit { bytes, .. } => out.push(EngineAction::Transmit { peer, bytes }),
                 LinkAction::PeerIdentified(id) => {
-                    self.ids.insert(peer, id);
-                    self.neighbours_changed = true;
-                    out.push(EngineAction::PeerUp { id });
+                    // The node is reachable, so its failed connects are forgiven
+                    self.backoff.remove(&prefix(&id));
+                    // If the peer is already present, then we have a second link to the same peer,
+                    // so we don't need to tell libqaul as its already up.
+                    if self.ids.values().any(|v| *v == id ){
+                        // Check is there already a central to this peer before the insert, so the new leg cant match to itself.
+                        let older_central = self.ids.iter().any(|(k, v)| *v == id && k.role() == Role::Central);
+                        // Insert first: if we drop the other leg it must not look like the last one (PeerDown).
+                        self.ids.insert(peer, id);
+
+                        if peer.role() == Role::Central && older_central {
+                            // Two central legs: 
+                            // (address rotation or a connect race) drops the new one to match android for now.
+                            // TODO: the older leg may be the stale one, , maybe keeping the newer could be better?
+                            out.push(EngineAction::Disconnect { peer });
+                            out.extend(self.remove_peer(peer));
+                        } else if id < self.qaul_id {
+                            // Central + Peripheral leg:
+                            // 1. If they have lower id, they should be central, so we drop our central.
+                            // 2. If we should be central we do nothing: the leg to drop is their central, so they drop it
+                            if let Some(central_peer) = self.ids.iter().find(|(k, v)| **v == id && k.role() == Role::Central).map(|(k, _)| *k) {
+                                out.push(EngineAction::Disconnect { peer: central_peer });
+                                out.extend(self.remove_peer(central_peer));
+                            }
+                        }
+                    } else {
+                        self.ids.insert(peer, id);
+                        self.neighbours_changed = true;
+                        out.push(EngineAction::PeerUp { id });
+                    }
                 }
                 LinkAction::Neighbours(list) => self.gossip_in.push((peer, list)),
                 LinkAction::Deliver { message, from } => {
@@ -295,10 +336,12 @@ impl<P: Peer> Engine<P> {
             out.extend(self.on_link_actions(peer, link.disconnect()));
         }
         if let Some(id) = self.ids.remove(&peer) {
-            self.deferred_since.remove(&prefix(&id));
-
-            self.neighbours_changed = true;
-            out.push(EngineAction::PeerDown { id });
+            // Only the last leg to this id tells libqaul / while another leg is up it keeps the neighbour.
+            if !self.ids.values().any(|v| *v == id ) {
+                self.deferred_since.remove(&prefix(&id));
+                self.neighbours_changed = true;
+                out.push(EngineAction::PeerDown { id });
+            }
         }
         out
     }
@@ -356,14 +399,31 @@ impl<P: Peer> Engine<P> {
             return false;
         }
 
-        // 3. If we have the lower id_prefix, we can connect as central
+        // 3. Not while backing off a node whose connects keep failing
+        if self.backoff.get(&id_prefix).is_some_and(|&(_, until)| now < until) {
+            return false;
+        }
+
+        // 4. If we have the lower id_prefix, we can connect as central
         if self.qaul_id[..QAUL_ID_ADVERT_BYTES] < id_prefix[..] {
             return true;
         }
         
         let first_seen = self.deferred_since.entry(id_prefix).or_insert(now);
         now.duration_since(*first_seen) >= Duration::from_millis(WRONG_ROLE_DEFER_MS)
-        
+    }
+
+    /// The first `RECONNECT_FREE_RETRIES` failures retry straight away, then wait MIN x 2^(n-1), capped at `RECONNECT_DELAY_MAX_MS`.
+    fn note_connect_failure(&mut self, prefix: Prefix, now: Instant) {
+        let (failures, until) = self.backoff.entry(prefix).or_insert((0, now));
+        *failures += 1;
+        // Free retries still record the time, so forgiving counts from the latest failure.
+        *until = now;
+        if *failures > RECONNECT_FREE_RETRIES {
+            let doublings = (*failures - RECONNECT_FREE_RETRIES - 1).min(16);
+            let delay = (RECONNECT_DELAY_MIN_MS << doublings).min(RECONNECT_DELAY_MAX_MS);
+            *until = now + Duration::from_millis(delay);
+        }
     }
 }
 
@@ -420,6 +480,11 @@ mod tests {
     /// What a phone with `id` writes first: its SEND_QAUL_ID.
     fn hello(id: &[u8; QAUL_ID_BYTES]) -> EngineEvent<TestPeer> {
         EngineEvent::Frame { peer: PEER_B, bytes: FlcMessage::SendQaulId(id).encode() }
+    }
+
+    /// The same hello, arriving on any link.
+    fn hello_on(peer: TestPeer, id: &[u8; QAUL_ID_BYTES]) -> EngineEvent<TestPeer> {
+        EngineEvent::Frame { peer, bytes: FlcMessage::SendQaulId(id).encode() }
     }
 
     /// Carry each side's Transmits to the other as Frames until both go quiet.
@@ -590,6 +655,59 @@ mod tests {
         assert_eq!(a.shutdown(), vec![]);
     }
 
+    #[test]
+    fn peer_ready_on_a_ready_link_starts_clean() {
+        let mut a = Engine::new(ID_A, 0);
+        a.handle(hello(&ID_B), now());
+        a.handle(EngineEvent::PeerReady { peer: PEER_B, mtu: 247 }, now());
+        // A second PeerReady means the old connection ended unseen: libqaul hears it's gone...
+        let again = a.handle(EngineEvent::PeerReady { peer: PEER_B, mtu: 247 }, now());
+        assert_eq!(again.first(), Some(&EngineAction::PeerDown { id: ID_B }));
+        // ...and the fresh link identifies the peer again.
+        assert!(a.handle(hello(&ID_B), now()).contains(&EngineAction::PeerUp { id: ID_B }));
+    }
+
+    #[test]
+    fn two_legs_to_one_node_are_one_neighbour() {
+        let mut a = Engine::new(ID_A, 0);
+        assert_eq!(a.handle(hello_on(PEER_B, &ID_B), now()), vec![EngineAction::PeerUp { id: ID_B }]);
+        // We have the lower id, so our central leg is the one to keep: nothing dropped, no second PeerUp.
+        assert_eq!(a.handle(hello_on(CENTRAL_B, &ID_B), now()), vec![]);
+        // One leg going doesn't take the neighbour down, the last one does.
+        assert_eq!(a.handle(EngineEvent::PeerGone { peer: PEER_B }, now()), vec![]);
+        assert_eq!(
+            a.handle(EngineEvent::PeerGone { peer: CENTRAL_B }, now()),
+            vec![EngineAction::PeerDown { id: ID_B }]
+        );
+    }
+
+    #[test]
+    fn losing_the_tiebreak_drops_our_central_leg() {
+        // ID_C > ID_B, so B should be the central.
+        let mut c = Engine::new(ID_C, 0);
+        c.handle(hello_on(PEER_B, &ID_B), now());
+        // Our central leg goes, without a PeerDown: the peripheral leg keeps the neighbour up.
+        assert_eq!(
+            c.handle(hello_on(CENTRAL_B, &ID_B), now()),
+            vec![EngineAction::Disconnect { peer: CENTRAL_B }]
+        );
+        assert!(!c.links.contains_key(&CENTRAL_B));
+        // The platform's Gone for the dropped leg changes nothing.
+        assert_eq!(c.handle(EngineEvent::PeerGone { peer: CENTRAL_B }, now()), vec![]);
+    }
+
+    #[test]
+    fn second_central_leg_to_one_node_is_dropped() {
+        let mut a = Engine::new(ID_A, 0);
+        let central_b_again = TestPeer(8, Role::Central); // same node, new address
+        a.handle(hello_on(CENTRAL_B, &ID_B), now());
+        assert_eq!(
+            a.handle(hello_on(central_b_again, &ID_B), now()),
+            vec![EngineAction::Disconnect { peer: central_b_again }]
+        );
+        assert!(a.links.contains_key(&CENTRAL_B));
+    }
+
     /// How A would address B's advert as a central: same phone as PEER_B, other role.
     const CENTRAL_B: TestPeer = TestPeer(7, Role::Central);
 
@@ -653,6 +771,59 @@ mod tests {
         a.handle(advert(CENTRAL_B, &ID_B), now());
         a.handle(EngineEvent::ConnectFailed { peer: CENTRAL_B }, now());
         assert!(!a.is_connecting());
+    }
+
+    /// Hear B's advert, connect, and have the connect fail.
+    fn fail_connect(a: &mut Engine<TestPeer>, at: Instant) {
+        assert_eq!(a.handle(advert(CENTRAL_B, &ID_B), at), vec![EngineAction::Connect { peer: CENTRAL_B }]);
+        a.handle(EngineEvent::ConnectFailed { peer: CENTRAL_B }, at);
+    }
+
+    #[test]
+    fn failed_connects_back_off_after_the_free_retries() {
+        use crate::constants::{RECONNECT_DELAY_MIN_MS, RECONNECT_FREE_RETRIES};
+        let mut a = Engine::new(ID_A, 0);
+        let t0 = now();
+        for _ in 0..RECONNECT_FREE_RETRIES {
+            fail_connect(&mut a, t0); // each retries straight away
+        }
+        fail_connect(&mut a, t0); // past the free retries: backoff starts
+        assert_eq!(a.handle(advert(CENTRAL_B, &ID_B), t0), vec![]);
+
+        let t1 = t0 + Duration::from_millis(RECONNECT_DELAY_MIN_MS);
+        fail_connect(&mut a, t1); // allowed again, fails again: the wait doubles
+        let t1_plus_min = t1 + Duration::from_millis(RECONNECT_DELAY_MIN_MS);
+        assert_eq!(a.handle(advert(CENTRAL_B, &ID_B), t1_plus_min), vec![]);
+        let t2 = t1 + Duration::from_millis(2 * RECONNECT_DELAY_MIN_MS);
+        assert_eq!(a.handle(advert(CENTRAL_B, &ID_B), t2), vec![EngineAction::Connect { peer: CENTRAL_B }]);
+    }
+
+    #[test]
+    fn identifying_the_node_clears_its_backoff() {
+        let mut a = Engine::new(ID_A, 0);
+        let t0 = now();
+        for _ in 0..=crate::constants::RECONNECT_FREE_RETRIES {
+            fail_connect(&mut a, t0);
+        }
+        // B reaches us the other way round, so it's reachable after all.
+        a.handle(hello_on(PEER_B, &ID_B), t0);
+        assert!(a.backoff.is_empty());
+    }
+
+    #[test]
+    fn failures_are_forgiven_after_a_quiet_spell() {
+        use crate::constants::{RECONNECT_DELAY_MAX_MS, RECONNECT_DELAY_MIN_MS, RECONNECT_FREE_RETRIES};
+        let mut a = Engine::new(ID_A, 0);
+        let t0 = now();
+        for _ in 0..=RECONNECT_FREE_RETRIES {
+            fail_connect(&mut a, t0);
+        }
+        // Kept while the backoff runs and just after, so repeated failures can escalate...
+        a.handle(EngineEvent::Tick, t0 + Duration::from_millis(RECONNECT_DELAY_MIN_MS + 1));
+        assert!(!a.backoff.is_empty());
+        // ...dropped once it's been over for RECONNECT_DELAY_MAX_MS with no new failure.
+        a.handle(EngineEvent::Tick, t0 + Duration::from_millis(RECONNECT_DELAY_MIN_MS + RECONNECT_DELAY_MAX_MS));
+        assert!(a.backoff.is_empty());
     }
 
     /// The `n`th phone connected to our GATT server.
