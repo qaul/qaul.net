@@ -142,6 +142,22 @@ pub const SETUP_TIMEOUT_MS: u64 = 15_000;
 /// **[android]** Matchs android, no inherent best value
 pub const WRONG_ROLE_DEFER_MS: u64 = 8_000;
 
+/// Failed connects to one node that retry straight away before the backoff starts. 
+///
+/// **[unvalidated]**
+pub const RECONNECT_FREE_RETRIES: u32 = 2;
+
+/// The first backoff after the free retries, doubling with every further failure.
+///
+/// **[unvalidated]**
+pub const RECONNECT_DELAY_MIN_MS: u64 = 5_000;
+
+/// The backoff cap. Also how long a nodes backoff must have been over, with no new failure,
+/// before its failures are forgotten.
+///
+/// **[unvalidated]** 
+pub const RECONNECT_DELAY_MAX_MS: u64 = 60_000;
+
 #[cfg(test)]
 mod tests {
     use super::*;
