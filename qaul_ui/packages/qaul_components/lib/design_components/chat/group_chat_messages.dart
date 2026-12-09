@@ -56,6 +56,11 @@ class ChatMessageRenderer {
     required ChatRenderMode mode,
     required DateTime clock,
     bool isSelected = false,
+    double selectionInset = 0,
+    double selectionOutlineOpacity = 1,
+    Key? selectionKey,
+    List<String> mentionLabels = const [],
+    double? topSpacingOverride,
   }) {
     final display = presentation.bubbleDisplay;
     if (display == null) return const SizedBox.shrink();
@@ -65,14 +70,23 @@ class ChatMessageRenderer {
         presentation: presentation,
         clock: clock,
         isSelected: isSelected,
+        selectionInset: selectionInset,
+        selectionOutlineOpacity: selectionOutlineOpacity,
+        selectionKey: selectionKey,
+        mentionLabels: mentionLabels,
+        topSpacingOverride: topSpacingOverride,
       );
     }
 
     return DirectTextMessageItem(
       presentation: presentation,
       clock: clock,
-      horizontalGutter: true,
       isSelected: isSelected,
+      selectionInset: selectionInset,
+      selectionOutlineOpacity: selectionOutlineOpacity,
+      selectionKey: selectionKey,
+      mentionLabels: mentionLabels,
+      topSpacingOverride: topSpacingOverride,
     );
   }
 
@@ -82,31 +96,37 @@ class ChatMessageRenderer {
     required ChatRenderMode mode,
     required DateTime clock,
     bool isSelected = false,
+    List<String> mentionLabels = const [],
+    double selectionInset = 0,
+    double selectionOutlineOpacity = 1,
+    Key? selectionKey,
+    double? topSpacingOverride,
   }) {
     final display = presentation.bubbleDisplay;
     if (display == null) return child;
 
     final mediaBubble = QaulChatBubble.media(
-      message: display.message,
+      message: display.message.copyWith(mentionLabels: mentionLabels),
       clock: clock,
       showTimestamp: presentation.meta.showTimestamp,
       isSelected: isSelected,
+      selectionInset: selectionInset,
+      selectionOutlineOpacity: selectionOutlineOpacity,
+      selectionKey: selectionKey,
       child: child,
     );
 
     if (mode != ChatRenderMode.group || presentation.isPrimary) {
       return Padding(
-        padding: EdgeInsetsDirectional.only(
-          top: presentation.meta.topSpacing,
-          end: presentation.isPrimary ? 16 : 0,
-          start: presentation.isPrimary ? 0 : 16,
+        padding: EdgeInsets.only(
+          top: topSpacingOverride ?? presentation.meta.topSpacing,
         ),
         child: mediaBubble,
       );
     }
 
     return GroupMessageShell(
-      marginTop: presentation.meta.topSpacing,
+      marginTop: topSpacingOverride ?? presentation.meta.topSpacing,
       sender: presentation.sender,
       showSenderName: presentation.meta.showSenderName,
       showSenderAvatar: presentation.meta.showAvatar,
@@ -120,34 +140,38 @@ class DirectTextMessageItem extends StatelessWidget {
     super.key,
     required this.presentation,
     required this.clock,
-    this.horizontalGutter = true,
     this.isSelected = false,
+    this.selectionInset = 0,
+    this.selectionOutlineOpacity = 1,
+    this.selectionKey,
+    this.mentionLabels = const [],
+    this.topSpacingOverride,
   });
 
   final MessagePresentation presentation;
   final DateTime clock;
   final bool isSelected;
-
-  /// When true, applies a 16px gutter on the trailing edge for primary
-  /// (outgoing) bubbles and on the leading edge for secondary (incoming).
-  /// Set to false only for layouts that intentionally render flush.
-  final bool horizontalGutter;
+  final double selectionInset;
+  final double selectionOutlineOpacity;
+  final Key? selectionKey;
+  final List<String> mentionLabels;
+  final double? topSpacingOverride;
 
   @override
   Widget build(BuildContext context) {
     final display = presentation.bubbleDisplay!;
-    final isPrimary = presentation.isPrimary;
     return Padding(
-      padding: EdgeInsetsDirectional.only(
-        top: presentation.meta.topSpacing,
-        start: horizontalGutter && !isPrimary ? 16 : 0,
-        end: horizontalGutter && isPrimary ? 16 : 0,
+      padding: EdgeInsets.only(
+        top: topSpacingOverride ?? presentation.meta.topSpacing,
       ),
       child: QaulChatBubble(
-        message: display.message,
+        message: display.message.copyWith(mentionLabels: mentionLabels),
         clock: clock,
         showTimestamp: presentation.meta.showTimestamp,
         isSelected: isSelected,
+        selectionInset: selectionInset,
+        selectionOutlineOpacity: selectionOutlineOpacity,
+        selectionKey: selectionKey,
       ),
     );
   }
@@ -159,11 +183,21 @@ class GroupTextMessageItem extends StatelessWidget {
     required this.presentation,
     required this.clock,
     this.isSelected = false,
+    this.selectionInset = 0,
+    this.selectionOutlineOpacity = 1,
+    this.selectionKey,
+    this.mentionLabels = const [],
+    this.topSpacingOverride,
   });
 
   final MessagePresentation presentation;
   final DateTime clock;
   final bool isSelected;
+  final double selectionInset;
+  final double selectionOutlineOpacity;
+  final Key? selectionKey;
+  final List<String> mentionLabels;
+  final double? topSpacingOverride;
 
   @override
   Widget build(BuildContext context) {
@@ -180,15 +214,18 @@ class GroupTextMessageItem extends StatelessWidget {
         : display.message;
 
     return GroupMessageShell(
-      marginTop: presentation.meta.topSpacing,
+      marginTop: topSpacingOverride ?? presentation.meta.topSpacing,
       sender: sender,
       showSenderName: false,
       showSenderAvatar: presentation.meta.showAvatar,
       child: QaulChatBubble(
-        message: bubbleMessage,
+        message: bubbleMessage.copyWith(mentionLabels: mentionLabels),
         clock: clock,
         showTimestamp: presentation.meta.showTimestamp,
         isSelected: isSelected,
+        selectionInset: selectionInset,
+        selectionOutlineOpacity: selectionOutlineOpacity,
+        selectionKey: selectionKey,
       ),
     );
   }

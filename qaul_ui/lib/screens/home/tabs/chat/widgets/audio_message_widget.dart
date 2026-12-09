@@ -14,13 +14,15 @@ class AudioMessageWidget extends StatefulWidget {
 
   final bool isDefaultUser;
 
+  /// Width of an audio bubble's content for a chat column whose content may
+  /// be up to [maxWidth] wide.
+  static double width(double maxWidth) => maxWidth < 220 ? maxWidth : 220;
+
   @override
   State<AudioMessageWidget> createState() => _AudioMessageWidgetState();
 }
 
 class _AudioMessageWidgetState extends State<AudioMessageWidget> {
-  double get _controlSize => (widget.messageWidth.toDouble()) / 10;
-
   final _audioPlayer = AudioPlayer()..setReleaseMode(ReleaseMode.stop);
 
   Duration? _position;
@@ -35,11 +37,10 @@ class _AudioMessageWidgetState extends State<AudioMessageWidget> {
 
   late StreamSubscription<Duration> _positionChangedSubscription;
 
-  Color get primaryColor => Colors.white;
-
-  Color get containerColor => Colors.white.withValues(alpha: 0.18);
-
-  Color get backgroundColor => Colors.white.withValues(alpha: 0.72);
+  ChatBubbleContentColors get _colors => ChatBubbleContentColors.resolve(
+        Theme.of(context).brightness,
+        isOutgoing: widget.isDefaultUser,
+      );
 
   bool _isReceivingFile() {
     var isReceiving = false;
@@ -51,8 +52,12 @@ class _AudioMessageWidgetState extends State<AudioMessageWidget> {
   }
 
   void _loadAudioFile() {
-    audioPath = widget.message.uri;
-    _getDuration();
+    final uri = widget.message.uri;
+    // The bubble rebuilds on every delivery status change. Reloading the same
+    // file would clear the duration, and the player doesn't report it again.
+    if (uri == audioPath) return;
+    audioPath = uri;
+    _duration = null;
     _audioPlayer.setSource(_source);
   }
 
@@ -99,78 +104,79 @@ class _AudioMessageWidgetState extends State<AudioMessageWidget> {
 
   @override
   Widget build(BuildContext context) {
-    final ttheme = Theme.of(context).textTheme;
+    final colors = _colors;
+    final duration = _duration ?? Duration.zero;
+    final seconds = duration.inSeconds;
 
-    return Container(
-      padding: const EdgeInsetsDirectional.fromSTEB(16, 4, 8, 8),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.end,
-        mainAxisAlignment: MainAxisAlignment.center,
+    return Padding(
+      padding: ChatBubbleContentColors.contentPadding,
+      child: Row(
         children: [
-          SizedBox(height: _controlSize / 2),
-          if (_isReceivingFile())
-            const Padding(
-              padding: EdgeInsets.all(8.0),
-              child: SizedBox(
-                width: 36,
-                height: 36,
-                child: QaulLoadingIndicator(),
-              ),
-            )
-          else ...[
-            Row(
-              mainAxisSize: MainAxisSize.max,
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: <Widget>[
-                audioControls(),
-                Expanded(child: audioSlider()),
+          audioControls(),
+          const SizedBox(width: ChatBubbleContentColors.tileGap),
+          Expanded(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                audioSlider(),
+                const SizedBox(height: 6),
+                Text(
+                  '${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}',
+                  style: ChatBubbleStyle.timeStyle.copyWith(
+                    color: colors.secondary,
+                  ),
+                  textScaler: chatBubbleTextScaler(context),
+                ),
               ],
             ),
-            Padding(
-              padding: const EdgeInsetsDirectional.only(end: 16),
-              child: Text(
-                '${_duration?.inSeconds ?? 0.0} Seconds',
-                style: ttheme.labelLarge?.copyWith(
-                  color: Colors.white.withValues(alpha: 0.82),
-                  fontStyle: FontStyle.italic,
-                ),
-              ),
-            ),
-          ],
+          ),
         ],
       ),
     );
   }
 
   Widget audioControls() {
+    final colors = _colors;
+    final Widget glyph;
+    if (_isReceivingFile()) {
+      glyph = const Padding(
+        padding: EdgeInsets.all(8.0),
+        child: QaulLoadingIndicator(),
+      );
+    } else {
+      glyph = Icon(
+        _audioPlayer.state == PlayerState.playing
+            ? Icons.pause
+            : Icons.play_arrow,
+        size: 22,
+        color: colors.foreground,
+      );
+    }
     return ClipOval(
       child: Material(
-        color: containerColor,
+        color: colors.controlFill,
         child: InkWell(
-          child: SizedBox(
-            width: _controlSize,
-            height: _controlSize,
-            child: Icon(
-              _audioPlayer.state == PlayerState.playing
-                  ? Icons.pause
-                  : Icons.play_arrow,
-              color: primaryColor,
-            ),
+          onTap: _isReceivingFile()
+              ? null
+              : () {
+                  if (_audioPlayer.state == PlayerState.playing) {
+                    pause();
+                  } else {
+                    play();
+                  }
+                },
+          child: SizedBox.square(
+            dimension: ChatBubbleContentColors.tileSize,
+            child: Center(child: glyph),
           ),
-          onTap: () {
-            if (_audioPlayer.state == PlayerState.playing) {
-              pause();
-            } else {
-              play();
-            }
-          },
         ),
       ),
     );
   }
 
   Widget audioSlider() {
+    final colors = _colors;
     bool canSetValue = false;
     final duration = _duration;
     final position = _position;
@@ -180,18 +186,41 @@ class _AudioMessageWidgetState extends State<AudioMessageWidget> {
       canSetValue &= position.inMilliseconds < duration.inMilliseconds;
     }
 
-    return Slider(
-      activeColor: primaryColor,
-      inactiveColor: backgroundColor,
-      onChanged: (v) {
-        if (duration != null) {
-          final position = v * duration.inMilliseconds;
-          _audioPlayer.seek(Duration(milliseconds: position.round()));
-        }
-      },
-      value: canSetValue && duration != null && position != null
-          ? position.inMilliseconds / duration.inMilliseconds
-          : 0.0,
+    return SliderTheme(
+      data: SliderTheme.of(context).copyWith(
+        trackHeight: 3,
+        activeTrackColor: colors.foreground,
+        inactiveTrackColor: colors.inactiveTrack,
+        thumbColor: colors.foreground,
+        disabledActiveTrackColor: colors.foreground,
+        disabledInactiveTrackColor: colors.inactiveTrack,
+        disabledThumbColor: colors.foreground,
+        thumbShape: const RoundSliderThumbShape(
+          enabledThumbRadius: 6,
+          disabledThumbRadius: 6,
+          elevation: 0,
+          pressedElevation: 0,
+        ),
+        overlayShape: SliderComponentShape.noOverlay,
+        trackShape: const RoundedRectSliderTrackShape(),
+        padding: const EdgeInsets.symmetric(horizontal: 6),
+      ),
+      child: SizedBox(
+        height: 12,
+        child: Slider(
+          onChanged: _isReceivingFile()
+              ? null
+              : (v) {
+                  if (duration != null) {
+                    final position = v * duration.inMilliseconds;
+                    _audioPlayer.seek(Duration(milliseconds: position.round()));
+                  }
+                },
+          value: canSetValue && duration != null && position != null
+              ? position.inMilliseconds / duration.inMilliseconds
+              : 0.0,
+        ),
+      ),
     );
   }
 
@@ -205,11 +234,6 @@ class _AudioMessageWidgetState extends State<AudioMessageWidget> {
   Future<void> stop() async {
     await _audioPlayer.stop();
     setState(() {});
-  }
-
-  Future<void> _getDuration() async {
-    final duration = await _audioPlayer.getDuration();
-    _duration = duration;
   }
 
   Source get _source => DeviceFileSource(audioPath!);

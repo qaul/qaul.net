@@ -209,6 +209,7 @@ impl Default for DebugOption {
 /// because rtt is measured as micro seconds
 /// * routing options
 #[derive(Debug, Deserialize, Clone, Serialize)]
+#[serde(default)]
 pub struct RoutingOptions {
     //Sending the table every 10 seconds to direct neighbours.
     pub sending_table_period: u64,
@@ -218,6 +219,9 @@ pub struct RoutingOptions {
     pub hop_count_penalty: u64,
     //How long a route is stored until it is removed.
     pub maintain_period_limit: u64,
+    //How long to wait for a single ping reply before counting it as failed.
+    pub ping_timeout: u64,
+    pub neighbour_ping_failures: u32,
 }
 
 impl Default for RoutingOptions {
@@ -227,6 +231,8 @@ impl Default for RoutingOptions {
             ping_neighbour_period: 5,   //5  seconds, unit: seconds
             hop_count_penalty: 10,      //10 seconds, unit: second
             maintain_period_limit: 300, //5min, unit: second
+            ping_timeout: 5,            //5  seconds, unit: seconds
+            neighbour_ping_failures: 2, //count, not a duration
         }
     }
 }
@@ -259,6 +265,65 @@ impl Default for CryptoRotation {
         CryptoRotation {
             enabled: false,
             volume_messages: 1 << 20, // 2^20 ≈ 1,048,576
+        }
+    }
+}
+
+/// Routing Configuration Options for new router
+///
+/// The following options can be configured:
+/// All time units are in seconds
+#[derive(Debug, Deserialize, Clone, Serialize)]
+#[serde(default)]
+pub struct RoutingV2Options {
+    /// time for each node's own self-entry origin update
+    pub origin_interval_time: u64,
+    /// interval at which a node batches updates to its neighbours
+    pub relay_interval: u64,
+    ///tTime without a fresh-seq update before a routing entry is removed and its index released
+    pub route_expiry_ms: u64,
+    /// time after an index slot is released before the allocator rebinds it to a different target
+    pub idx_cooldown: u64,
+    /// circcular distance above which an incoming seq num is treated as a reboot instead of
+    /// normal advance
+    pub reboot_for_seq_num: u16,
+    /// absolute expiry on a delegation entry
+    pub delegation_ttl: u64,
+    /// interval at which a delegating user re-issues a fresh delegation entry
+    pub delegation_referesh: u64,
+    /// min interval between origin `manifest_version` bumps
+    pub manifest_rate_limit: u64,
+    /// time before another MANIFEST_REQUEST ccan be requested with another neighbour
+    pub manifest_request_timeout: u64,
+    /// how long a management req waits for its response before retry
+    pub management_request_timeout: u64,
+    /// max MANIFEST_REQUESTs a node may send per second, per neighbour
+    pub manifest_request_rate: u32,
+    /// max manifest responses a node may emit per second, per neighbour
+    pub manifest_serve_rate: u32,
+    /// Per-origin delta-log record cap (§10.9).
+    pub delta_log_cap: usize,
+    /// enable using the v2 router or stick to v1
+    pub enabled: bool,
+}
+
+impl Default for RoutingV2Options {
+    fn default() -> Self {
+        RoutingV2Options {
+            origin_interval_time: 10,
+            relay_interval: 1,
+            route_expiry_ms: 35_000,
+            idx_cooldown: 60,
+            reboot_for_seq_num: 100,
+            delegation_ttl: 21600,
+            manifest_rate_limit: 60,
+            delegation_referesh: 10800,
+            manifest_request_timeout: 10,
+            management_request_timeout: 5,
+            manifest_request_rate: 4,
+            manifest_serve_rate: 4,
+            delta_log_cap: 4096,
+            enabled: false,
         }
     }
 }
@@ -360,6 +425,8 @@ pub struct Configuration {
     pub handshake_extras: HandshakeExtras,
     #[serde(default)]
     pub crypto_rotation: CryptoRotation,
+    #[serde(default)]
+    pub v2_routing: RoutingV2Options,
 }
 
 impl Default for Configuration {
@@ -374,6 +441,7 @@ impl Default for Configuration {
             routing: RoutingOptions::default(),
             handshake_extras: HandshakeExtras::default(),
             crypto_rotation: CryptoRotation::default(),
+            v2_routing: RoutingV2Options::default(),
         }
     }
 }
@@ -388,18 +456,46 @@ impl Configuration {
         let path = Path::new(storage_path);
         let config_path = path.join("config.yaml");
 
+        // A present-but-unparseable config must NOT be silently discarded: the
+        // default path regenerates the node identity and drops every user
+        // account (see `Node::new`, which regenerates when `initialized == 0`).
+        // Rename the bad file aside so the identity/accounts stay recoverable,
+        // then start with defaults. A genuinely missing file is normal first run.
+        let backup_corrupt = |reason: &str| {
+            if config_path.exists() {
+                let backup = path.join("config.yaml.corrupt");
+                match fs::rename(&config_path, &backup) {
+                    Ok(()) => log::error!(
+                        "config {} — preserved corrupt file at {:?}, using defaults",
+                        reason,
+                        backup
+                    ),
+                    Err(re) => log::error!(
+                        "config {} — could NOT back up corrupt config to {:?}: {}",
+                        reason,
+                        backup,
+                        re
+                    ),
+                }
+            } else {
+                log::error!("no configuration file found, creating one.");
+            }
+        };
+
         match Config::builder()
             .add_source(File::with_name(&config_path.to_str().unwrap()))
             .build()
         {
-            Err(_) => {
-                log::error!("no configuration file found, creating one.");
+            // Missing file OR present-but-malformed (e.g. truncated by an
+            // interrupted write) both surface as a build error.
+            Err(e) => {
+                backup_corrupt(&format!("unparseable: {}", e));
                 Configuration::default()
             }
             Ok(c) => match c.try_deserialize::<Configuration>() {
                 Ok(config) => config,
                 Err(e) => {
-                    log::error!("failed to deserialize configuration: {}, using defaults", e);
+                    backup_corrupt(&format!("failed to deserialize: {}", e));
                     Configuration::default()
                 }
             },
@@ -409,16 +505,35 @@ impl Configuration {
     /// Save configuration to a specific path (instance-based)
     pub fn save_to_path(&self, storage_path: &str) {
         // create yaml configuration format
-        let yaml = serde_yaml_ng::to_string(self).expect("Couldn't encode into YAML values.");
+        let yaml = match serde_yaml_ng::to_string(self) {
+            Ok(y) => y,
+            Err(e) => {
+                log::error!("could not encode configuration to YAML: {}", e);
+                return;
+            }
+        };
 
         // create path to config file
         let path = Path::new(storage_path);
         let config_path = path.join("config.yaml");
+        let tmp_path = path.join("config.yaml.tmp");
 
         log::trace!("Writing to Path {:?}, {:?}", path, config_path);
 
-        fs::write(config_path.clone(), yaml)
-            .expect(&format!("Could not write config to {:?}.", config_path));
+        // Atomic write: write to a temp file, then rename it over the real one.
+        // A crash / kill / disk-full mid-write can otherwise leave config.yaml
+        // truncated, which fails to parse on next boot and (previously) reset the
+        // whole config to defaults — permanently destroying the node identity and
+        // all user accounts. `rename` is atomic, so config.yaml is always either
+        // the old or the new complete file, never a partial one.
+        if let Err(e) = fs::write(&tmp_path, yaml) {
+            log::error!("could not write config temp file {:?}: {}", tmp_path, e);
+            return;
+        }
+        if let Err(e) = fs::rename(&tmp_path, &config_path) {
+            log::error!("could not persist config to {:?}: {}", config_path, e);
+            let _ = fs::remove_file(&tmp_path);
+        }
     }
 
     /// Initialize configuration, loading from disk into QaulState.
@@ -543,5 +658,55 @@ impl Configuration {
 
         fs::write(config_path.clone(), yaml)
             .expect(&format!("Could not write config to {:?}.", config_path));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Configuration;
+    use std::fs;
+
+    // A present-but-unparseable config must be preserved (backed up), not
+    // silently discarded — otherwise the default path regenerates the node
+    // identity and drops every user account (permanent data loss).
+    #[test]
+    fn corrupt_config_is_backed_up_not_silently_lost() {
+        let dir = tempfile::tempdir().unwrap();
+        let p = dir.path().to_str().unwrap();
+        let cfg_path = dir.path().join("config.yaml");
+        // valid YAML but wrong shape -> fails to deserialize into Configuration
+        let garbage = b"unexpected_field: 123\n";
+        fs::write(&cfg_path, garbage).unwrap();
+
+        let cfg = Configuration::load_or_create(p);
+        // the node can still start on defaults
+        assert_eq!(cfg.node.initialized, 0);
+        // ...but the original file is preserved for recovery, not discarded
+        let backup = dir.path().join("config.yaml.corrupt");
+        assert!(backup.exists(), "corrupt config must be backed up");
+        assert_eq!(fs::read(&backup).unwrap(), garbage);
+    }
+
+    // save must be atomic (temp file + rename, no partial leftover) and
+    // round-trip the node identity, so an interrupted write can't truncate
+    // config.yaml.
+    #[test]
+    fn save_is_atomic_and_round_trips() {
+        let dir = tempfile::tempdir().unwrap();
+        let p = dir.path().to_str().unwrap();
+        let mut cfg = Configuration::default();
+        cfg.node.initialized = 1;
+        cfg.node.id = "test-node-id".to_string();
+        cfg.save_to_path(p);
+
+        assert!(
+            !dir.path().join("config.yaml.tmp").exists(),
+            "temp file must be renamed away"
+        );
+        assert!(dir.path().join("config.yaml").exists());
+
+        let loaded = Configuration::load_or_create(p);
+        assert_eq!(loaded.node.initialized, 1);
+        assert_eq!(loaded.node.id, "test-node-id");
     }
 }

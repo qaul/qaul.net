@@ -25,10 +25,7 @@ class _GroupSettingsPage extends HookConsumerWidget {
         ref.read(qaulWorkerProvider).getGroupInfo(room.conversationId);
       },
       child: Scaffold(
-        appBar: AppBar(
-          leading: const IconButtonFactory(),
-          title: Text(l10n.groupSettings),
-        ),
+        appBar: qaulPageAppBar(context, title: l10n.groupSettings),
         body: ListView(
           padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 16),
           children: [

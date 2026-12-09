@@ -12,6 +12,7 @@ class _ChatState extends _BaseTabState<_Chat> {
   static const _pageSize = ChatRoomsStore.defaultPageSize;
   late final ScrollController _scrollController;
   bool _isLoadingMore = false;
+  bool _hasLoadedFirstPage = false;
   bool _hasMoreChatRooms = true;
   bool _hasMoreInvites = true;
   int _chatRoomsOffset = 0;
@@ -69,14 +70,22 @@ class _ChatState extends _BaseTabState<_Chat> {
     });
 
     final groups = ref.read(chatRoomsStoreProvider.notifier);
-    final results = await Future.wait([
-      groups.getChatRooms(offset: 0, limit: _pageSize),
-      groups.getGroupInvites(offset: 0, limit: _pageSize),
-    ]);
-    if (!mounted) return;
+    try {
+      final results = await Future.wait([
+        groups.getChatRooms(offset: 0, limit: _pageSize),
+        groups.getGroupInvites(offset: 0, limit: _pageSize),
+      ]);
+      if (!mounted) return;
 
-    _updatePaginationFromRoomsResult(results.first as PaginatedChatRooms?);
-    _updatePaginationFromInvitesResult(results.last as PaginatedGroupInvites?);
+      _updatePaginationFromRoomsResult(results.first as PaginatedChatRooms?);
+      _updatePaginationFromInvitesResult(
+        results.last as PaginatedGroupInvites?,
+      );
+    } finally {
+      if (mounted && !_hasLoadedFirstPage) {
+        setState(() => _hasLoadedFirstPage = true);
+      }
+    }
   }
 
   Future<void> _refreshChatsAndInvites() async {
@@ -169,15 +178,22 @@ class _ChatState extends _BaseTabState<_Chat> {
     final filteredRooms = chatRooms
         .where((m) => !blockedIds.contains(m.conversationId))
         .toList();
-    final displayRooms =
-        roomSearch.isActive ? roomSearch.results : filteredRooms;
+    final displayRooms = roomSearch.isActive
+        ? roomSearch.results
+        : filteredRooms;
     final showInvites = !roomSearch.isActive;
     final listItemCount =
         (showInvites ? groupInvites.length : 0) + displayRooms.length;
-    final isListLoading = _isLoadingMore ||
+    final isListLoading =
+        _isLoadingMore ||
         (roomSearch.isActive &&
             roomSearch.isLoading &&
             roomSearch.results.isEmpty);
+    final isLoadingFirstPage =
+        !_hasLoadedFirstPage &&
+        !roomSearch.isActive &&
+        chatRooms.isEmpty &&
+        groupInvites.isEmpty;
 
     final mobile = Responsiveness.isMobile(
       context,
@@ -209,113 +225,106 @@ class _ChatState extends _BaseTabState<_Chat> {
       }
     }, [setOpenChat]);
 
-    final l10n = AppLocalizations.of(context);
+    final l10n = AppLocalizations.of(context)!;
 
-    final chatRoomsListView = CronTaskDecorator(
-      schedule: const Duration(milliseconds: 2500),
-      callback: () {
-        if (ref.read(chatRoomsSearchProvider).isActive) return;
-        ref.read(chatRoomsStoreProvider.notifier).pollChatRoomsAndInvites();
-      },
-      child: LoadingDecorator(
-        isLoading: isListLoading,
-        child: ChatRoomList(
-          scrollController: _scrollController,
-          searchHint: l10n!.searchChat,
-          searchController: searchController,
-          onQueryChanged: ref.read(chatRoomsSearchProvider.notifier).setQuery,
-          onClear: () {
-            searchController.clear();
-            ref.read(chatRoomsSearchProvider.notifier).clear();
-          },
-          onRefresh: _refreshChatsAndInvites,
-          isEmpty: listItemCount == 0,
-          emptyMessage: l10n.emptyChatsList,
-          itemCount: listItemCount,
-          itemBuilder: (_, i) {
-            final theme = Theme.of(context).textTheme;
+    final chatRoomsListView = isLoadingFirstPage
+        ? const Center(child: QaulLoadingIndicator())
+        : LoadingDecorator(
+            isLoading: isListLoading,
+            child: ChatRoomList(
+              scrollController: _scrollController,
+              searchHint: l10n.searchChat,
+              searchController: searchController,
+              onQueryChanged: ref
+                  .read(chatRoomsSearchProvider.notifier)
+                  .setQuery,
+              onClear: () {
+                searchController.clear();
+                ref.read(chatRoomsSearchProvider.notifier).clear();
+              },
+              onRefresh: _refreshChatsAndInvites,
+              isEmpty: listItemCount == 0,
+              emptyMessage: l10n.emptyChatsList,
+              itemCount: listItemCount,
+              itemBuilder: (_, i) {
+                final theme = Theme.of(context).textTheme;
 
-            if (showInvites && i < groupInvites.length) {
-              return _GroupInviteTile(invite: groupInvites[i]);
-            }
+                if (showInvites && i < groupInvites.length) {
+                  return _GroupInviteTile(invite: groupInvites[i]);
+                }
 
-            final roomIndex = showInvites ? i - groupInvites.length : i;
-            final room = displayRooms[roomIndex];
-            if (room.isGroupChatRoom) {
-              return QaulListTile.group(
-                room,
-                unreadCount: room.unreadCount,
-                content: _contentFromOverview(
-                  room.lastMessagePreview,
-                  theme,
-                  room: room,
-                  l10n: l10n,
-                ),
-                trailingMetadata: Row(
-                  children: [
-                    Text(
-                      room.lastMessageTime == null
-                          ? ''
-                          : describeFuzzyTimestamp(
-                              room.lastMessageTime!,
-                              locale: Locale.parse(
-                                Intl.defaultLocale ?? 'en',
-                              ),
-                            ),
-                      style: theme.bodySmall!.copyWith(
-                        fontStyle: FontStyle.italic,
-                      ),
+                final roomIndex = showInvites ? i - groupInvites.length : i;
+                final room = displayRooms[roomIndex];
+                if (room.isGroupChatRoom) {
+                  return QaulListTile.group(
+                    room,
+                    unreadCount: room.unreadCount,
+                    content: _contentFromOverview(
+                      room.lastMessagePreview,
+                      theme,
+                      room: room,
+                      l10n: l10n,
                     ),
-                    const Icon(Icons.chevron_right),
-                  ],
-                ),
-                onTap: () => setOpenChat(room),
-              );
-            }
-
-            final otherUser = ref
-                .read(usersStoreProvider.notifier)
-                .otherUserInDirectRoom(room, defaultUser);
-
-            if (otherUser == null) {
-              _log.warning('single-person room with unknown otherUser');
-              return const SizedBox.shrink();
-            }
-
-            return QaulListTile.user(
-              otherUser,
-              unreadCount: room.unreadCount,
-              content: _contentFromOverview(
-                room.lastMessagePreview,
-                theme,
-                room: room,
-                l10n: l10n,
-              ),
-              trailingMetadata: Row(
-                children: [
-                  Text(
-                    room.lastMessageTime == null
-                        ? ''
-                        : describeFuzzyTimestamp(
-                            room.lastMessageTime!,
-                            locale: Locale.parse(
-                              Intl.defaultLocale ?? 'en',
-                            ),
-                          ),
-                    style: theme.bodySmall!.copyWith(
-                      fontStyle: FontStyle.italic,
+                    trailingMetadata: Row(
+                      children: [
+                        Text(
+                          room.lastMessageTime == null
+                              ? ''
+                              : describeFuzzyTimestamp(
+                                  room.lastMessageTime!,
+                                  locale: Locale.parse(
+                                    Intl.defaultLocale ?? 'en',
+                                  ),
+                                ),
+                          style: theme.bodySmall,
+                        ),
+                        const Icon(Icons.chevron_right),
+                      ],
                     ),
+                    onTap: () => setOpenChat(room),
+                  );
+                }
+
+                final otherUser = ref
+                    .read(usersStoreProvider.notifier)
+                    .otherUserInDirectRoom(room, defaultUser);
+
+                if (otherUser == null) {
+                  _log.warning('single-person room with unknown otherUser');
+                  return const SizedBox.shrink();
+                }
+
+                return QaulListTile.user(
+                  otherUser,
+                  unreadCount: room.unreadCount,
+                  content: _contentFromOverview(
+                    room.lastMessagePreview,
+                    theme,
+                    room: room,
+                    l10n: l10n,
                   ),
-                  const Icon(Icons.chevron_right),
-                ],
-              ),
-              onTap: () => setOpenChat(room, otherUser),
-              avatarTapRoutesToDetailsScreen: false,
-            );
-          },
-        ),
-      ),
-    );
+                  trailingMetadata: Row(
+                    children: [
+                      Text(
+                        room.lastMessageTime == null
+                            ? ''
+                            : describeFuzzyTimestamp(
+                                room.lastMessageTime!,
+                                locale: Locale.parse(
+                                  Intl.defaultLocale ?? 'en',
+                                ),
+                              ),
+                        style: theme.bodySmall,
+                      ),
+                      const Icon(Icons.chevron_right),
+                    ],
+                  ),
+                  onTap: () => setOpenChat(room, otherUser),
+                  avatarTapRoutesToDetailsScreen: false,
+                );
+              },
+            ),
+          );
 
     final createChatButton = QaulFAB(
       size: 48,
@@ -325,43 +334,48 @@ class _ChatState extends _BaseTabState<_Chat> {
       svgAsset: 'assets/icons/comment.svg',
     );
 
+    final chatListHeader = qaulPageAppBar(
+      context,
+      title: l10n.chatNavButtonTooltip,
+      showBackButton: false,
+    );
+
     return ResponsiveLayout(
       mobileBody: Scaffold(
+        appBar: chatListHeader,
         body: chatRoomsListView,
         floatingActionButton: createChatButton,
       ),
-      tabletBody: Row(
-        children: [
-          ConstrainedBox(
-            constraints: Responsiveness.kSideMenuWidthConstraints,
-            child: Stack(
-              children: [
-                chatRoomsListView,
-                Positioned.directional(
-                  textDirection: Directionality.of(context),
-                  end: 0,
-                  bottom: 0,
-                  child: Padding(
-                    padding: const EdgeInsets.all(20.0),
-                    child: createChatButton,
-                  ),
+      tabletBody: ResizableSplitView(
+        startKey: const ValueKey('chat-list-sidebar'),
+        handleKey: const ValueKey('chat-sidebar-resize-handle'),
+        storageId: 'chat-list-sidebar-width',
+        start: Scaffold(
+          appBar: chatListHeader,
+          body: Stack(
+            children: [
+              chatRoomsListView,
+              Positioned.directional(
+                textDirection: Directionality.of(context),
+                end: 0,
+                bottom: 0,
+                child: Padding(
+                  padding: const EdgeInsets.all(20.0),
+                  child: createChatButton,
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-          const VerticalDivider(width: 1),
-          Expanded(
-            child: Scaffold(
-              body: currentOpenChat == null
-                  ? Center(child: Text(l10n.noOpenChats))
-                  : ChatScreen(
-                      currentOpenChat,
-                      defaultUser,
-                      otherUser: getOtherUser(currentOpenChat, defaultUser),
-                    ),
-            ),
-          ),
-        ],
+        ),
+        end: Scaffold(
+          body: currentOpenChat == null
+              ? Center(child: Text(l10n.noOpenChats))
+              : ChatScreen(
+                  currentOpenChat,
+                  defaultUser,
+                  otherUser: getOtherUser(currentOpenChat, defaultUser),
+                ),
+        ),
       ),
     );
   }

@@ -21,7 +21,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sendTooltip => 'Send';
 
   @override
+  String get removeAttachment => 'Remove attachment';
+
+  @override
   String get sendFileTooltip => 'Send File';
+
+  @override
+  String get sendPhotoTooltip => 'Send Photo';
 
   @override
   String get sendAudioTooltip => 'Record audio message';
@@ -316,6 +322,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatEmptyState => 'No messages here yet';
 
   @override
+  String get copy => 'Copy';
+
+  @override
+  String get share => 'Share';
+
+  @override
+  String get save => 'Save';
+
+  @override
+  String get attachmentSaved => 'Attachment saved';
+
+  @override
+  String get attachmentSaveFailed => 'Couldn\'t save the attachment';
+
+  @override
+  String get messageCopied => 'Message Copied';
+
+  @override
   String get securityNumber => 'Security Number';
 
   @override
@@ -365,6 +389,35 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get currentVersion => 'currently installed version:';
+
+  @override
+  String get dtnStorageCustomSize => 'Custom';
+
+  @override
+  String dtnStorageDefaultHint(String size) {
+    return 'Default: $size';
+  }
+
+  @override
+  String get dtnStorageDescription =>
+      'Space qaul may use on this device to hold messages for people who are currently offline, until they can be delivered.';
+
+  @override
+  String get dtnStorageLowerWarning =>
+      'Messages already stored won\'t be removed immediately. New ones will be refused until enough space frees up.';
+
+  @override
+  String dtnStorageMaxError(String size) {
+    return 'Maximum is $size';
+  }
+
+  @override
+  String dtnStorageMinError(String size) {
+    return 'Minimum is $size';
+  }
+
+  @override
+  String get dtnStorageSizeTitle => 'Temporary Message Storage for Other Users';
 
   @override
   String get editGroupUserNames => 'Edit usernames';
@@ -457,7 +510,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get previousVersion => 'formerly installed version:';
 
   @override
-  String get securePrivateMessageHint => 'Secure private message';
+  String get resetToDefault => 'Reset to default';
+
+  @override
+  String get saveButton => 'SAVE';
+
+  @override
+  String get privateMessageHint => 'Private message';
+
+  @override
+  String get storage => 'Storage';
 
   @override
   String get systemDefault => 'System\'s default';

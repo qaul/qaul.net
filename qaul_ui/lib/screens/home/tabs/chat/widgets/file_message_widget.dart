@@ -21,55 +21,79 @@ class FileMessageWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    var style = Theme.of(context).textTheme.bodyLarge!.copyWith(
-          color: Colors.white,
-          fontSize: 16,
-          fontWeight: FontWeight.w400,
-        );
+    final colors = ChatBubbleContentColors.resolve(
+      Theme.of(context).brightness,
+      isOutgoing: isDefaultUser,
+    );
+    final textScaler = chatBubbleTextScaler(context);
+    final baseNameStyle = ChatBubbleStyle.textStyle.copyWith(
+      color: colors.foreground,
+    );
 
-    String? description = message.metadata?['description'];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (description != null && description.isNotEmpty) ...[
-          Padding(
-            padding: const EdgeInsets.all(20),
-            child: Text(description, style: style),
+    return Padding(
+      padding: ChatBubbleContentColors.contentPadding,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: ChatBubbleContentColors.tileSize,
+            height: ChatBubbleContentColors.tileSize,
+            decoration: BoxDecoration(
+              color: colors.controlFill,
+              borderRadius: ChatBubbleContentColors.tileRadius,
+            ),
+            child: _isReceivingFile()
+                ? const Padding(
+                    padding: EdgeInsets.all(8.0),
+                    child: QaulLoadingIndicator(),
+                  )
+                : Icon(
+                    Icons.description_outlined,
+                    size: 24,
+                    color: colors.foreground,
+                  ),
+          ),
+          const SizedBox(width: ChatBubbleContentColors.tileGap),
+          Flexible(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final nameStyle = DefaultTextStyle.of(
+                      context,
+                    ).style.merge(baseNameStyle);
+                    return Text(
+                      shortenFileName(
+                        message.name,
+                        maxWidth: constraints.maxWidth,
+                        style: nameStyle,
+                        textScaler: textScaler,
+                        textDirection: Directionality.of(context),
+                        locale: Localizations.maybeLocaleOf(context),
+                      ),
+                      style: nameStyle,
+                      textScaler: textScaler,
+                      maxLines: 1,
+                      softWrap: false,
+                      semanticsLabel: message.name,
+                    );
+                  },
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  fileSize(message.size),
+                  style: ChatBubbleStyle.timeStyle.copyWith(
+                    color: colors.secondary,
+                  ),
+                  textScaler: textScaler,
+                ),
+              ],
+            ),
           ),
         ],
-        Container(
-          padding: const EdgeInsets.all(20),
-          decoration: const BoxDecoration(color: Colors.black12),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 42,
-                height: 42,
-                decoration: const BoxDecoration(
-                    color: Colors.black12, shape: BoxShape.circle),
-                child: _isReceivingFile()
-                    ? const Padding(
-                        padding: EdgeInsets.all(8.0),
-                        child: QaulLoadingIndicator(),
-                      )
-                    : const Icon(Icons.description),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(message.name, style: style),
-                    const SizedBox(height: 4),
-                    Text(fileSize(message.size), style: style),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
+      ),
     );
   }
 }

@@ -13,6 +13,9 @@ import 'package:qaul_components/qaul_components.dart'
     as qc
     show
         kQaulPageHeaderControlColor,
+        kQaulHeaderVisualTitleGap,
+        kQaulPageHeaderIconSize,
+        qaulHeaderHeight,
         QaulAvatar,
         QaulAvatarBadge,
         QaulAvatarSize,
@@ -34,6 +37,8 @@ part 'language_select_dropdown.dart';
 part 'platform_aware_builder.dart';
 
 part 'platform_aware_switch.dart';
+
+part 'resizable_split_view.dart';
 
 part 'responsive_layout.dart';
 

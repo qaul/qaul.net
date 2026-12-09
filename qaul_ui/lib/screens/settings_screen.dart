@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:qaul_components/qaul_components.dart';
@@ -11,13 +12,19 @@ import 'package:utils/utils.dart';
 
 import '../coordinators/account_management_coordinator.dart';
 import '../decorators/cron_task_decorator.dart';
-import '../dialogs/android_background_execution_dialog.dart';
 import '../helpers/user_prefs_helper.dart';
 import '../l10n/app_localizations.dart';
 import '../widgets/widgets.dart';
 
 const _kSettingsIconSize = 25.0;
 const _kAccountManagementIconSize = 29.0;
+
+// DTN storage capacity bounds, in MB. libqaul does not validate the value yet,
+// so these are enforced here.
+const _kDtnStorageMinMb = 1;
+const _kDtnStorageMaxMb = 100 * 1024;
+const _kDtnStorageDefaultMb = 1024;
+const _kDtnStoragePresetsMb = [256, 512, 1024, 2048, 5120];
 
 class _SettingsAssetIcon extends StatelessWidget {
   const _SettingsAssetIcon(
@@ -53,6 +60,14 @@ class SettingsScreen extends HookConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     final user = ref.watch(defaultUserProvider);
+    final dtnConfig = ref.watch(dtnConfigurationProvider);
+
+    useEffect(() {
+      if (user != null) {
+        Future<void>(() => ref.read(qaulWorkerProvider).getDTNConfiguration());
+      }
+      return null;
+    }, [user?.idBase58]);
 
     return ResponsiveScaffold(
       title: l10n.settings,
@@ -146,7 +161,27 @@ class SettingsScreen extends HookConsumerWidget {
                 svgPadding: 1,
               ),
               title: l10n.network,
-              child: const _InternetNodesList(),
+              child: const _NetworkOptions(),
+            ),
+          ),
+          QaulSettingsMenuItem(
+            icon: const Icon(Icons.sd_storage_outlined, size: _kSettingsIconSize),
+            title: l10n.storage,
+            value: dtnConfig == null
+                ? null
+                : storageSizeLabel(dtnConfig.totalSize),
+            enabled: user != null,
+            onTap: () => _pushSettingsDetail(
+              context,
+              icon: const Icon(
+                Icons.sd_storage_outlined,
+                size: _kSettingsIconSize,
+              ),
+              title: l10n.storage,
+              child: const Padding(
+                padding: kQaulSettingsContentPadding,
+                child: _StorageOptions(),
+              ),
             ),
           ),
           QaulSettingsMenuItem(
@@ -223,7 +258,7 @@ class SettingsScreen extends HookConsumerWidget {
                 title: l10n.aboutBackgroundExecution,
                 child: const Padding(
                   padding: kQaulSettingsContentPadding,
-                  child: _AndroidOptions(),
+                  child: _AndroidBackgroundExecutionContent(),
                 ),
               ),
             ),
@@ -509,6 +544,172 @@ class _NotificationOptionsState extends State<_NotificationOptions> {
   }
 }
 
+class _NetworkOptions extends HookConsumerWidget {
+  const _NetworkOptions();
+
+  static const _transportIds = ['ble', 'lan', 'internet'];
+
+  static const _fallbackLabels = {
+    'ble': 'BLE',
+    'lan': 'LAN',
+    'internet': 'Internet',
+  };
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final transports = useState<List<NetworkTransport>>([]);
+    final isLoading = useState(true);
+    final updatingTransportIds = useState(<String>{});
+
+    final refreshTransports = useCallback(() async {
+      final refreshedTransports =
+          await ref.read(qaulWorkerProvider).requestTransports();
+      if (refreshedTransports == null || !context.mounted) return false;
+
+      transports.value = refreshedTransports;
+      return true;
+    }, []);
+
+    useEffect(() {
+      var isDisposed = false;
+
+      Future<void>(() async {
+        try {
+          final didRefresh = await refreshTransports();
+          if (!didRefresh && !isDisposed && context.mounted) {
+            _showTransportError(context);
+          }
+        } catch (_) {
+          if (!isDisposed && context.mounted) _showTransportError(context);
+        } finally {
+          if (!isDisposed) isLoading.value = false;
+        }
+      });
+
+      return () => isDisposed = true;
+    }, const []);
+
+    final transportsById = {
+      for (final transport in transports.value) transport.id: transport,
+    };
+    final visibleTransportIds = _transportIds.where(
+      (id) => id != 'ble' || Platform.isAndroid || Platform.isLinux,
+    );
+    final l10n = AppLocalizations.of(context)!;
+
+    return Column(
+      children: [
+        Padding(
+          padding: kQaulSettingsContentPadding,
+          child: SettingsSection(
+            name: l10n.connections,
+            icon: const Icon(Icons.compare_arrows),
+            content: isLoading.value
+                ? const Center(child: CircularProgressIndicator())
+                : Column(
+                    children: visibleTransportIds.map((id) {
+                      final transport = transportsById[id];
+                      final isUpdating = updatingTransportIds.value.contains(id);
+                      final canToggle = transport != null &&
+                          transport.supportsRuntimeToggle &&
+                          !isUpdating;
+
+                      return _TransportOption(
+                        label: transport?.label.isNotEmpty == true
+                            ? transport!.label
+                            : _fallbackLabels[id]!,
+                        value: transport?.enabled ?? false,
+                        enabled: canToggle,
+                        onChanged: (value) async {
+                          if (transport == null || !canToggle) return;
+
+                          updatingTransportIds.value = {
+                            ...updatingTransportIds.value,
+                            id,
+                          };
+                          try {
+                            final result = await ref
+                                .read(qaulWorkerProvider)
+                                .setTransportEnabled(
+                                id,
+                                enabled: value,
+                              );
+
+                            if (result?.success != true) {
+                              if (context.mounted) {
+                                _showTransportError(context, result?.error);
+                              }
+                              return;
+                            }
+
+                            if (!await refreshTransports() && context.mounted) {
+                              _showTransportError(context);
+                            }
+                          } catch (_) {
+                            if (context.mounted) _showTransportError(context);
+                          } finally {
+                            if (context.mounted) {
+                              updatingTransportIds.value = {
+                                ...updatingTransportIds.value.where(
+                                  (updatingId) => updatingId != id,
+                                ),
+                              };
+                            }
+                          }
+                        },
+                      );
+                    }).toList(),
+                  ),
+          ),
+        ),
+        const _InternetNodesList(),
+      ],
+    );
+  }
+
+  static void _showTransportError(BuildContext context, [String? error]) {
+    final l10n = AppLocalizations.of(context)!;
+    final message = error?.isNotEmpty == true
+        ? error!
+        : l10n.genericErrorMessage;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+}
+
+class _TransportOption extends StatelessWidget {
+  const _TransportOption({
+    required this.label,
+    required this.value,
+    required this.enabled,
+    required this.onChanged,
+  });
+
+  final String label;
+  final bool value;
+  final bool enabled;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Text(label),
+          ),
+        ),
+        PlatformAwareSwitch(
+          value: value,
+          onChanged: enabled ? onChanged : null,
+        ),
+      ],
+    );
+  }
+}
+
 class _InternetNodesList extends HookConsumerWidget {
   const _InternetNodesList();
 
@@ -574,7 +775,6 @@ class _InternetNodesList extends HookConsumerWidget {
           QaulTable(
             titleIcon: CupertinoIcons.globe,
             title: l10n!.internetNodes,
-            showTitle: false,
             contentPadding: kQaulSettingsContentPadding,
             addRowLabel: l10n.addNodeCTA,
             rowCount: nodes.length,
@@ -855,50 +1055,272 @@ class _AddNodeDialog extends HookWidget {
   );
 }
 
-class _AndroidOptions extends StatefulWidget {
-  const _AndroidOptions();
+class _StorageOptions extends HookConsumerWidget {
+  const _StorageOptions();
 
   @override
-  State<_AndroidOptions> createState() => _AndroidOptionsState();
-}
+  Widget build(BuildContext context, WidgetRef ref) {
+    final config = ref.watch(dtnConfigurationProvider);
+    final isLoading = useState(config == null);
+    final isSaving = useState(false);
 
-class _AndroidOptionsState extends State<_AndroidOptions> {
-  void _showPrivacyDialog() async {
-    showDialog(
-      context: context,
-      builder: (context) => const AndroidBackgroundExecutionDialog(),
+    useEffect(() {
+      var isDisposed = false;
+
+      Future<void>(() async {
+        try {
+          await ref.read(qaulWorkerProvider).getDTNConfiguration();
+        } finally {
+          if (!isDisposed) isLoading.value = false;
+        }
+      });
+
+      return () => isDisposed = true;
+    }, const []);
+
+    final l10n = AppLocalizations.of(context)!;
+
+    if (isLoading.value) {
+      return const Padding(
+        padding: EdgeInsets.only(top: 24),
+        child: Center(child: CircularProgressIndicator()),
+      );
+    }
+
+    if (config == null) return Text(l10n.genericErrorMessage);
+
+    return _StorageSizeOption(
+      title: l10n.dtnStorageSizeTitle,
+      description: l10n.dtnStorageDescription,
+      value: storageSizeLabel(config.totalSize),
+      isSaving: isSaving.value,
+      onTap: () async {
+        final newSize = await showDialog<int>(
+          context: context,
+          builder: (_) => _DtnStorageSizeDialog(currentSize: config.totalSize),
+        );
+        if (newSize == null || newSize == config.totalSize) return;
+
+        isSaving.value = true;
+        try {
+          final success =
+              await ref.read(qaulWorkerProvider).setDTNTotalSize(newSize);
+          if (!success && context.mounted) _showStorageError(context);
+        } on ArgumentError catch (e) {
+          if (context.mounted) {
+            _showStorageError(context, e.invalidValue?.toString());
+          }
+        } catch (_) {
+          if (context.mounted) _showStorageError(context);
+        } finally {
+          if (context.mounted) isSaving.value = false;
+        }
+      },
     );
   }
+
+  static void _showStorageError(BuildContext context, [String? error]) {
+    final l10n = AppLocalizations.of(context)!;
+    final message = error?.isNotEmpty == true
+        ? error!
+        : l10n.genericErrorMessage;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+}
+
+class _StorageSizeOption extends StatelessWidget {
+  const _StorageSizeOption({
+    required this.title,
+    required this.description,
+    required this.value,
+    required this.isSaving,
+    required this.onTap,
+  });
+
+  final String title;
+  final String description;
+  final String value;
+  final bool isSaving;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+
+    return InkWell(
+      onTap: isSaving ? null : onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title),
+                  const SizedBox(height: 4),
+                  Text(
+                    description,
+                    style: textTheme.bodySmall?.copyWith(
+                      color: qaulSettingsItemColor(context),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 16),
+            if (isSaving)
+              const SizedBox.square(
+                dimension: 20,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            else
+              Text(value, style: textTheme.titleMedium),
+            const Icon(Icons.chevron_right),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Pops with the chosen size in MB, or `null` if dismissed.
+class _DtnStorageSizeDialog extends HookWidget {
+  const _DtnStorageSizeDialog({required this.currentSize});
+
+  final int currentSize;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final sizeCtrl = useTextEditingController(text: '$currentSize');
+    final sizeFocus = useFocusNode();
+    useListenable(sizeCtrl);
+
+    final size = int.tryParse(sizeCtrl.text);
+    final error = _validate(l10n, size);
+    final isPreset = _kDtnStoragePresetsMb.contains(size);
+
+    void setSize(int value) {
+      sizeCtrl.value = TextEditingValue(
+        text: '$value',
+        selection: TextSelection.collapsed(offset: '$value'.length),
+      );
+    }
+
+    return AlertDialog(
+      title: Text(l10n.dtnStorageSizeTitle),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // used to force the dialog to fill the available horizontal space
+            const Row(
+              mainAxisSize: MainAxisSize.max,
+              children: [SizedBox(width: double.maxFinite)],
+            ),
+            Text(l10n.dtnStorageDescription),
+            const SizedBox(height: 20),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final preset in _kDtnStoragePresetsMb)
+                  ChoiceChip(
+                    label: Text(storageSizeLabel(preset)),
+                    selected: size == preset,
+                    onSelected: (_) => setSize(preset),
+                  ),
+                ChoiceChip(
+                  label: Text(l10n.dtnStorageCustomSize),
+                  selected: !isPreset,
+                  onSelected: (_) => sizeFocus.requestFocus(),
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
+            TextField(
+              controller: sizeCtrl,
+              focusNode: sizeFocus,
+              keyboardType: TextInputType.number,
+              inputFormatters: [
+                FilteringTextInputFormatter.digitsOnly,
+                LengthLimitingTextInputFormatter(
+                  '$_kDtnStorageMaxMb'.length,
+                ),
+              ],
+              decoration: InputDecoration(
+                isDense: true,
+                suffixText: 'MB',
+                border: const OutlineInputBorder(),
+                contentPadding: const EdgeInsets.all(12),
+                errorText: error,
+                helperText: l10n.dtnStorageDefaultHint(
+                  storageSizeLabel(_kDtnStorageDefaultMb),
+                ),
+              ),
+            ),
+            if (error == null && size! < currentSize) ...[
+              const SizedBox(height: 12),
+              Text(
+                l10n.dtnStorageLowerWarning,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            ],
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: size == _kDtnStorageDefaultMb
+              ? null
+              : () => setSize(_kDtnStorageDefaultMb),
+          child: Text(l10n.resetToDefault),
+        ),
+        TextButton(
+          child: Text(l10n.cancelDialogButton),
+          onPressed: () => Navigator.pop(context),
+        ),
+        TextButton(
+          onPressed: error == null && size != currentSize
+              ? () => Navigator.pop(context, size)
+              : null,
+          child: Text(l10n.saveButton),
+        ),
+      ],
+    );
+  }
+
+  static String? _validate(AppLocalizations l10n, int? size) {
+    if (size == null || size < _kDtnStorageMinMb) {
+      return l10n.dtnStorageMinError(storageSizeLabel(_kDtnStorageMinMb));
+    }
+    if (size > _kDtnStorageMaxMb) {
+      return l10n.dtnStorageMaxError(storageSizeLabel(_kDtnStorageMaxMb));
+    }
+    return null;
+  }
+}
+
+class _AndroidBackgroundExecutionContent extends StatelessWidget {
+  const _AndroidBackgroundExecutionContent();
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
 
-    return DefaultTextStyle(
-      maxLines: 2,
-      style: Theme.of(
-        context,
-      ).textTheme.labelLarge!.copyWith(overflow: TextOverflow.ellipsis),
-      child: Column(
-        children: [
-          InkWell(
-            onTap: _showPrivacyDialog,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8.0),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                mainAxisAlignment: MainAxisAlignment.start,
-                children: [
-                  const Icon(Icons.info),
-                  const SizedBox(width: 8),
-                  Text(l10n.aboutBackgroundExecution),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 40),
-        ],
-      ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(l10n.backgroundExecutionDialog1),
+        const SizedBox(height: 16),
+        Text(l10n.backgroundExecutionDialog2),
+        const SizedBox(height: 16),
+        Text(l10n.backgroundExecutionDialog3),
+      ],
     );
   }
 }

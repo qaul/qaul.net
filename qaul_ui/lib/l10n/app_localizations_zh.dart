@@ -21,7 +21,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get sendTooltip => '发送';
 
   @override
+  String get removeAttachment => 'Remove attachment';
+
+  @override
   String get sendFileTooltip => '发送文件';
+
+  @override
+  String get sendPhotoTooltip => '发送照片';
 
   @override
   String get sendAudioTooltip => '录制音频消息';
@@ -309,6 +315,24 @@ class AppLocalizationsZh extends AppLocalizations {
   String get chatEmptyState => '无消息';
 
   @override
+  String get copy => '复制';
+
+  @override
+  String get share => '分享';
+
+  @override
+  String get save => '保存';
+
+  @override
+  String get attachmentSaved => '附件已保存';
+
+  @override
+  String get attachmentSaveFailed => '无法保存附件';
+
+  @override
+  String get messageCopied => '消息已复制';
+
+  @override
   String get securityNumber => '安全码';
 
   @override
@@ -357,6 +381,35 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get currentVersion => 'currently installed version:';
+
+  @override
+  String get dtnStorageCustomSize => 'Custom';
+
+  @override
+  String dtnStorageDefaultHint(String size) {
+    return 'Default: $size';
+  }
+
+  @override
+  String get dtnStorageDescription =>
+      'Space qaul may use on this device to hold messages for people who are currently offline, until they can be delivered.';
+
+  @override
+  String get dtnStorageLowerWarning =>
+      'Messages already stored won\'t be removed immediately. New ones will be refused until enough space frees up.';
+
+  @override
+  String dtnStorageMaxError(String size) {
+    return 'Maximum is $size';
+  }
+
+  @override
+  String dtnStorageMinError(String size) {
+    return 'Minimum is $size';
+  }
+
+  @override
+  String get dtnStorageSizeTitle => 'Temporary Message Storage for Other Users';
 
   @override
   String get editGroupUserNames => 'Edit usernames';
@@ -449,7 +502,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get previousVersion => 'formerly installed version:';
 
   @override
-  String get securePrivateMessageHint => 'Secure private message';
+  String get resetToDefault => 'Reset to default';
+
+  @override
+  String get saveButton => 'SAVE';
+
+  @override
+  String get privateMessageHint => '私人消息';
+
+  @override
+  String get storage => 'Storage';
 
   @override
   String get systemDefault => 'System\'s default';
@@ -476,6 +538,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get sendFileTooltip => '發送文件';
+
+  @override
+  String get sendPhotoTooltip => '傳送相片';
 
   @override
   String get sendAudioTooltip => '錄製音訊訊息';
@@ -745,6 +810,24 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get chatEmptyState => '無消息';
 
   @override
+  String get copy => '複製';
+
+  @override
+  String get share => '分享';
+
+  @override
+  String get save => '儲存';
+
+  @override
+  String get attachmentSaved => '已儲存附件';
+
+  @override
+  String get attachmentSaveFailed => '無法儲存附件';
+
+  @override
+  String get messageCopied => '訊息已複製';
+
+  @override
   String get securityNumber => '安全碼';
 
   @override
@@ -786,4 +869,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get languageName => '繁體中文';
+
+  @override
+  String get privateMessageHint => '私人訊息';
 }

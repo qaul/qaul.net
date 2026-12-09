@@ -3,11 +3,15 @@ part of 'chat_tab_test.dart';
 class StubLibqaulWorker implements LibqaulWorker {
   StubLibqaulWorker(this.ref);
 
+  static final sentTexts = <String>[];
+  static final sentFiles = <({String path, String description})>[];
+
   final Ref ref;
   final _logger = Logger('StubLibqaulWorker');
 
   @override
   Future<void> sendMessage(Uint8List chatId, String content) async {
+    sentTexts.add(content);
     _logger.info('sending message "$content" to chat id: "$chatId"');
     final room = ref.read(currentOpenChatRoom);
 
@@ -210,7 +214,19 @@ class StubLibqaulWorker implements LibqaulWorker {
   Future<bool> removeDTNUser(Uint8List userId) => throw UnimplementedError();
 
   @override
+  Future<bool> setDTNTotalSize(int megabytes) => throw UnimplementedError();
+
+  @override
   Future<void> removeNode(String address) => throw UnimplementedError();
+
+  @override
+  Future<List<NetworkTransport>?> requestTransports() => Future.value([]);
+
+  @override
+  Future<TransportSetEnabledResult?> setTransportEnabled(
+    String id, {
+    required bool enabled,
+  }) => Future.value(TransportSetEnabledResult(success: true));
 
   @override
   Future<bool> removeUserFromGroup(User user, ChatRoom room) =>
@@ -244,7 +260,9 @@ class StubLibqaulWorker implements LibqaulWorker {
     required String pathName,
     required Uint8List conversationId,
     required String description,
-  }) => throw UnimplementedError();
+  }) async {
+    sentFiles.add((path: pathName, description: description));
+  }
 
   @override
   Future<bool> sendPublicMessage(String content) => throw UnimplementedError();

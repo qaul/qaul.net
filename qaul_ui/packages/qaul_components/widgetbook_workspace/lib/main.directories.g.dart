@@ -14,6 +14,10 @@ import 'package:qaul_components_widgetbook/use_cases/design/account/account_mana
     as _qaul_components_widgetbook_use_cases_design_account_account_management;
 import 'package:qaul_components_widgetbook/use_cases/design/chat/chat_journey.dart'
     as _qaul_components_widgetbook_use_cases_design_chat_chat_journey;
+import 'package:qaul_components_widgetbook/use_cases/design/chat/delete_journey/delete_journey.dart'
+    as _qaul_components_widgetbook_use_cases_design_chat_delete_journey_delete_journey;
+import 'package:qaul_components_widgetbook/use_cases/design/chat/mention_journey/mention_journey.dart'
+    as _qaul_components_widgetbook_use_cases_design_chat_mention_journey_mention_journey;
 import 'package:qaul_components_widgetbook/use_cases/design/chat/reply_journey/reply_journey.dart'
     as _qaul_components_widgetbook_use_cases_design_chat_reply_journey_reply_journey;
 import 'package:qaul_components_widgetbook/use_cases/design_components/auth/qaul_auth_components.dart'
@@ -22,6 +26,8 @@ import 'package:qaul_components_widgetbook/use_cases/design_components/chat/bubb
     as _qaul_components_widgetbook_use_cases_design_components_chat_bubble_chat_reply_bubble_preview;
 import 'package:qaul_components_widgetbook/use_cases/design_components/chat/bubble/chat_timeline.dart'
     as _qaul_components_widgetbook_use_cases_design_components_chat_bubble_chat_timeline;
+import 'package:qaul_components_widgetbook/use_cases/design_components/chat/bubble/emoji_only_bubble.dart'
+    as _qaul_components_widgetbook_use_cases_design_components_chat_bubble_emoji_only_bubble;
 import 'package:qaul_components_widgetbook/use_cases/design_components/chat/bubble/qaul_chat_bubble.dart'
     as _qaul_components_widgetbook_use_cases_design_components_chat_bubble_qaul_chat_bubble;
 import 'package:qaul_components_widgetbook/use_cases/design_components/chat/context_menu/chat_message_context_menu.dart'
@@ -32,6 +38,8 @@ import 'package:qaul_components_widgetbook/use_cases/design_components/chat/foot
     as _qaul_components_widgetbook_use_cases_design_components_chat_footer_chat_footer_reply_preview;
 import 'package:qaul_components_widgetbook/use_cases/design_components/chat/header/chat_header.dart'
     as _qaul_components_widgetbook_use_cases_design_components_chat_header_chat_header;
+import 'package:qaul_components_widgetbook/use_cases/design_components/chat/mentions/chat_mentions.dart'
+    as _qaul_components_widgetbook_use_cases_design_components_chat_mentions_chat_mentions;
 import 'package:qaul_components_widgetbook/use_cases/design_components/chat/meta_messages/duplicate_username_meta_message.dart'
     as _qaul_components_widgetbook_use_cases_design_components_chat_meta_messages_duplicate_username_meta_message;
 import 'package:qaul_components_widgetbook/use_cases/design_components/chat/meta_messages/group_join_meta_message.dart'
@@ -99,6 +107,44 @@ final directories = <_widgetbook.WidgetbookNode>[
                 builder:
                     _qaul_components_widgetbook_use_cases_design_chat_chat_journey
                         .buildChatJourneyPlusMenuUseCase,
+              ),
+            ],
+          ),
+          _widgetbook.WidgetbookFolder(
+            name: 'delete_journey',
+            children: [
+              _widgetbook.WidgetbookComponent(
+                name: 'ChatDeleteJourney',
+                useCases: [
+                  _widgetbook.WidgetbookUseCase(
+                    name: 'Direct chat',
+                    builder:
+                        _qaul_components_widgetbook_use_cases_design_chat_delete_journey_delete_journey
+                            .buildDirectDeleteJourneyUseCase,
+                  ),
+                  _widgetbook.WidgetbookUseCase(
+                    name: 'Group chat',
+                    builder:
+                        _qaul_components_widgetbook_use_cases_design_chat_delete_journey_delete_journey
+                            .buildGroupDeleteJourneyUseCase,
+                  ),
+                ],
+              ),
+            ],
+          ),
+          _widgetbook.WidgetbookFolder(
+            name: 'mention_journey',
+            children: [
+              _widgetbook.WidgetbookComponent(
+                name: 'ChatMentionJourneyDesignStory',
+                useCases: [
+                  _widgetbook.WidgetbookUseCase(
+                    name: 'Group flow',
+                    builder:
+                        _qaul_components_widgetbook_use_cases_design_chat_mention_journey_mention_journey
+                            .buildGroupMentionJourneyUseCase,
+                  ),
+                ],
               ),
             ],
           ),
@@ -258,16 +304,40 @@ final directories = <_widgetbook.WidgetbookNode>[
                 name: 'QaulChatBubble',
                 useCases: [
                   _widgetbook.WidgetbookUseCase(
+                    name: 'Emoji-only — catalog',
+                    builder:
+                        _qaul_components_widgetbook_use_cases_design_components_chat_bubble_emoji_only_bubble
+                            .buildEmojiOnlyCatalogUseCase,
+                  ),
+                  _widgetbook.WidgetbookUseCase(
+                    name: 'Emoji-only — layouts',
+                    builder:
+                        _qaul_components_widgetbook_use_cases_design_components_chat_bubble_emoji_only_bubble
+                            .buildEmojiOnlyLayoutsUseCase,
+                  ),
+                  _widgetbook.WidgetbookUseCase(
                     name: 'Incoming — long',
                     builder:
                         _qaul_components_widgetbook_use_cases_design_components_chat_bubble_qaul_chat_bubble
                             .buildIncomingLongUseCase,
                   ),
                   _widgetbook.WidgetbookUseCase(
+                    name: 'Incoming — mentions',
+                    builder:
+                        _qaul_components_widgetbook_use_cases_design_components_chat_bubble_qaul_chat_bubble
+                            .buildIncomingMentionsUseCase,
+                  ),
+                  _widgetbook.WidgetbookUseCase(
                     name: 'Incoming — short',
                     builder:
                         _qaul_components_widgetbook_use_cases_design_components_chat_bubble_qaul_chat_bubble
                             .buildIncomingShortUseCase,
+                  ),
+                  _widgetbook.WidgetbookUseCase(
+                    name: 'Inline formatting and links',
+                    builder:
+                        _qaul_components_widgetbook_use_cases_design_components_chat_bubble_qaul_chat_bubble
+                            .buildInlineFormattingUseCase,
                   ),
                   _widgetbook.WidgetbookUseCase(
                     name: 'Interactive — long press',
@@ -355,10 +425,16 @@ final directories = <_widgetbook.WidgetbookNode>[
                         _qaul_components_widgetbook_use_cases_design_components_chat_footer_chat_footer
                             .buildChatFooterWithTextUseCase,
                   ),
+                  _widgetbook.WidgetbookUseCase(
+                    name: 'With text — submenu open',
+                    builder:
+                        _qaul_components_widgetbook_use_cases_design_components_chat_footer_chat_footer
+                            .buildChatFooterWithTextOpenUseCase,
+                  ),
                 ],
               ),
               _widgetbook.WidgetbookComponent(
-                name: 'ChatFooterReplyPreview',
+                name: 'ChatFooterPreview',
                 useCases: [
                   _widgetbook.WidgetbookUseCase(
                     name: 'Empty draft',
@@ -405,6 +481,34 @@ final directories = <_widgetbook.WidgetbookNode>[
                     builder:
                         _qaul_components_widgetbook_use_cases_design_components_chat_header_chat_header
                             .buildChatHeaderGroupUseCase,
+                  ),
+                ],
+              ),
+            ],
+          ),
+          _widgetbook.WidgetbookFolder(
+            name: 'mentions',
+            children: [
+              _widgetbook.WidgetbookComponent(
+                name: 'ChatMentionSuggestionList',
+                useCases: [
+                  _widgetbook.WidgetbookUseCase(
+                    name: 'Composer — selected mention',
+                    builder:
+                        _qaul_components_widgetbook_use_cases_design_components_chat_mentions_chat_mentions
+                            .buildSelectedChatMentionUseCase,
+                  ),
+                  _widgetbook.WidgetbookUseCase(
+                    name: 'Filtered members',
+                    builder:
+                        _qaul_components_widgetbook_use_cases_design_components_chat_mentions_chat_mentions
+                            .buildFilteredChatMentionSuggestionsUseCase,
+                  ),
+                  _widgetbook.WidgetbookUseCase(
+                    name: 'Group members',
+                    builder:
+                        _qaul_components_widgetbook_use_cases_design_components_chat_mentions_chat_mentions
+                            .buildChatMentionSuggestionsUseCase,
                   ),
                 ],
               ),
@@ -560,6 +664,17 @@ final directories = <_widgetbook.WidgetbookNode>[
   _widgetbook.WidgetbookFolder(
     name: 'styles',
     children: [
+      _widgetbook.WidgetbookComponent(
+        name: 'EmojiFontCatalog',
+        useCases: [
+          _widgetbook.WidgetbookUseCase(
+            name: 'Bundled emoji font',
+            builder:
+                _qaul_components_widgetbook_use_cases_design_components_chat_bubble_emoji_only_bubble
+                    .buildEmojiFontCatalogUseCase,
+          ),
+        ],
+      ),
       _widgetbook.WidgetbookComponent(
         name: 'QaulColorSheet',
         useCases: [

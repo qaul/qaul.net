@@ -21,7 +21,13 @@ class AppLocalizationsTr extends AppLocalizations {
   String get sendTooltip => 'Mesajı Gönder';
 
   @override
+  String get removeAttachment => 'Remove attachment';
+
+  @override
   String get sendFileTooltip => 'Dosyayı Gönder';
+
+  @override
+  String get sendPhotoTooltip => 'Fotoğraf gönder';
 
   @override
   String get sendAudioTooltip => 'Sesli mesaj kaydet';
@@ -316,6 +322,24 @@ class AppLocalizationsTr extends AppLocalizations {
   String get chatEmptyState => 'Henüz burada mesaj yok';
 
   @override
+  String get copy => 'Kopyala';
+
+  @override
+  String get share => 'Paylaş';
+
+  @override
+  String get save => 'Kaydet';
+
+  @override
+  String get attachmentSaved => 'Ek kaydedildi';
+
+  @override
+  String get attachmentSaveFailed => 'Ek kaydedilemedi';
+
+  @override
+  String get messageCopied => 'Mesaj kopyalandı';
+
+  @override
   String get securityNumber => 'Güvenlik Numarası';
 
   @override
@@ -365,6 +389,35 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get currentVersion => 'şuan kurulu sürüm:';
+
+  @override
+  String get dtnStorageCustomSize => 'Custom';
+
+  @override
+  String dtnStorageDefaultHint(String size) {
+    return 'Default: $size';
+  }
+
+  @override
+  String get dtnStorageDescription =>
+      'Space qaul may use on this device to hold messages for people who are currently offline, until they can be delivered.';
+
+  @override
+  String get dtnStorageLowerWarning =>
+      'Messages already stored won\'t be removed immediately. New ones will be refused until enough space frees up.';
+
+  @override
+  String dtnStorageMaxError(String size) {
+    return 'Maximum is $size';
+  }
+
+  @override
+  String dtnStorageMinError(String size) {
+    return 'Minimum is $size';
+  }
+
+  @override
+  String get dtnStorageSizeTitle => 'Temporary Message Storage for Other Users';
 
   @override
   String get editGroupUserNames => 'Kullanıcı adlarını düzenle';
@@ -457,7 +510,16 @@ class AppLocalizationsTr extends AppLocalizations {
   String get previousVersion => 'önceki kurulu sürüm:';
 
   @override
-  String get securePrivateMessageHint => 'Gizli güvenli mesaj';
+  String get resetToDefault => 'Reset to default';
+
+  @override
+  String get saveButton => 'SAVE';
+
+  @override
+  String get privateMessageHint => 'Özel mesaj';
+
+  @override
+  String get storage => 'Storage';
 
   @override
   String get systemDefault => 'System\'s default';

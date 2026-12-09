@@ -21,7 +21,13 @@ class AppLocalizationsEs extends AppLocalizations {
   String get sendTooltip => 'Enviar';
 
   @override
+  String get removeAttachment => 'Quitar archivo adjunto';
+
+  @override
   String get sendFileTooltip => 'Enviar Archivo';
+
+  @override
+  String get sendPhotoTooltip => 'Enviar foto';
 
   @override
   String get sendAudioTooltip => 'Grabar mensaje de audio';
@@ -316,6 +322,24 @@ class AppLocalizationsEs extends AppLocalizations {
   String get chatEmptyState => 'Aún no hay mensajes aquí';
 
   @override
+  String get copy => 'Copiar';
+
+  @override
+  String get share => 'Compartir';
+
+  @override
+  String get save => 'Guardar';
+
+  @override
+  String get attachmentSaved => 'Archivo adjunto guardado';
+
+  @override
+  String get attachmentSaveFailed => 'No se pudo guardar el archivo adjunto';
+
+  @override
+  String get messageCopied => 'Mensaje copiado';
+
+  @override
   String get securityNumber => 'Número de seguridad';
 
   @override
@@ -365,6 +389,35 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get currentVersion => 'currently installed version:';
+
+  @override
+  String get dtnStorageCustomSize => 'Custom';
+
+  @override
+  String dtnStorageDefaultHint(String size) {
+    return 'Default: $size';
+  }
+
+  @override
+  String get dtnStorageDescription =>
+      'Space qaul may use on this device to hold messages for people who are currently offline, until they can be delivered.';
+
+  @override
+  String get dtnStorageLowerWarning =>
+      'Messages already stored won\'t be removed immediately. New ones will be refused until enough space frees up.';
+
+  @override
+  String dtnStorageMaxError(String size) {
+    return 'Maximum is $size';
+  }
+
+  @override
+  String dtnStorageMinError(String size) {
+    return 'Minimum is $size';
+  }
+
+  @override
+  String get dtnStorageSizeTitle => 'Temporary Message Storage for Other Users';
 
   @override
   String get editGroupUserNames => 'Edit usernames';
@@ -457,7 +510,16 @@ class AppLocalizationsEs extends AppLocalizations {
   String get previousVersion => 'formerly installed version:';
 
   @override
-  String get securePrivateMessageHint => 'Mensaje privado seguro';
+  String get resetToDefault => 'Reset to default';
+
+  @override
+  String get saveButton => 'SAVE';
+
+  @override
+  String get privateMessageHint => 'Mensaje privado';
+
+  @override
+  String get storage => 'Storage';
 
   @override
   String get systemDefault => 'System\'s default';

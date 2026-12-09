@@ -16,6 +16,7 @@ import 'package:uuid/uuid.dart';
 import '../qaul_rpc.dart';
 import 'generated/connections/ble/ble_rpc.pb.dart';
 import 'generated/connections/connections.pb.dart';
+import 'generated/connections/transports.pb.dart';
 import 'generated/node/account_management.pb.dart';
 import 'generated/node/node.pb.dart';
 import 'generated/node/user_accounts.pb.dart';
@@ -405,6 +406,28 @@ class LibqaulWorker {
   }
 
   // -------------------
+  // TRANSPORTS Requests
+  // -------------------
+  Future<List<NetworkTransport>?> requestTransports() =>
+      _sendRequest<List<NetworkTransport>>(
+      module: Modules.TRANSPORTS,
+      data: Transports(listRequest: TransportsListRequest()),
+      adapter: _payload<List<NetworkTransport>>,
+    );
+
+  Future<TransportSetEnabledResult?> setTransportEnabled(
+    String id, {
+    required bool enabled,
+  }) =>
+      _sendRequest<TransportSetEnabledResult>(
+      module: Modules.TRANSPORTS,
+      data: Transports(
+        setEnabled: TransportSetEnabled(id: id, enabled: enabled),
+      ),
+      adapter: _payload<TransportSetEnabledResult>,
+    );
+
+  // -------------------
   // USERACCOUNTS Requests
   // -------------------
   /// The worker owns [defaultUserProvider] in the future-based RPC model.
@@ -749,8 +772,9 @@ class LibqaulWorker {
     required String description,
   }) async {
     var file = File(pathName);
-    const maxUncompressedSizeKB = 150 * 1000;
-    if (isImage(file.path) && file.statSync().size >= maxUncompressedSizeKB) {
+    if (isImage(file.path)) {
+      // The compressed copy stays in the temp directory: libqaul reads it
+      // asynchronously after this request is queued.
       final compressed = await processImage(file);
       if (compressed != null) file = compressed;
     }
@@ -833,6 +857,26 @@ class LibqaulWorker {
         return null;
       },
     );
+    return result ?? false;
+  }
+
+  /// Sets the storage capacity (in MB) for DTN messages held on behalf of
+  /// other users, then refreshes [dtnConfigurationProvider].
+  ///
+  /// Throws an [ArgumentError] carrying libqaul's message if it rejects the value.
+  Future<bool> setDTNTotalSize(int megabytes) async {
+    final msg = DTN(
+      dtnSetTotalSizeRequest: DtnSetTotalSizeRequest(totalSize: megabytes),
+    );
+    final result = await _sendRequest<bool>(
+      module: Modules.DTN,
+      data: msg,
+      adapter: (res) {
+        if (res.data is bool) return res.data as bool;
+        return null;
+      },
+    );
+    if (result == true) await getDTNConfiguration();
     return result ?? false;
   }
 

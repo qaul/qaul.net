@@ -21,7 +21,13 @@ class AppLocalizationsPt extends AppLocalizations {
   String get sendTooltip => 'Enviar';
 
   @override
+  String get removeAttachment => 'Remover anexo';
+
+  @override
   String get sendFileTooltip => 'Send Arquivo';
+
+  @override
+  String get sendPhotoTooltip => 'Enviar foto';
 
   @override
   String get sendAudioTooltip => 'Gravar mensagem de áudio';
@@ -320,6 +326,24 @@ class AppLocalizationsPt extends AppLocalizations {
   String get chatEmptyState => 'Nenhuma mensagem disponível';
 
   @override
+  String get copy => 'Copiar';
+
+  @override
+  String get share => 'Compartilhar';
+
+  @override
+  String get save => 'Salvar';
+
+  @override
+  String get attachmentSaved => 'Anexo salvo';
+
+  @override
+  String get attachmentSaveFailed => 'Não foi possível salvar o anexo';
+
+  @override
+  String get messageCopied => 'Mensagem copiada';
+
+  @override
   String get securityNumber => 'Número de Segurança';
 
   @override
@@ -369,6 +393,35 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get currentVersion => 'currently installed version:';
+
+  @override
+  String get dtnStorageCustomSize => 'Custom';
+
+  @override
+  String dtnStorageDefaultHint(String size) {
+    return 'Default: $size';
+  }
+
+  @override
+  String get dtnStorageDescription =>
+      'Space qaul may use on this device to hold messages for people who are currently offline, until they can be delivered.';
+
+  @override
+  String get dtnStorageLowerWarning =>
+      'Messages already stored won\'t be removed immediately. New ones will be refused until enough space frees up.';
+
+  @override
+  String dtnStorageMaxError(String size) {
+    return 'Maximum is $size';
+  }
+
+  @override
+  String dtnStorageMinError(String size) {
+    return 'Minimum is $size';
+  }
+
+  @override
+  String get dtnStorageSizeTitle => 'Temporary Message Storage for Other Users';
 
   @override
   String get editGroupUserNames => 'Edit usernames';
@@ -461,7 +514,16 @@ class AppLocalizationsPt extends AppLocalizations {
   String get previousVersion => 'formerly installed version:';
 
   @override
-  String get securePrivateMessageHint => 'Mensagem privada segura';
+  String get resetToDefault => 'Reset to default';
+
+  @override
+  String get saveButton => 'SAVE';
+
+  @override
+  String get privateMessageHint => 'Mensagem privada';
+
+  @override
+  String get storage => 'Storage';
 
   @override
   String get systemDefault => 'System\'s default';

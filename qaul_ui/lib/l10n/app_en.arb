@@ -13,7 +13,9 @@
   "cancelDialogButton": "CANCEL",
   "backButtonTooltip": "Back",
   "sendTooltip": "Send",
+  "removeAttachment": "Remove attachment",
   "sendFileTooltip": "Send File",
+  "sendPhotoTooltip": "Send Photo",
   "sendAudioTooltip": "Record audio message",
   "start": "Start",
   "createUserAccount": "Create user profile",
@@ -109,6 +111,12 @@
   "publicNoteHintText": "Public note",
   "createButtonHint": "Create",
   "chatEmptyState": "No messages here yet",
+  "copy": "Copy",
+  "share": "Share",
+  "save": "Save",
+  "attachmentSaved": "Attachment saved",
+  "attachmentSaveFailed": "Couldn't save the attachment",
+  "messageCopied": "Message Copied",
   "securityNumber": "Security Number",
   "securityNumberDialogDesc": "Please ensure that the person you're trying to verify sees the same security number on their screen when attempting to verify you.",
   "groupStateEventCreated": "The group has been created",
@@ -150,6 +158,27 @@
       }
     }
   },
+  "@dtnStorageDefaultHint": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "@dtnStorageMaxError": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "@dtnStorageMinError": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "about": "About",
   "aboutBackgroundExecution": "About the background execution",
   "accept": "Accept",
@@ -185,6 +214,13 @@
   "darkTheme": "Dark Theme",
   "decline": "Decline",
   "deleteLogs": "Delete logs",
+  "dtnStorageCustomSize": "Custom",
+  "dtnStorageDefaultHint": "Default: {size}",
+  "dtnStorageDescription": "Space qaul may use on this device to hold messages for people who are currently offline, until they can be delivered.",
+  "dtnStorageLowerWarning": "Messages already stored won't be removed immediately. New ones will be refused until enough space frees up.",
+  "dtnStorageMaxError": "Maximum is {size}",
+  "dtnStorageMinError": "Minimum is {size}",
+  "dtnStorageSizeTitle": "Temporary Message Storage for Other Users",
   "editGroupUserNames": "Edit usernames",
   "emptyChatsList": "No chat rooms yet",
   "emptyNodeName": "No name",
@@ -256,18 +292,19 @@
   "publicNotificationsEnabled": "Public Posts",
   "removeUser": "Remove user",
   "removeUserDialogContent": "Are you sure you'd like to remove this user from the group?",
+  "resetToDefault": "Reset to default",
   "routingDataTable": "Routing Data Table",
+  "saveButton": "SAVE",
   "searchUser": "Search user...",
   "searchChat": "Search chats...",
-  "securePrivateMessageHint": "Secure private message",
+  "privateMessageHint": "Private message",
   "securityNumber": "Security Number",
   "securityNumberDialogDesc": "Please ensure that the person you're trying to verify sees the same security number on their screen when attempting to verify you.",
-  "sendFileTooltip": "Send File",
   "sendLogs": "Send Logs",
-  "sendTooltip": "Send",
   "settings": "Settings",
   "showAllFiles": "Show All Files",
   "start": "Start",
+  "storage": "Storage",
   "storageUsers": "Storage Users",
   "submitPostTooltip": "Submit",
   "support": "Support",

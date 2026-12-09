@@ -1,5 +1,26 @@
 part of 'widgets.dart';
 
+/// The shared page header as a [Scaffold.appBar], sized for the current zoom.
+PreferredSizeWidget qaulPageAppBar(
+  BuildContext context, {
+  required String title,
+  Widget? leadingVisual,
+  double leadingVisualSize = qc.kQaulPageHeaderIconSize,
+  double leadingVisualGap = qc.kQaulHeaderVisualTitleGap,
+  List<Widget> actions = const [],
+  bool showBackButton = true,
+}) {
+  return qc.QaulPageHeader(
+    title: title,
+    leadingVisual: leadingVisual,
+    leadingVisualSize: leadingVisualSize,
+    leadingVisualGap: leadingVisualGap,
+    actions: actions,
+    showBackButton: showBackButton,
+    height: qc.qaulHeaderHeight(MediaQuery.textScalerOf(context)),
+  );
+}
+
 class ResponsiveScaffold extends StatelessWidget {
   const ResponsiveScaffold({
     super.key,
@@ -33,15 +54,14 @@ class ResponsiveScaffold extends StatelessWidget {
       backgroundColor: backgroundColor,
       appBar: !hasAppBar
           ? null
-          : qc.QaulPageHeader(
+          : qaulPageAppBar(
+              context,
               title: title ?? '',
-              leadingVisual: titleIcon ??
+              leadingVisual:
+                  titleIcon ??
                   (icon == null
                       ? null
-                      : Icon(
-                          icon,
-                          color: qc.kQaulPageHeaderControlColor,
-                        )),
+                      : Icon(icon, color: qc.kQaulPageHeaderControlColor)),
               actions: actions ?? const [],
             ),
       body: Align(
@@ -53,11 +73,11 @@ class ResponsiveScaffold extends StatelessWidget {
             if (!wrapWithScrollable) return SizedBox(width: width, child: body);
 
             final maxWidth = constraints.maxWidth;
-            final horizontalPadding =
-                EdgeInsets.symmetric(horizontal: (maxWidth - width) / 2);
+            final horizontalPadding = EdgeInsets.symmetric(
+              horizontal: (maxWidth - width) / 2,
+            );
 
-            final viewPadding = MediaQuery.of(context)
-                .viewPadding
+            final viewPadding = MediaQuery.of(context).viewPadding
                 .copyWith(
                   left: scrollHorizontalPadding,
                   right: scrollHorizontalPadding,

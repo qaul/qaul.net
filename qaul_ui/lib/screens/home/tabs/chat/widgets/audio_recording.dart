@@ -4,10 +4,8 @@ class _RecordAudioDialog extends StatefulHookConsumerWidget {
   const _RecordAudioDialog({
     required this.room,
     required this.onSendPressed,
-    this.partialMessage,
   });
   final ChatRoom room;
-  final String? partialMessage;
   final Function(File f, types.PartialText desc) onSendPressed;
 
   @override
@@ -27,7 +25,6 @@ class _RecordAudioDialogState extends ConsumerState<_RecordAudioDialog> {
 
   final _log = Logger('RecordAudioDialog');
 
-  final audioPlayer = AudioPlayer();
   final audioRecorder = AudioRecorder();
 
   bool isRecording = false;
@@ -83,7 +80,6 @@ class _RecordAudioDialogState extends ConsumerState<_RecordAudioDialog> {
   @override
   void dispose() {
     _timer.cancel();
-    audioPlayer.dispose();
     audioRecorder.dispose();
     super.dispose();
   }

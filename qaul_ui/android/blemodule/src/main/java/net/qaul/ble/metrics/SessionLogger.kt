@@ -132,7 +132,7 @@ class SessionLogger private constructor(context: Context) {
             put("max_escalated_links", BleConstants.MAX_ESCALATED_LINKS)
             put("target_mtu", BleConstants.TARGET_MTU)
             put("max_chunk_size", BleConstants.MAX_CHUNK_SIZE)
-            put("setup_high_priority", BleConstants.SETUP_HIGH_PRIORITY)
+
             // Can this controller do long range at all? Extended advertising and Coded PHY are
             // seperate optional Bluetooth 5 features. A device may have neither and
             // the same flag gates both Coded TX and Coded RX , and some devices may only support RX or only TX
@@ -278,6 +278,27 @@ class SessionLogger private constructor(context: Context) {
         put("type", "connect"); put("peer", peerId); put("phy", phy); put("role", role)
         rssi?.let { put("rssi", it) }   // omitted until RSSI is plumbed through
     })
+
+    /**
+     * The connection parameters a link actually settled on, from the onConnectionUpdated callback.
+     *
+     * [status] is 0 on success
+     */
+    fun connParams(peerId: String, intervalMs: Double, latency: Int, timeoutMs: Int, status: Int) =
+        write(JSONObject().apply {
+            put("type", "conn_params"); put("peer", peerId)
+            put("interval_ms", intervalMs); put("latency", latency); put("timeout_ms", timeoutMs)
+            put("status", status)
+        })
+
+    /**
+     * The MTU the link actually ended up with, and the chunk size derived from it.
+     */
+    fun mtuNegotiated(peerId: String, requested: Int, negotiated: Int, chunkSize: Int) =
+        write(JSONObject().apply {
+            put("type", "mtu"); put("peer", peerId)
+            put("requested", requested); put("negotiated", negotiated); put("chunk", chunkSize)
+        })
 
     /**
      * The connection parameters a link actually settled on, from the onConnectionUpdated callback.

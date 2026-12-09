@@ -145,11 +145,23 @@ abstract class AppLocalizations {
   /// **'Send'**
   String get sendTooltip;
 
+  /// No description provided for @removeAttachment.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove attachment'**
+  String get removeAttachment;
+
   /// No description provided for @sendFileTooltip.
   ///
   /// In en, this message translates to:
   /// **'Send File'**
   String get sendFileTooltip;
+
+  /// No description provided for @sendPhotoTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Send Photo'**
+  String get sendPhotoTooltip;
 
   /// No description provided for @sendAudioTooltip.
   ///
@@ -721,6 +733,42 @@ abstract class AppLocalizations {
   /// **'No messages here yet'**
   String get chatEmptyState;
 
+  /// No description provided for @copy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get copy;
+
+  /// No description provided for @share.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get share;
+
+  /// No description provided for @save.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get save;
+
+  /// No description provided for @attachmentSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Attachment saved'**
+  String get attachmentSaved;
+
+  /// No description provided for @attachmentSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save the attachment'**
+  String get attachmentSaveFailed;
+
+  /// No description provided for @messageCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Message Copied'**
+  String get messageCopied;
+
   /// No description provided for @securityNumber.
   ///
   /// In en, this message translates to:
@@ -810,6 +858,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'currently installed version:'**
   String get currentVersion;
+
+  /// No description provided for @dtnStorageCustomSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom'**
+  String get dtnStorageCustomSize;
+
+  /// No description provided for @dtnStorageDefaultHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Default: {size}'**
+  String dtnStorageDefaultHint(String size);
+
+  /// No description provided for @dtnStorageDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Space qaul may use on this device to hold messages for people who are currently offline, until they can be delivered.'**
+  String get dtnStorageDescription;
+
+  /// No description provided for @dtnStorageLowerWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages already stored won\'t be removed immediately. New ones will be refused until enough space frees up.'**
+  String get dtnStorageLowerWarning;
+
+  /// No description provided for @dtnStorageMaxError.
+  ///
+  /// In en, this message translates to:
+  /// **'Maximum is {size}'**
+  String dtnStorageMaxError(String size);
+
+  /// No description provided for @dtnStorageMinError.
+  ///
+  /// In en, this message translates to:
+  /// **'Minimum is {size}'**
+  String dtnStorageMinError(String size);
+
+  /// No description provided for @dtnStorageSizeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Temporary Message Storage for Other Users'**
+  String get dtnStorageSizeTitle;
 
   /// No description provided for @editGroupUserNames.
   ///
@@ -961,11 +1051,29 @@ abstract class AppLocalizations {
   /// **'formerly installed version:'**
   String get previousVersion;
 
-  /// No description provided for @securePrivateMessageHint.
+  /// No description provided for @resetToDefault.
   ///
   /// In en, this message translates to:
-  /// **'Secure private message'**
-  String get securePrivateMessageHint;
+  /// **'Reset to default'**
+  String get resetToDefault;
+
+  /// No description provided for @saveButton.
+  ///
+  /// In en, this message translates to:
+  /// **'SAVE'**
+  String get saveButton;
+
+  /// No description provided for @privateMessageHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Private message'**
+  String get privateMessageHint;
+
+  /// No description provided for @storage.
+  ///
+  /// In en, this message translates to:
+  /// **'Storage'**
+  String get storage;
 
   /// No description provided for @systemDefault.
   ///
