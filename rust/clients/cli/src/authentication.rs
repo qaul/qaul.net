@@ -9,8 +9,7 @@
 
 use super::rpc::Rpc;
 use super::user_accounts::UserAccounts;
-use argon2::password_hash::rand_core::OsRng;
-use argon2::password_hash::SaltString;
+use argon2::password_hash::phc::SaltString;
 use argon2::{Argon2, PasswordHasher};
 use libqaul::storage::configuration::Configuration;
 use prost::Message;
@@ -38,15 +37,11 @@ pub struct Auth;
 impl Auth {
     /// Generate a simple token using Argon2
     fn generate_token(user_id: &str, username: &str) -> String {
-        use argon2::password_hash::rand_core::OsRng;
-
         let input = format!("{}:{}", user_id, username);
         let argon2 = Argon2::default();
 
-        // Generate a salt once or use a fixed valid one
-        let salt = SaltString::generate(&mut OsRng);
-
-        match argon2.hash_password(input.as_bytes(), &salt) {
+        // hash_password generates a random salt
+        match argon2.hash_password(input.as_bytes()) {
             Ok(hash) => hash.to_string(),
             Err(_) => bs58::encode(input.as_bytes()).into_string(),
         }
@@ -261,14 +256,14 @@ impl Auth {
                 let argon2 = Argon2::default();
                 // Parse the stored salt
                 match SaltString::from_b64(&salt_str) {
-                    Ok(salt) => match argon2.hash_password(pending.password.as_bytes(), &salt) {
+                    Ok(salt) => match argon2
+                        .hash_password_with_salt(pending.password.as_bytes(), &salt.to_salt())
+                    {
                         Ok(hash1) => {
                             let nonce_str = challenge.nonce.to_string();
                             let combined = format!("{}{}", hash1.to_string(), nonce_str);
-                            // Generate new salt for second hash
-                            let salt2 = SaltString::generate(&mut OsRng);
-
-                            match argon2.hash_password(combined.as_bytes(), &salt2) {
+                            // Second hash with a newly generated random salt
+                            match argon2.hash_password(combined.as_bytes()) {
                                 Ok(hash2) => {
                                     // Send challenge response to server.
                                     // The generated service dispatch forwards only
