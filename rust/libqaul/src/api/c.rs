@@ -11,6 +11,7 @@
 
 use std::ffi::{CStr, CString};
 use std::os::raw::c_char;
+use std::sync::atomic::Ordering::SeqCst;
 use std::sync::{Arc, Mutex};
 
 /// C FFI requires a global state handle because `extern "C"` functions
@@ -55,6 +56,17 @@ pub extern "C" fn start(s: *const c_char) {
     let r_str = c_str.to_str().unwrap();
     println!("{}", r_str.to_string());
     let _instance = super::start_instance_in_thread(r_str.to_string(), None);
+}
+
+/// Tell libqaul whether the app is in the foreground (iOS only)
+/// 
+/// false: libqaul rebuilds LAN/Internet without QUIC (iOS suspension safety).
+/// true: rebuilds with QUIC again.
+#[no_mangle]
+pub extern "C" fn qaul_set_foreground(foreground: bool) {
+    if let Some(state) = C_STATE.lock().unwrap().as_ref() {
+        state.connections.quic_enabled.store(foreground, SeqCst);
+    }
 }
 
 /// start libqaul on desktop operating systems

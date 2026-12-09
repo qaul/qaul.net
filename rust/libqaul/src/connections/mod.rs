@@ -80,6 +80,8 @@ pub struct ConnectionsState {
     pub internet: internet::InternetState,
     /// BLE module state.
     pub ble: ble::BleModuleState,
+    /// If QUIC is allowed (only ever false on iOS when the app is in the background)
+    pub quic_enabled: std::sync::atomic::AtomicBool,
 }
 
 impl ConnectionsState {
@@ -88,6 +90,7 @@ impl ConnectionsState {
         Self {
             internet: internet::InternetState::new(),
             ble: ble::BleModuleState::new(),
+            quic_enabled: std::sync::atomic::AtomicBool::new(true),
         }
     }
 }
@@ -252,7 +255,7 @@ impl Connections {
                                             connected = internet.swarm.is_connected(&peer_id);
                                         }
                                         if connected == false {
-                                            Internet::peer_dial(address, &mut internet.swarm);
+                                            Internet::peer_dial(address, internet.quic, &mut internet.swarm);
                                         }
                                     }
                                 }
@@ -414,7 +417,7 @@ impl Connections {
                                     > = nodes_entry.address.clone().parse();
                                     match address_result {
                                         Ok(address) => {
-                                            Internet::peer_dial(address, &mut internet.swarm);
+                                            Internet::peer_dial(address, internet.quic, &mut internet.swarm);
                                         }
                                         Err(e) => {
                                             log::error!("failed to parse multiaddr '{}': {}", nodes_entry.address, e);

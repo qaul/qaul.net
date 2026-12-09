@@ -96,7 +96,10 @@ impl Gossip {
             return None;
         }
         self.seen.insert(list.origin, (list.seq, now));
-        (list.ttl > 1).then(|| NeighbourList { ttl: list.ttl - 1, ..list })
+        if list.ttl <= 1 {
+            return None;
+        }
+        Some( NeighbourList { ttl: list.ttl - 1, ..list })
     }
 
     /// Forget origins not heard from in LINK_STATE_TIMEOUT_MS.

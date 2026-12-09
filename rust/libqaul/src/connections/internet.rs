@@ -39,7 +39,7 @@ use prost::Message;
 use std::time::Duration;
 use std::{
     collections::{BTreeMap, HashMap},
-    sync::RwLock,
+    sync::{atomic::Ordering::SeqCst, RwLock},
 };
 
 use crate::connections::transport::{
@@ -331,6 +331,8 @@ pub struct Internet {
     pub swarm: Swarm<QaulInternetBehaviour>,
     status: TransportStatus,
     listener_ids: Vec<ListenerId>,
+    /// swarm was built with QUIC (false= iOS backgrounded, TCP only)
+    pub quic: bool,
 }
 
 impl Transport for Internet {
@@ -392,6 +394,9 @@ impl Transport for Internet {
 
         if config.internet.do_listen {
             for listen in &config.internet.listen {
+                if listen.contains("quic") && !self.quic {
+                    continue;
+                }
                 match listen.parse() {
                     Ok(addr) => match Swarm::listen_on(&mut self.swarm, addr) {
                         Ok(id) => {
@@ -408,7 +413,7 @@ impl Transport for Internet {
             }
         }
 
-        Self::peer_connect(&config, &mut self.swarm);
+        Self::peer_connect(&config, self.quic, &mut self.swarm);
         drop(config);
 
         {
@@ -490,7 +495,11 @@ impl Internet {
         };
         behaviour.floodsub.subscribe(Node::get_topic(state));
 
-        let mut swarm = SwarmBuilder::with_existing_identity(node_keys.to_owned())
+        // store at init the current quic state to keep everything aligned
+        let quic = state.connections.quic_enabled.load(SeqCst);
+
+        let mut swarm = if quic {
+            SwarmBuilder::with_existing_identity(node_keys.to_owned())
             .with_tokio()
             .with_tcp(
                 tcp::Config::new().nodelay(true),
@@ -507,7 +516,27 @@ impl Internet {
             .with_swarm_config(|cfg| {
                 cfg.with_idle_connection_timeout(Duration::from_secs(u64::MAX))
             })
-            .build();
+            .build()
+        } else {
+            // QUIC disabled, only possible when iOS is in background/suspended
+            SwarmBuilder::with_existing_identity(node_keys.to_owned())
+            .with_tokio()
+            .with_tcp(
+                tcp::Config::new().nodelay(true),
+                noise::Config::new,
+                yamux::Config::default,
+            )
+            .unwrap()
+            .with_behaviour(|key| {
+                log::trace!("internal INTERNET node ID: {:?}", key.public().to_peer_id());
+                Ok(behaviour)
+            })
+            .unwrap()
+            .with_swarm_config(|cfg| {
+                cfg.with_idle_connection_timeout(Duration::from_secs(u64::MAX))
+            })
+            .build()
+        };
 
         log::trace!("Internet.init() swarm created");
 
@@ -520,6 +549,9 @@ impl Internet {
         if active {
             // listen on configured addresses
             for listen in &config.internet.listen {
+                if listen.contains("quic") && !quic {
+                    continue;
+                }
                 match Swarm::listen_on(
                     &mut swarm,
                     listen.parse().expect("can get a local socket"),
@@ -539,7 +571,7 @@ impl Internet {
             }
 
             // connect to remote peers
-            Self::peer_connect(&config, &mut swarm);
+            Self::peer_connect(&config, quic, &mut swarm);
             log::trace!("Internet.init() peer_connect");
         } else {
             log::info!("Internet transport disabled by configuration");
@@ -553,28 +585,72 @@ impl Internet {
                 TransportStatus::Disabled
             },
             listener_ids,
+            quic,
         }
     }
 
-    // check if connection is active
-    pub fn is_active_connection(state: &crate::QaulState, address: &Multiaddr) -> bool {
+    /// Finds the active connection config entry a dialed address belongs to. In background mode a QUIC
+    /// entry is dialed as TCP, so if theres only a matching QUIC entry, use it instead for bookeepings sake.
+    pub fn config_address(state: &crate::QaulState, address: &Multiaddr) -> Option<Multiaddr> {
         let config = Configuration::get(state);
-        let address_str = address.to_string();
+        // Exact match priority: with both a TCP and a QUIC entry for one node, /tcp/ belongs to the actual TCP entry.
+        let mut rewritten = None;
+
         for peer in &config.internet.peers {
-            if address_str == peer.address {
-                return peer.enabled;
+            if !peer.enabled { continue; }
+            let Ok(peer_addr) = peer.address.parse::<Multiaddr>() else { continue };
+            if *address == peer_addr {
+                return Some(peer_addr);
+            }
+            if rewritten.is_none() && *address == Self::quic_to_tcp(&peer_addr) {
+                rewritten = Some(peer_addr);
             }
         }
-        return false;
+        rewritten
+    }
+
+    /// Convert quic address to tcp equivalent: /udp/X/quic-v1 -> /tcp/X, anything else returns unchanged.
+    pub fn quic_to_tcp(addr: &Multiaddr) -> Multiaddr { 
+        if addr.to_string().contains("/quic-v1") {
+            match addr.to_string().replace("/udp/", "/tcp/").replace("/quic-v1", "").parse() {
+                Ok(tcp) => tcp,
+                Err(_) => addr.clone(),
+            }
+        } else {
+            addr.clone()
+        }
+    }
+
+    /// Same as `stop()` but without persisting the configuration to have internet active = false, as this stop is only
+    /// meant to be used as a temporary internal stoppage, with the assumption that the swarms will be reinitialised 
+    /// in the future, not a user toggle.
+    pub fn temp_stop(&mut self) {
+        if self.status == TransportStatus::Disabled {
+            return;
+        }
+        let n_listeners = self.listener_ids.len();
+
+        for id in self.listener_ids.drain(..) {
+            self.swarm.remove_listener(id);
+        }
+
+        let peers: Vec<PeerId> = self.swarm.connected_peers().cloned().collect();
+        let n_peers = peers.len();
+        for peer in peers {
+            let _ = self.swarm.disconnect_peer_id(peer);
+        }
+
+        self.status = TransportStatus::Disabled;
+        log::info!("Internet temp_stop: removed {} listeners, disconnected {} peers", n_listeners, n_peers);
     }
 
     /// connect to remote peers that are specified in
     /// the configuration config.internet.peers
-    pub fn peer_connect(config: &Configuration, swarm: &mut Swarm<QaulInternetBehaviour>) {
+    pub fn peer_connect(config: &Configuration, quic: bool, swarm: &mut Swarm<QaulInternetBehaviour>) {
         for peer in &config.internet.peers {
             if peer.enabled {
                 match peer.address.clone().parse() {
-                    Ok(addresse) => Self::peer_dial(addresse, swarm),
+                    Ok(addresse) => Self::peer_dial(addresse, quic, swarm),
                     Err(error) => log::trace!(
                         "peer address {} parse error: {:?}",
                         peer.address.clone(),
@@ -586,7 +662,11 @@ impl Internet {
     }
 
     /// dial a remote peer
-    pub fn peer_dial(addresse: Multiaddr, swarm: &mut Swarm<QaulInternetBehaviour>) {
+    /// 
+    /// quic = false (means TCP only swarm, iOS backgrounded). QUIC addresses are dialed as TCP on the 
+    /// same host/port e.g. /udp/9229/quic-v1 -> /tcp/9229.
+    pub fn peer_dial(addresse: Multiaddr, quic: bool, swarm: &mut Swarm<QaulInternetBehaviour>) {
+        let addresse = if quic { addresse } else { Self::quic_to_tcp(&addresse) };
         match swarm.dial(addresse.clone()) {
             Ok(_) => log::trace!("peer {:?} dialed", addresse),
             Err(error) => log::trace!("peer {} swarm dial error: {:?}", addresse, error),
@@ -599,8 +679,8 @@ impl Internet {
     }
 
     /// redial a remote peer
-    pub async fn peer_redial(addresse: &Multiaddr, swarm: &mut Swarm<QaulInternetBehaviour>) {
-        Self::peer_dial(addresse.clone(), swarm);
+    pub async fn peer_redial(addresse: &Multiaddr, quic: bool, swarm: &mut Swarm<QaulInternetBehaviour>) {
+        Self::peer_dial(addresse.clone(), quic, swarm);
     }
 
     /// add connection entry
