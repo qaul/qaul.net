@@ -1584,6 +1584,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
 
               return ChatMessageRenderer.renderMedia(
                 child: child,
+                overlayTimestampOnImage: message is types.ImageMessage,
                 presentation: presentation,
                 mode: _chatRenderMode,
                 clock: DateTime.now(),
