@@ -135,6 +135,13 @@ pub async fn listen_for_sys_msgs(
                         execute(r, engine_actions, &mut internal_sender);
                     }
                 }
+                Some(RadioEvent::L2capBytesReceived { peer, bytes }) => {
+
+                    if let Some(r) = running.as_mut() {
+                        let engine_actions = r.engine.handle(EngineEvent::L2capBytes { peer, bytes }, Instant::now());
+                        execute(r, engine_actions, &mut internal_sender);
+                    }
+                }
                 Some(RadioEvent::FrameSent { peer }) => {
                     if let Some(r) = running.as_mut() {
                         let engine_actions = r.engine.handle(EngineEvent::FrameSent { peer }, Instant::now());
@@ -159,6 +166,21 @@ pub async fn listen_for_sys_msgs(
                         execute(r, engine_actions, &mut internal_sender);
                     }
                 }
+                Some(RadioEvent::L2capOpened { peer }) => {
+                    log::info!("L2CAP channel OPENED with: {} ({:?}) ", peer.address, peer.role);
+                    if let Some(r) = running.as_mut() {
+                        let engine_actions = r.engine.handle(EngineEvent::L2capOpened { peer }, Instant::now());
+                        execute(r, engine_actions, &mut internal_sender);
+                    }
+                }
+                Some(RadioEvent::L2capClosed { peer }) => {
+                    log::info!("L2CAP channel CLOSED with: {} ({:?}) ", peer.address, peer.role);
+                    if let Some(r) = running.as_mut() {
+                        let engine_actions = r.engine.handle(EngineEvent::L2capClosed { peer }, Instant::now());
+                        execute(r, engine_actions, &mut internal_sender);
+                    }
+                }
+
                 Some(RadioEvent::ConnectFailed { peer }) => {
                     log::info!("{} ({:?}) connect failed", peer.address, peer.role);
                     if let Some(r) = running.as_mut() {
@@ -282,6 +304,7 @@ fn execute(r: &mut Running, actions: Vec<EngineAction<PeerKey>>, sender: &mut Bl
             EngineAction::Transmit { peer, bytes } => {
                 r.transmit(peer, bytes);
             }
+            EngineAction::L2capTransmit { peer, bytes } => r.l2cap_transmit(peer, bytes),
             EngineAction::Disconnect { peer } => r.disconnect(peer),
             EngineAction::Connect { peer } => {
                 log::info!("{} connecting as central", peer.address);

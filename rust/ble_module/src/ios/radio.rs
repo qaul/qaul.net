@@ -33,6 +33,8 @@ pub enum RadioEvent {
     /// The peer wrote one frame to MSG_CHAR. Can arrive before `Subscribed`,
     /// because Android writes SEND_ID first.
     FrameReceived { peer: PeerKey, bytes: Vec<u8> },
+    /// The peer has wrote data over l2cap.
+    L2capBytesReceived { peer: PeerKey, bytes: Vec<u8> },
     /// A frame was sent to the radio, tell engine so that the next may be retrieved from this peer's link
     FrameSent { peer: PeerKey },
     /// The peer subscribed to notifications on MSG_CHAR. Outbox isnt needed on IOS so we just pass '()'.
@@ -50,6 +52,10 @@ pub enum RadioEvent {
 
     /// We read the peer's qaul ID from its READ_CHAR (central only).
     PeerIdRead { peer: PeerKey, id: [u8; QAUL_ID_BYTES] },
+    /// L2cap stream opened with peer
+    L2capOpened { peer: PeerKey },
+    /// L2cap stream closed with peer
+    L2capClosed { peer: PeerKey },
     /// A connect we started didn't produce a link (central only).
     ConnectFailed { peer: PeerKey },
     /// The peer's sending or recieving pipe failed.
@@ -136,6 +142,11 @@ impl Running {
 
     pub fn transmit(&self, peer: PeerKey, bytes: Vec<u8>) {
         call_swift(Action::Transmit, peer.address, peer.role, &bytes);
+    }
+
+    /// Bytes for the L2CAP channel, already framed. Swift queues them on the output stream.
+    pub fn l2cap_transmit(&self, peer: PeerKey, bytes: Vec<u8>) {
+        call_swift(Action::L2capTransmit, peer.address, peer.role, &bytes);
     }
 
     /// Nothing to do on iOS: Swift owns the write queue
