@@ -299,28 +299,6 @@ class SessionLogger private constructor(context: Context) {
             put("type", "mtu"); put("peer", peerId)
             put("requested", requested); put("negotiated", negotiated); put("chunk", chunkSize)
         })
-
-    /**
-     * The connection parameters a link actually settled on, from the onConnectionUpdated callback.
-     *
-     * [status] is 0 on success
-     */
-    fun connParams(peerId: String, intervalMs: Double, latency: Int, timeoutMs: Int, status: Int) =
-        write(JSONObject().apply {
-            put("type", "conn_params"); put("peer", peerId)
-            put("interval_ms", intervalMs); put("latency", latency); put("timeout_ms", timeoutMs)
-            put("status", status)
-        })
-
-    /**
-     * The MTU the link actually ended up with, and the chunk size derived from it.
-     */
-    fun mtuNegotiated(peerId: String, requested: Int, negotiated: Int, chunkSize: Int) =
-        write(JSONObject().apply {
-            put("type", "mtu"); put("peer", peerId)
-            put("requested", requested); put("negotiated", negotiated); put("chunk", chunkSize)
-        })
-
     fun disconnect(peerId: String, reason: String, heldMs: Long) = write(JSONObject().apply {
         put("type", "disconnect"); put("peer", peerId); put("reason", reason); put("held_ms", heldMs)
     })
