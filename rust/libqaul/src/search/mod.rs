@@ -391,7 +391,7 @@ impl Search {
         query: &BooleanQuery,
         limit: usize,
     ) -> Result<Vec<DocAddress>, SearchError> {
-        let top_docs = searcher.search(query, &TopDocs::with_limit(limit))?;
+        let top_docs = searcher.search(query, &TopDocs::with_limit(limit).order_by_score())?;
         Ok(top_docs.into_iter().map(|(_score, addr)| addr).collect())
     }
 

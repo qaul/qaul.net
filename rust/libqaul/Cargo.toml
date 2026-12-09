@@ -60,7 +60,7 @@ bitvec = "1.0.1"
 serde_bytes = "0.11.19"
 
 # Search module dependencies
-tantivy = "0.25"
+tantivy = "0.27"
 regex = "1"
 thiserror = "2.0.18"
 
