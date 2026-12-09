@@ -16,8 +16,7 @@ use crate::storage::configuration::Configuration;
 use crate::utilities::qaul_id::QaulId;
 use crate::utilities::timestamp::Timestamp;
 use crate::{router, router_v2, QaulState};
-use argon2::password_hash::rand_core::OsRng;
-use argon2::password_hash::SaltString;
+use argon2::password_hash::phc::SaltString;
 use argon2::{Argon2, PasswordHash, PasswordHasher, PasswordVerifier};
 use base64::Engine;
 use libp2p::{
@@ -882,10 +881,10 @@ impl UserAccounts {
         let (password_hash, password_salt) = match password {
             Some(pwd) if !pwd.is_empty() => {
                 let argon2 = Argon2::default();
-                let salt = SaltString::generate(&mut OsRng);
+                let salt = SaltString::generate();
 
-                match argon2.hash_password(pwd.as_bytes(), &salt) {
-                    Ok(hash) => (Some(hash.to_string()), Some(salt.as_str().to_string())),
+                match argon2.hash_password_with_salt(pwd.as_bytes(), &salt.to_salt()) {
+                    Ok(hash) => (Some(hash.to_string()), Some(salt.to_string())),
                     Err(e) => {
                         log::error!("Failed to hash the password: {}", e);
                         (None, None)
