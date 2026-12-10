@@ -87,7 +87,7 @@ where
             },
             res = rx.recv() => {
                 if let Some(data) = res {
-                    writer.send(data.into()).await?;
+                    writer.send(prost::bytes::Bytes::from(data)).await?;
                 } else {
                     break;
                 }

@@ -96,9 +96,9 @@ commands:
             - run:
                 command: |
                     cd rust
-                    cargo update time --precise 0.3.45
-                    cargo update time-core --precise 0.1.7
-                    cargo update time-macros --precise 0.2.25
+                    cargo update time --precise 0.3.55
+                    cargo update time-core --precise 0.1.9
+                    cargo update time-macros --precise 0.2.32
                 name: Pin dependencies for rustc compatibility
     restore-sccache-cache:
         steps:
@@ -200,14 +200,14 @@ executors:
         working_directory: ~/qaul.net
     rust-linux:
         docker:
-            - image: cimg/rust:1.92.0
+            - image: cimg/rust:1.95.0
         environment:
             CARGO_NET_GIT_FETCH_WITH_CLI: "true"
         shell: /bin/bash --login -o pipefail
         working_directory: ~/qaul.net
     rust-linux-arm:
         docker:
-            - image: cimg/rust:1.92.0
+            - image: cimg/rust:1.95.0
         environment:
             CARGO_NET_GIT_FETCH_WITH_CLI: "true"
         resource_class: arm.medium

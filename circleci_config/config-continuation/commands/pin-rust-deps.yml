@@ -4,6 +4,6 @@ steps:
       name: Pin dependencies for rustc compatibility
       command: |
         cd rust
-        cargo update time --precise 0.3.45
-        cargo update time-core --precise 0.1.7
-        cargo update time-macros --precise 0.2.25
+        cargo update time --precise 0.3.55
+        cargo update time-core --precise 0.1.9
+        cargo update time-macros --precise 0.2.32
