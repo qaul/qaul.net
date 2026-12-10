@@ -1,0 +1,35 @@
+{
+ "name": "measure-200",
+ "seed": 3,
+ "description": "Measuring region: 200 devices in 4 village(s) of up to 50, no Internet. Written by make_measure.py; see SCALE.md.",
+ "servers": [],
+ "server_links": [],
+ "communities": [
+  {
+   "name": "A",
+   "members": 50,
+   "situation": "a village with no Internet",
+   "gateways": []
+  },
+  {
+   "name": "B",
+   "members": 50,
+   "situation": "a village with no Internet",
+   "gateways": []
+  },
+  {
+   "name": "C",
+   "members": 50,
+   "situation": "a village with no Internet",
+   "gateways": []
+  },
+  {
+   "name": "D",
+   "members": 50,
+   "situation": "a village with no Internet",
+   "gateways": []
+  }
+ ],
+ "radio_bridges": [],
+ "remote_users": []
+}
