@@ -6,7 +6,7 @@ use std::{collections::HashMap, os::fd::FromRawFd};
 use bluer::{
     Adapter, Address, gatt::{CharacteristicWriter, local::{
         Application, ApplicationHandle, Characteristic, CharacteristicControl, CharacteristicControlEvent, CharacteristicNotify, CharacteristicNotifyMethod, CharacteristicRead, CharacteristicWrite, CharacteristicWriteMethod, Service, characteristic_control,
-    }}, l2cap::{SocketAddr, Stream, StreamListener},
+    }}, l2cap::{SocketAddr, StreamListener},
 };
 use bytes::Bytes;
 use futures::{FutureExt, StreamExt};
@@ -19,9 +19,6 @@ use crate::ble::{
 };
 
 use super::ble_uuids::{psm_char, read_char};
-
-/// PSM_CHAR value: -1 means "no L2CAP channel offered", matching Android.
-const NO_L2CAP_PSM: i32 = -1;
 
 fn read_characteristic(qaul_id: Bytes) -> Characteristic {
     Characteristic {
@@ -42,15 +39,15 @@ fn read_characteristic(qaul_id: Bytes) -> Characteristic {
     }
 }
 
-/// PSM_CHAR: read this to decide whether to open an L2CAP
-/// channel. INCOMPLETE
+/// PSM_CHAR: a central reads this to find our L2CAP channel. Sent as a 4-byte
+/// big-endian i32 to match Android and iOS, where -1 means no channel.
 fn psm_characteristic(psm: u16) -> Characteristic {
     Characteristic {
         uuid: psm_char(),
         read: Some(CharacteristicRead {
             read: true,
             fun: Box::new(move |req| {
-                let value = psm.clone();
+                let value = psm as i32;
                 async move { 
                     log::debug!("PSM_CHAR read by {}", req.device_address);
                     Ok(value.to_be_bytes().to_vec())
@@ -137,6 +134,7 @@ pub async fn serve(
     let local_sa = SocketAddr::new(adapter_addr, adapter_addr_type, 0);
     let listener = StreamListener::bind(local_sa).await?;
     let psm = listener.as_ref().local_addr()?.psm;
+    log::info!("L2CAP listening on PSM {}", psm);
 
     let read = read_characteristic(qaul_id);
     let psm_char = psm_characteristic(psm);
@@ -216,11 +214,10 @@ async fn l2cap_listen (listener: StreamListener, events: mpsc::Sender<RadioEvent
     loop {
         match listener.accept().await {
             Ok((stream, addr)) => {
-                tokio::task::spawn_local(l2cap_channel(stream, addr, events.clone()));
+                tokio::task::spawn_local(l2cap_channel(stream, PeerKey::peripheral(addr.addr), events.clone()));
             }
-            Err(err) => {
-                break; // Should there be a way to recover?
-            }
+            // One failed accept should'nt break the listener, so keep accepting
+            Err(err) => log::warn!("L2CAP accept failed: {}", err),
         }
     }
 
