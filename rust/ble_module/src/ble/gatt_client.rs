@@ -4,13 +4,12 @@ use std::{error::Error, time::Duration};
 
 use ble_protocol::QAUL_ID_BYTES;
 use bluer::{
-    Adapter, Address, gatt::{CharacteristicReader, WriteOp, remote::{Characteristic, CharacteristicWriteRequest}},
+    Adapter, Address, gatt::{CharacteristicReader, WriteOp, remote::{Characteristic, CharacteristicWriteRequest}}, l2cap::{SocketAddr, Stream},
 };
 use tokio::{sync::mpsc, time::timeout};
 
 use crate::ble::{
-    ble_uuids::{tracer_char, main_service_uuid, msg_char, read_char},
-    radio::{BatchTimer, PeerKey, RadioEvent, WRITE_TRACER_EVERY},
+    ble_uuids::{main_service_uuid, msg_char, psm_char, read_char, tracer_char}, l2cap::l2cap_channel, radio::{BatchTimer, PeerKey, RadioEvent, WRITE_TRACER_EVERY},
 };
 
 /// Time limit for the whole connect chain. Mirrors Android's SETUP_TIMEOUT_MS.
@@ -24,6 +23,8 @@ struct Pipes {
     msg: Characteristic,
     /// Indications on TRACER_CHAR, if the peer has it (Linux nodes only). Held so the subscription stays.
     tracer: Option<CharacteristicReader>,
+    /// PSM_CHAR used for optional l2cap
+    psm: Option<u16>,
     id: [u8; QAUL_ID_BYTES],
 }
 
@@ -36,7 +37,7 @@ async fn setup(adapter: &Adapter, address: Address) -> Result<Pipes, Box<dyn Err
     }
 
     // BlueZ discovers services on connect, so services() will wait for it to finish
-    let (mut msg, mut read, mut tracer) = (None, None, None);
+    let (mut msg, mut read, mut tracer, mut psm_c) = (None, None, None, None);
     for service in device.services().await? {
         if service.uuid().await? != main_service_uuid() {
             continue;
@@ -50,6 +51,9 @@ async fn setup(adapter: &Adapter, address: Address) -> Result<Pipes, Box<dyn Err
             } else if uuid == tracer_char() {
                 tracer = Some(char);
             }
+            else if uuid == psm_char() {
+                psm_c = Some(char);
+            }
         }
     }
     let (Some(msg), Some(read)) = (msg, read) else {
@@ -61,8 +65,15 @@ async fn setup(adapter: &Adapter, address: Address) -> Result<Pipes, Box<dyn Err
         Some(tracer) => Some(tracer.notify_io().await?),
         None => None,
     };
+
     let reader = msg.notify_io().await?;
     // No write_io(): we can aquire a write socket, but it can't do writes with response, which we need for the tracer
+
+    let psm = match psm_c {
+        Some(c) => c.read().await.ok().and_then(|v| parse_psm(&v)),
+        None => None,
+    };
+
 
     let id = read.read().await?;
     let id: [u8; QAUL_ID_BYTES] = id
@@ -70,14 +81,26 @@ async fn setup(adapter: &Adapter, address: Address) -> Result<Pipes, Box<dyn Err
         .try_into()
         .map_err(|_| format!("qaul id must be {} bytes, got {}", QAUL_ID_BYTES, id.len()))?;
 
-    Ok(Pipes { reader, msg, tracer, id })
+    Ok(Pipes { reader, msg, tracer, psm, id })
+}
+
+fn parse_psm(value: &Vec<u8>) -> Option<u16> {
+    if value.len() != 4 {
+        return None;
+    }
+    let psm = i32::from_be_bytes([value[0], value[1], value[2], value[3]]);
+    if psm > 0 && psm <= u16::MAX as i32 {
+        Some(psm as u16)
+    } else {
+        None
+    }
 }
 
 /// Connect to `address` as central. The msg_loop will hear either: Subscribed + PeerIdRead on success or ConnectFailed otherwise.
 pub fn connect(adapter: Adapter, address: Address, events: mpsc::Sender<RadioEvent>) {
     let peer = PeerKey::central(address);
     tokio::task::spawn_local(async move {
-        let Pipes { reader, msg, tracer, id } = match timeout(SETUP_TIMEOUT, setup(&adapter, address)).await {
+        let Pipes { reader, msg, tracer, psm, id } = match timeout(SETUP_TIMEOUT, setup(&adapter, address)).await {
             Ok(Ok(pipes)) => pipes,
             Ok(Err(err)) => return fail(&adapter, peer, &events, &err.to_string()).await,
             Err(_) => return fail(&adapter, peer, &events, "timed out").await,
@@ -94,6 +117,9 @@ pub fn connect(adapter: Adapter, address: Address, events: mpsc::Sender<RadioEve
             tokio::task::spawn_local(drain_tracer(tracer));
         }
         tokio::task::spawn_local(send_frames_traced(peer, msg, outbox_rx, events.clone()));
+        if let Some(psm) = psm {
+            tokio::task::spawn_local(open_l2cap(adapter.clone(), psm,peer, events.clone()));
+        }
         recv_frames(peer, reader, events).await;
     });
 }
@@ -128,7 +154,7 @@ async fn send_frames_traced(peer: PeerKey, msg: Characteristic, mut outbox_rx: m
         }
         // FrameSent always reported here, it just has to actually wait on the tracer, unlike normal sends which all report FrameSent 
         // instantly, before they actually get sent off the radio.
-        let _ = events.send(RadioEvent::FrameSent { peer }).await;
+        let _ = events. send(RadioEvent::FrameSent { peer }).await;
     }
 }
 
@@ -155,6 +181,25 @@ async fn recv_frames(peer: PeerKey, reader: CharacteristicReader, events: mpsc::
         }
     }
     let _ = events.send(RadioEvent::Gone { peer }).await;
+}
+
+async fn open_l2cap(adapter: Adapter, psm: u16, peer: PeerKey, events: mpsc::Sender<RadioEvent>){
+    let addr_type = match adapter.address_type().await {
+        Ok(addr) => {
+            addr
+        }
+        Err(err) => {
+            return log::warn!("L2CAP to {}: no address type: {}", peer.address, err)
+        }
+    };
+    let sa = SocketAddr::new(peer.address, addr_type, psm);
+    match Stream::connect(sa).await {
+        Ok(stream) => {
+            log::info!("L2CAP channel opened to {} on PSM {}", peer.address, psm);
+            l2cap_channel(stream, sa, events).await;
+        }
+        Err(err) => log::warn!("L2CAP connect to {} failed: {}", peer.address, err)
+    }
 }
 
 /// Disconnect a connection and tell msg_loop, so the engine frees its connect slot.

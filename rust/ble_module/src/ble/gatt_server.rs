@@ -6,18 +6,16 @@ use std::{collections::HashMap, os::fd::FromRawFd};
 use bluer::{
     Adapter, Address, gatt::{CharacteristicWriter, local::{
         Application, ApplicationHandle, Characteristic, CharacteristicControl, CharacteristicControlEvent, CharacteristicNotify, CharacteristicNotifyMethod, CharacteristicRead, CharacteristicWrite, CharacteristicWriteMethod, Service, characteristic_control,
-    }},
+    }}, l2cap::{SocketAddr, Stream, StreamListener},
 };
 use bytes::Bytes;
 use futures::{FutureExt, StreamExt};
 use tokio::{
-    net::UnixDatagram,
-    sync::mpsc,
+    io::{AsyncReadExt, AsyncWriteExt}, net::UnixDatagram, sync::mpsc
 };
 
 use crate::ble::{
-    ble_uuids::{tracer_char, main_service_uuid, msg_char},
-    radio::{send_frames, PeerKey, RadioEvent},
+    ble_uuids::{main_service_uuid, msg_char, tracer_char}, l2cap::l2cap_channel, radio::{PeerKey, RadioEvent, send_frames},
 };
 
 use super::ble_uuids::{psm_char, read_char};
@@ -46,12 +44,18 @@ fn read_characteristic(qaul_id: Bytes) -> Characteristic {
 
 /// PSM_CHAR: read this to decide whether to open an L2CAP
 /// channel. INCOMPLETE
-fn psm_characteristic() -> Characteristic {
+fn psm_characteristic(psm: u16) -> Characteristic {
     Characteristic {
         uuid: psm_char(),
         read: Some(CharacteristicRead {
             read: true,
-            fun: Box::new(|_req| async move { Ok(NO_L2CAP_PSM.to_be_bytes().to_vec()) }.boxed()),
+            fun: Box::new(move |req| {
+                let value = psm.clone();
+                async move { 
+                    log::debug!("PSM_CHAR read by {}", req.device_address);
+                    Ok(value.to_be_bytes().to_vec())
+                }.boxed()
+        }),
             ..Default::default()
         }),
         ..Default::default()
@@ -128,8 +132,14 @@ pub async fn serve(
     qaul_id: Bytes,
     events: mpsc::Sender<RadioEvent>,
 ) -> bluer::Result<ApplicationHandle> {
+    let adapter_addr = adapter.address().await?;
+    let adapter_addr_type = adapter.address_type().await?;
+    let local_sa = SocketAddr::new(adapter_addr, adapter_addr_type, 0);
+    let listener = StreamListener::bind(local_sa).await?;
+    let psm = listener.as_ref().local_addr()?.psm;
+
     let read = read_characteristic(qaul_id);
-    let psm = psm_characteristic();
+    let psm_char = psm_characteristic(psm);
     let (msg, msg_control) = msg_characteristic(events.clone());
     let (tracer, tracer_control) = tracer_characteristic();
 
@@ -138,7 +148,7 @@ pub async fn serve(
             uuid: main_service_uuid(),
             primary: true,
             characteristics: vec![read,
-            psm,
+            psm_char,
             msg,
             tracer
             ],
@@ -147,7 +157,9 @@ pub async fn serve(
         ..Default::default()
     };
     let app_handle = adapter.serve_gatt_application(app).await?;
-    tokio::task::spawn_local(run_control(msg_control, tracer_control, events));
+    tokio::task::spawn_local(run_control(msg_control, tracer_control, events.clone()));
+    tokio::task::spawn_local(l2cap_listen(listener, events));
+
     Ok(app_handle)
 }
 
@@ -198,4 +210,18 @@ async fn run_control(
             },
         }
     }
+}
+
+async fn l2cap_listen (listener: StreamListener, events: mpsc::Sender<RadioEvent>) {
+    loop {
+        match listener.accept().await {
+            Ok((stream, addr)) => {
+                tokio::task::spawn_local(l2cap_channel(stream, addr, events.clone()));
+            }
+            Err(err) => {
+                break; // Should there be a way to recover?
+            }
+        }
+    }
+
 }
