@@ -95,6 +95,7 @@ class ChatMessageRenderer {
     required MessagePresentation presentation,
     required ChatRenderMode mode,
     required DateTime clock,
+    bool overlayTimestampOnImage = false,
     bool isSelected = false,
     List<String> mentionLabels = const [],
     double selectionInset = 0,
@@ -108,6 +109,7 @@ class ChatMessageRenderer {
     final mediaBubble = QaulChatBubble.media(
       message: display.message.copyWith(mentionLabels: mentionLabels),
       clock: clock,
+      overlayTimestampOnImage: overlayTimestampOnImage,
       showTimestamp: presentation.meta.showTimestamp,
       isSelected: isSelected,
       selectionInset: selectionInset,
