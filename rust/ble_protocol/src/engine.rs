@@ -34,8 +34,14 @@ pub enum EngineEvent<P> {
     PeerReady { peer: P, mtu: usize },        
     /// Received a frame, process.
     Frame { peer: P, bytes: Vec<u8> }, 
+    /// Received some l2cap bytes, any size (could be part of a frame, or several).
+    L2capBytes { peer: P, bytes: Vec<u8> },
     /// We read the peer's qaul ID from its READ_CHAR (central only).
     PeerIdRead { peer: P, id: [u8; QAUL_ID_BYTES] },
+    /// The L2CAP channel on this connection closed, back to GATT only.
+    L2capClosed { peer: P },
+    /// An L2CAP channel opened on this connection, large messages use it from now on.
+    L2capOpened { peer: P },
     PeerGone { peer: P },
     Send { to: [u8; QAUL_ID_BYTES], message: Vec<u8>, message_id: Vec<u8> },
     /// A qaul advert was heard; `peer` is the key we'd use if we connect.
@@ -51,6 +57,7 @@ pub enum EngineEvent<P> {
 #[derive(Debug, PartialEq)]
 pub enum EngineAction<P> {
     Transmit   { peer: P, bytes: Vec<u8> },   // → outbox
+    L2capTransmit { peer: P, bytes: Vec<u8> }, // → give to the L2CAP channel
     Disconnect { peer: P },                   // → drop the outbox / remove the device
     PeerUp     { id: [u8; QAUL_ID_BYTES] },   // → send_device_found
     PeerDown   { id: [u8; QAUL_ID_BYTES] },   // → send_device_unavailable
@@ -189,6 +196,13 @@ impl<P: Peer> Engine<P> {
                 let link_actions = link.handle(LinkEvent::Received(bytes), now); // Be careful with borrowing self and link
                 out.extend(self.on_link_actions(peer, link_actions));
             }
+            // The L2CAP events dont create a link, an l2cap channel can only be added to an 
+            // already existing link. So no link means it's already gone and there's nothing to do.
+            EngineEvent::L2capBytes { peer, bytes } => {
+                let Some(link) = self.links.get_mut(&peer) else { return out };
+                let link_actions = link.handle(LinkEvent::L2capReceived(bytes), now);
+                out.extend(self.on_link_actions(peer, link_actions));
+            }
             EngineEvent::PeerIdRead { peer, id } => {
                 // link_for, like Frame: the ID lands even if the read beats PeerReady.
                 let Some(link) = self.link_for(peer, now) else {
@@ -196,6 +210,16 @@ impl<P: Peer> Engine<P> {
                     return out;
                 };
                 let link_actions = link.handle(LinkEvent::PeerIdRead(id), now);
+                out.extend(self.on_link_actions(peer, link_actions));
+            }
+            EngineEvent::L2capOpened { peer } => {
+                let Some(link) = self.links.get_mut(&peer) else { return out };
+                let link_actions = link.handle(LinkEvent::L2capOpened, now);
+                out.extend(self.on_link_actions(peer, link_actions));
+            }
+            EngineEvent::L2capClosed { peer } => {
+                let Some(link) = self.links.get_mut(&peer) else { return out };
+                let link_actions = link.handle(LinkEvent::L2capClosed, now);
                 out.extend(self.on_link_actions(peer, link_actions));
             }
             EngineEvent::PeerGone { peer } => {
@@ -280,6 +304,7 @@ impl<P: Peer> Engine<P> {
             match action {
                 // The lane is dropped on purpose: FIFO until the scheduler lands.
                 LinkAction::Transmit { bytes, .. } => out.push(EngineAction::Transmit { peer, bytes }),
+                LinkAction::L2capTransmit(bytes) => out.push(EngineAction::L2capTransmit { peer, bytes }),
                 LinkAction::PeerIdentified(id) => {
                     // The node is reachable, so its failed connects are forgiven
                     self.backoff.remove(&prefix(&id));

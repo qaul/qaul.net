@@ -20,8 +20,9 @@ use std::time::{Duration, Instant};
 
 use crate::{ChunkHeader, Frame};
 use crate::constants::{
-    DEFAULT_CHUNK_SIZE, IDENTITY_RETRY_MS, LIVENESS_TIMEOUT_MS, MAX_CHUNK_SIZE, MEDIUM_MESSAGE_MAX_BYTES, PING_INTERVAL_MS, QAUL_ID_BYTES, SETUP_TIMEOUT_MS, UNRESOLVED_TIMEOUT_MS,
+    DEFAULT_CHUNK_SIZE, IDENTITY_RETRY_MS, L2CAP_MAX_MESSAGE_BYTES, LIVENESS_TIMEOUT_MS, MAX_CHUNK_SIZE, MEDIUM_MESSAGE_MAX_BYTES, PING_INTERVAL_MS, QAUL_ID_BYTES, SETUP_TIMEOUT_MS, UNRESOLVED_TIMEOUT_MS,
 };
+use crate::l2cap::{self, Decoder};
 use crate::flc::FlcMessage;
 use crate::frame::decode;
 use crate::gossip::NeighbourList;
@@ -60,6 +61,12 @@ pub enum LinkEvent {
     FrameSent,
     /// Send this SEND_NEIGHBOURS frame (ours or a relay) to the peer, on Control.
     Gossip(Vec<u8>),
+    /// An L2CAP channel opened on this connection: large messages go over it from now on.
+    L2capOpened,
+    /// The L2CAP channel closed: everything goes over GATT again.
+    L2capClosed,
+    /// Received some l2cap bytes, any size (could be part of a frame, or several).
+    L2capReceived(Vec<u8>),
 }
 
 /// Something the caller should do.
@@ -77,6 +84,8 @@ pub enum LinkAction {
     Neighbours(NeighbourList),
     /// The link is dead, caller should disconnect it.
     Close,
+    /// Write these bytes to the L2CAP channel.
+    L2capTransmit(Vec<u8>),
 }
 
 pub struct Link {
@@ -105,6 +114,8 @@ pub struct Link {
     created_at: Instant,
     /// Every `Transmit` this link has handed out, for the status line.
     frames_sent: u64,
+    /// Some while an L2CAP channel is open.
+    l2cap: Option<Decoder>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -141,6 +152,7 @@ impl Link {
             in_flight: false,
             created_at: now,
             frames_sent: 0,
+            l2cap: None,
         }
     }
 
@@ -176,14 +188,27 @@ impl Link {
                 self.on_chunk_received(&bytes, &mut actions);
             }
             LinkEvent::Send { message, message_id } => {
+                // Large messages take L2CAP when it's open, small ones stay on GATT for the Medium lane and
+                // real ACKs. L2CAP has no per message sent ACK, so for now the write counts as delivered.
+                let large = message.len() > MEDIUM_MESSAGE_MAX_BYTES && message.len() <= L2CAP_MAX_MESSAGE_BYTES;
+                if self.l2cap.is_some() && large {
+                    actions.push(LinkAction::L2capTransmit(l2cap::encode(&message)));
+                    actions.push(LinkAction::MessageResult { message_id, result: Ok(()) });
+                }
                 // Refused straight away (Busy, TooLarge), so libqaul hears now 
-                if let Some(SendEvent::Failed { message_id, reason }) = self.send_queue.add_message(message, message_id) {
+                else if let Some(SendEvent::Failed { message_id, reason }) = self.send_queue.add_message(message, message_id) {
                     actions.push(LinkAction::MessageResult { message_id, result: Err(reason) });
                 }
             }
             LinkEvent::Tick => self.on_tick(now, &mut actions),
             LinkEvent::FrameSent => self.in_flight = false,
             LinkEvent::Gossip(bytes) => self.queue(bytes, Lane::Control),
+            LinkEvent::L2capOpened => self.l2cap = Some(Decoder::new()),
+            LinkEvent::L2capClosed => self.l2cap = None,
+            LinkEvent::L2capReceived(bytes) => {
+                self.last_received = Some(now);  
+                self.on_l2cap_bytes(&bytes, &mut actions);
+            }
         }
         self.flush(&mut actions, now);
         actions
@@ -280,6 +305,29 @@ impl Link {
             Err(_) => {}  // undecodable: drop it, error?
         }
 
+    }
+
+    /// Some bytes from the L2CAP channel: whole messages then go up to libqaul.
+    fn on_l2cap_bytes(&mut self, bytes: &[u8], actions: &mut Vec<LinkAction>) {
+        let Some(decoder) = self.l2cap.as_mut() else { return };   // no channel open: ignore
+        match decoder.push(bytes) {
+            Ok(messages) => {
+                // L2CAP frames carry no sender ID unlike GATT chunks so the sender is this links peer.
+                // So if its not identified yet (qaul id hasnt been resolved yet) it means no `from` to give 
+                // libqaul. So unlike gatt chunks, we cant recieve until qaul id is resolved.
+                // Bulk should only be sent after setup anyway.
+                let Some(from) = self.peer_id else { return };
+                for message in messages {
+                    actions.push(LinkAction::Deliver { message, from });
+                }
+            }
+            Err(_) => {
+                // The stream is out of step for good. Close the entire link.
+                // TODO: In theory we could just close the l2cap channel instead of the whole link.
+                self.l2cap = None;
+                actions.push(LinkAction::Close);
+            }
+        }
     }
 
     fn on_flc(&mut self, flc: FlcMessage, actions: &mut Vec<LinkAction>) {
