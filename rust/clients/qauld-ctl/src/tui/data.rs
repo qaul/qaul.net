@@ -487,7 +487,7 @@ pub async fn spawn_subscribe(
     };
     let mut buf = Vec::with_capacity(qaul_rpc.encoded_len());
     qaul_rpc.encode(&mut buf)?;
-    framed.send(buf.into()).await?;
+    framed.send(prost::bytes::Bytes::from(buf)).await?;
 
     while let Some(frame) = framed.next().await {
         let bytes = frame?;

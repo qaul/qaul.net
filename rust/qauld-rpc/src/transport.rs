@@ -121,7 +121,7 @@ impl RpcTransport for SocketTransport {
         expect_response: bool,
     ) -> Result<Option<proto::QaulRpc>, Box<dyn std::error::Error>> {
         let bytes = encode_envelope(&envelope);
-        self.framed.send(bytes.into()).await?;
+        self.framed.send(prost::bytes::Bytes::from(bytes)).await?;
 
         if !expect_response {
             return Ok(None);

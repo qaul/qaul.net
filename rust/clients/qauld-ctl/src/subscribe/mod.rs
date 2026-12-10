@@ -132,7 +132,7 @@ where
     };
     let mut buf = Vec::with_capacity(rpc.encoded_len());
     rpc.encode(&mut buf)?;
-    framed.send(buf.into()).await?;
+    framed.send(prost::bytes::Bytes::from(buf)).await?;
     Ok(())
 }
 
