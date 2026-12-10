@@ -202,7 +202,7 @@ class _InviteUsersToGroupDialogState
           child: Stack(
             children: [
               ListView.separated(
-                padding: const EdgeInsets.fromLTRB(8, 8, 8, 72),
+                padding: const EdgeInsets.fromLTRB(0, 8, 0, 72),
                 itemCount: users.length,
                 separatorBuilder: (_, _) => const Divider(height: 12.0),
                 itemBuilder: (context, i) {

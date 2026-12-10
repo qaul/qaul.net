@@ -103,7 +103,7 @@ class _AuthLanding extends ConsumerStatefulWidget {
   final List<LocalAccount> accounts;
 
   static const _tutorialUrl = 'https://qaul.net/tutorials/onboarding/';
-  static const _contentPadding = EdgeInsets.fromLTRB(26, 88, 26, 32);
+  static const _contentPadding = EdgeInsets.fromLTRB(20, 88, 20, 32);
 
   @override
   ConsumerState<_AuthLanding> createState() => _AuthLandingState();
@@ -458,7 +458,7 @@ class _ManageAccountsScreenState extends ConsumerState<_ManageAccountsScreen> {
         thumbVisibility: _showPersistentScrollbar(context),
         child: ListView(
           controller: _scrollController,
-          padding: const EdgeInsets.fromLTRB(28, 32, 28, 32),
+          padding: const EdgeInsets.fromLTRB(20, 32, 20, 32),
           children: [
             if (widget.showLogin && _accounts.isNotEmpty) ...[
               _AuthSectionTitle(

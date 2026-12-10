@@ -117,11 +117,15 @@ class _SearchField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 8, 4),
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
       child: TextField(
         controller: controller,
         decoration: InputDecoration(
-          prefixIcon: const Icon(Icons.search),
+          prefixIconConstraints: const BoxConstraints(minWidth: 40, minHeight: 48),
+          prefixIcon: const SizedBox(
+            width: 40,
+            child: Align(alignment: AlignmentDirectional.centerStart, child: Icon(Icons.search)),
+          ),
           hintText: hint,
           border: const UnderlineInputBorder(),
           suffixIcon: IconButton(
@@ -130,6 +134,8 @@ class _SearchField extends StatelessWidget {
               onClear();
             },
             splashRadius: 16,
+            padding: EdgeInsets.zero,
+            alignment: AlignmentDirectional.centerEnd,
             icon: const Icon(Icons.clear_rounded),
           ),
         ),

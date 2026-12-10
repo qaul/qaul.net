@@ -15,6 +15,7 @@ class QaulListTile extends StatelessWidget {
     this.avatarTapRoutesToDetailsScreen = true,
     this.isContentSelectable = false,
     this.unreadCount,
+    this.horizontalPadding = 20,
   })  : assert(trailingIcon == null || trailingMetadata == null),
         assert(user != null || room != null);
 
@@ -32,6 +33,7 @@ class QaulListTile extends StatelessWidget {
     bool avatarTapRoutesToDetailsScreen = true,
     bool isContentSelectable = false,
     int? unreadCount,
+    double horizontalPadding = 20,
   }) {
     return QaulListTile._(
       user: user,
@@ -46,6 +48,7 @@ class QaulListTile extends StatelessWidget {
       useUserColorOnName: useUserColorOnName,
       isContentSelectable: isContentSelectable,
       unreadCount: unreadCount,
+      horizontalPadding: horizontalPadding,
     );
   }
 
@@ -102,6 +105,7 @@ class QaulListTile extends StatelessWidget {
   final bool isContentSelectable;
 
   final int? unreadCount;
+  final double horizontalPadding;
 
   Color get _userColor => colorGenerationStrategy(user!.idBase58);
 
@@ -188,7 +192,7 @@ class QaulListTile extends StatelessWidget {
     return InkWell(
       onTap: onTap ?? onTapFallback,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+        padding: EdgeInsets.symmetric(horizontal: horizontalPadding, vertical: 8),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

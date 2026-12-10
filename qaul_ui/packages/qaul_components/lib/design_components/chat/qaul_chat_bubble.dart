@@ -52,7 +52,7 @@ class ChatBubbleStyle {
 
   /// Keeps bubbles clear of the column edge without tying that space to a
   /// particular device width.
-  static const horizontalGutterFraction = 0.04;
+  static const horizontalGutter = 20.0;
   static const minBubbleWidth = 32.0;
 
   static const horizontalPadding = 10.0;
@@ -425,6 +425,7 @@ class QaulChatBubble extends StatelessWidget {
     this.selectionInset = 0,
     this.selectionOutlineOpacity = 1,
     this.selectionKey,
+    this.horizontalGutter = ChatBubbleStyle.horizontalGutter,
   });
 
   final QaulChatBubbleMessage message;
@@ -444,6 +445,7 @@ class QaulChatBubble extends StatelessWidget {
 
   /// Key on the unscaled bubble, so the selection gesture can measure it.
   final Key? selectionKey;
+  final double horizontalGutter;
 
   static Widget media({
     Key? key,
@@ -455,12 +457,14 @@ class QaulChatBubble extends StatelessWidget {
     bool isSelected = false,
     double selectionInset = 0,
     double selectionOutlineOpacity = 1,
+    double horizontalGutter = ChatBubbleStyle.horizontalGutter,
   }) {
     return _QaulChatBubbleSurface(
       key: key,
       selectionKey: selectionKey,
       selectionInset: selectionInset,
       selectionOutlineOpacity: selectionOutlineOpacity,
+      horizontalGutter: horizontalGutter,
       message: message,
       clock: clock,
       showTimestamp: showTimestamp,
@@ -505,8 +509,7 @@ class QaulChatBubble extends StatelessWidget {
             constraints.maxWidth * ChatBubbleStyle.maxWidthFraction;
         final maxTextWidth =
             maxBubbleWidth - ChatBubbleStyle.horizontalPadding * 2;
-        final gutter =
-            constraints.maxWidth * ChatBubbleStyle.horizontalGutterFraction;
+        final gutter = horizontalGutter;
 
         return Padding(
           padding: EdgeInsetsDirectional.only(
@@ -779,6 +782,7 @@ class _QaulChatBubbleSurface extends StatelessWidget {
     required this.isSelected,
     required this.selectionInset,
     required this.selectionOutlineOpacity,
+    required this.horizontalGutter,
     this.selectionKey,
   });
 
@@ -790,6 +794,7 @@ class _QaulChatBubbleSurface extends StatelessWidget {
   final double selectionInset;
   final double selectionOutlineOpacity;
   final Key? selectionKey;
+  final double horizontalGutter;
 
   @override
   Widget build(BuildContext context) {
@@ -889,8 +894,7 @@ class _QaulChatBubbleSurface extends StatelessWidget {
       builder: (context, constraints) {
         final maxBubbleWidth =
             constraints.maxWidth * ChatBubbleStyle.maxWidthFraction;
-        final gutter =
-            constraints.maxWidth * ChatBubbleStyle.horizontalGutterFraction;
+        final gutter = horizontalGutter;
 
         return Padding(
           padding: EdgeInsetsDirectional.only(

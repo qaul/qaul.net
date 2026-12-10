@@ -512,7 +512,7 @@ class _GroupInviteTile extends HookConsumerWidget {
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       ),
-      contentPadding: const EdgeInsets.only(left: 16, right: 8),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 20),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
