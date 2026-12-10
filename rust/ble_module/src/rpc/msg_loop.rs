@@ -166,7 +166,7 @@ pub async fn listen_for_sys_msgs(
                         execute(r, engine_actions, &mut internal_sender);
                     }
                 }
-                Some(RadioEvent::L2capOpened { peer }) => {
+                Some(RadioEvent::L2capOpened { peer, outbox}) => {
                     log::info!("L2CAP channel OPENED with: {} ({:?}) ", peer.address, peer.role);
                     if let Some(r) = running.as_mut() {
                         let engine_actions = r.engine.handle(EngineEvent::L2capOpened { peer }, Instant::now());
