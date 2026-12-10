@@ -92,6 +92,8 @@ pub enum RadioEvent {
     /// The peer wrote one frame to MSG_CHAR. Can arrive before `Subscribed`,
     /// because Android writes SEND_ID first.
     FrameReceived { peer: PeerKey, bytes: Vec<u8> },
+    /// The peer has wrote data over l2cap.
+    L2capBytesReceived { peer: PeerKey, bytes: Vec<u8> },
     /// A frame was sent to the radio, tell engine so that the next may be retrieved from this peer's link
     FrameSent { peer: PeerKey },
     /// The peer subscribed to notifications on MSG_CHAR. Frames sent on
@@ -110,6 +112,10 @@ pub enum RadioEvent {
 
     /// We read the peer's qaul ID from its READ_CHAR (central only).
     PeerIdRead { peer: PeerKey, id: [u8; QAUL_ID_BYTES] },
+    /// L2cap stream opened with peer. Bytes sent to `outbox` are written to the channel,
+    L2capOpened { peer: PeerKey, outbox: Outbox },
+    /// L2cap stream closed with peer,
+    L2capClosed { peer: PeerKey },
     /// A connect we started didn't produce a link (central only).
     ConnectFailed { peer: PeerKey },
     /// The peer's sending or recieving pipe failed.
@@ -205,6 +211,8 @@ pub struct Running {
     /// True stops the scanner.
     scan_paused: watch::Sender<bool>,
     outboxes: HashMap<PeerKey, Outbox>,
+    /// One per open L2CAP channel, fed to its writer task.
+    l2cap_outboxes: HashMap<PeerKey, Outbox>,
     /// The protocol state. Lives here so a restart always begins with no links.
     pub engine: Engine<PeerKey>,
 }
@@ -274,6 +282,7 @@ impl Running {
             events_tx,
             scan_paused,
             outboxes: HashMap::new(),
+            l2cap_outboxes: HashMap::new(),
             engine: Engine::new(our_id, gossip_seq_seed()),
         })
     }
@@ -344,6 +353,28 @@ impl Running {
         }
     }
 
+    /// Bytes for the L2CAP channel, already encoded/framed.
+    pub fn l2cap_transmit(&self, peer: PeerKey, bytes: Vec<u8>) {
+        match self.l2cap_outboxes.get(&peer) {
+            Some(outbox) => {
+                if let Err(err) = outbox.try_send(bytes) {
+                    log::warn!("dropped l2cap bytes to {:?}: {}", peer, err);
+                }
+            }
+            None => log::warn!("dropped l2cap bytes to {:?}: no channel", peer),
+        }
+    }
+
+    /// An L2CAP channel opened: keep its outbox for l2cap_transmit.
+    pub fn l2cap_ready(&mut self, peer: PeerKey, outbox: Outbox) {
+        self.l2cap_outboxes.insert(peer, outbox);
+    }
+
+    /// The channel closed: dropping the outbox also ends its writer task if it's still running.
+    pub fn l2cap_closed(&mut self, peer: PeerKey) {
+        self.l2cap_outboxes.remove(&peer);
+    }
+
     /// A link came up: keep its outbox for use for transmit. When a central connects to us,
     /// its connect also ends our advert so update_advertising will put it back if theres still room.
     pub fn peer_ready(&mut self, peer: PeerKey, outbox: Outbox) {
@@ -360,6 +391,7 @@ impl Running {
     /// in the other role over the same connection goes with it?
     pub fn disconnect(&mut self, peer: PeerKey) {
         self.outboxes.remove(&peer);
+        self.l2cap_outboxes.remove(&peer);
         let adapter = self.adapter.clone();
         let address = peer.address;
         tokio::task::spawn_local(async move {

@@ -158,6 +158,12 @@ pub const RECONNECT_DELAY_MIN_MS: u64 = 5_000;
 /// **[unvalidated]** 
 pub const RECONNECT_DELAY_MAX_MS: u64 = 60_000;
 
+/// Largest message one L2CAP frame may announce. Just a sanity cap against corrupt or hostile
+/// lengths: libqaul splits files into 64 KB messages, so real traffic shold be far below it.
+///
+/// **[android]** 
+pub const L2CAP_MAX_MESSAGE_BYTES: usize = 16 * 1024 * 1024;
+
 #[cfg(test)]
 mod tests {
     use super::*;
