@@ -7,3 +7,4 @@ pub mod gatt_server;
 pub mod gatt_client;
 pub mod scanner;
 pub mod radio;
+pub mod l2cap;
