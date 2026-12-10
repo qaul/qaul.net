@@ -169,6 +169,7 @@ pub async fn listen_for_sys_msgs(
                 Some(RadioEvent::L2capOpened { peer, outbox}) => {
                     log::info!("L2CAP channel OPENED with: {} ({:?}) ", peer.address, peer.role);
                     if let Some(r) = running.as_mut() {
+                        r.l2cap_ready(peer, outbox);
                         let engine_actions = r.engine.handle(EngineEvent::L2capOpened { peer }, Instant::now());
                         execute(r, engine_actions, &mut internal_sender);
                     }
@@ -176,6 +177,7 @@ pub async fn listen_for_sys_msgs(
                 Some(RadioEvent::L2capClosed { peer }) => {
                     log::info!("L2CAP channel CLOSED with: {} ({:?}) ", peer.address, peer.role);
                     if let Some(r) = running.as_mut() {
+                        r.l2cap_closed(peer);
                         let engine_actions = r.engine.handle(EngineEvent::L2capClosed { peer }, Instant::now());
                         execute(r, engine_actions, &mut internal_sender);
                     }

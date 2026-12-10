@@ -2,7 +2,7 @@
 // This software is published under the AGPLv3 license.
 
 use bluer::{
-    l2cap::{SocketAddr, Stream, },
+    l2cap::Stream,
 };
 use tokio::{
     io::{AsyncReadExt, AsyncWriteExt}, sync::mpsc
@@ -12,15 +12,13 @@ use crate::ble::{
     radio::{ PeerKey, RadioEvent},
 };
 
-
 pub(crate) async fn l2cap_channel(
     stream: Stream,
-    socket_addr: SocketAddr,
+    peer: PeerKey,
     events: mpsc::Sender<RadioEvent>
 ) {
     let (mut rx, mut tx) = stream.into_split();
     let (outbox, mut outbox_rx) = mpsc::channel(64);
-    let peer = PeerKey::peripheral(socket_addr.addr);
     if events.send(RadioEvent::L2capOpened { peer, outbox }).await.is_err() {
         return;
     }
@@ -46,7 +44,9 @@ pub(crate) async fn l2cap_channel(
                 Ok(0) => break,
                 Ok(n) => {
                     let bytes = buf[..n].to_vec(); // copies only new bytes, stale ones could exist farther into the buffer
-                    events.send(RadioEvent::L2capBytesReceived { peer, bytes }).await;
+                    if events.send(RadioEvent::L2capBytesReceived { peer, bytes }).await.is_err() {
+                        break; // msg_loop is gone
+                    }
                 }
                 Err(err) => {
                     log::warn!("L2CAP read from {:?} failed: {}", peer, err);

@@ -184,7 +184,12 @@ async fn recv_frames(peer: PeerKey, reader: CharacteristicReader, events: mpsc::
 }
 
 async fn open_l2cap(adapter: Adapter, psm: u16, peer: PeerKey, events: mpsc::Sender<RadioEvent>){
-    let addr_type = match adapter.address_type().await {
+    // The peers address type
+    let device = match adapter.device(peer.address) {
+        Ok(device) => device,
+        Err(err) => return log::warn!("L2CAP to {}: {}", peer.address, err),
+    };
+    let addr_type = match device.address_type().await {
         Ok(addr) => {
             addr
         }
@@ -196,7 +201,7 @@ async fn open_l2cap(adapter: Adapter, psm: u16, peer: PeerKey, events: mpsc::Sen
     match Stream::connect(sa).await {
         Ok(stream) => {
             log::info!("L2CAP channel opened to {} on PSM {}", peer.address, psm);
-            l2cap_channel(stream, sa, events).await;
+            l2cap_channel(stream, peer, events).await;
         }
         Err(err) => log::warn!("L2CAP connect to {} failed: {}", peer.address, err)
     }
