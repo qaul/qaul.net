@@ -75,7 +75,7 @@ teardown() {
 LAB_UP=""
 finish() {
   if [[ -n $LAB_UP ]]; then
-    "$INT/lab/archive_lab.sh" | head -n 1
+    "$INT/lab/archive_lab.sh" | grep '^archive:'
     teardown
   fi
 }
@@ -133,7 +133,7 @@ EOF
   owned "$OUT"
   [[ -f $OUT ]] && done_files+=("$OUT")
 
-  "$INT/lab/archive_lab.sh" | head -n 1
+  "$INT/lab/archive_lab.sh" | grep '^archive:'
   teardown
   LAB_UP=""
 
@@ -141,6 +141,7 @@ EOF
     0) ;;
     2) echo "stopped: memory ran low, so no bigger size"; break ;;
     3) echo "too much for this computer, so no bigger size"; break ;;
+    4) echo "the network did not form: no capacity result, so no bigger size (see above)"; break ;;
     *) echo "measure.py failed (exit $rc, see above); stopping"; break ;;
   esac
 done
