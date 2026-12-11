@@ -152,10 +152,14 @@ At the end it prints a table with one row per size, and a last line such as
 "It can carry about 200 devices". Kindly send me the table it printed on your terminal.
 
 A size is too much if one of these happens:
-- the network doesn't form within 10 minutes;
 - less than 20 % of memory stays free;
 - the CPU is more than 80 % busy while the network forms;
 - one ping in ten takes longer than 10 ms.
+
+If the network doesn't form within 10 minutes while the computer is fine, the
+row says "did not form" and the test stops there. That is a problem in qaul
+or the test, not the computer's limit; the lines above the table say which
+people were missing. Send those too.
 
 If you wish, you can try to test bigger ones:
 

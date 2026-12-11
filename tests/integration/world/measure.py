@@ -15,16 +15,21 @@ already applied (villages with no Internet, from make_measure.py).
           that stayed within the limits below.
 
 A size counts as too much for the computer if any of these fails:
-  every device formed within --form-limit;
   at least 20 % of memory still free at its lowest;
   CPU on average at most 80 % busy while the network formed;
-  90 % of neighbour pings within 10 ms while steady.
+  90 % of neighbour pings within 10 ms while steady;
+  every daemon answering within --up-limit.
 A healthy lab answers in 0.5 to 2 ms, so 10 ms means qaul is waiting for the
 CPU. These limits are a first choice, not a rule from qaul's design.
 
-Exit status of run: 0 within the limits, 3 too much (including a daemon
-that never answered), 2 stopped for memory; anything else is a failure of
-the script itself.
+A network that does not form within --form-limit while the computer stays
+within those limits is reported as "did not form", not as too much: it says
+something about qaul, nothing about the computer. The run then lists, per
+village, which people are missing from how many devices' lists.
+
+Exit status of run: 0 within the limits, 3 too much, 4 did not form (no
+capacity result), 2 stopped for memory, 130 interrupted; anything else is a
+failure of the script itself.
 
 Usage:
     ./measure.py run --roles topologies/measure-200.roles.json --json results/x.json
@@ -143,23 +148,43 @@ class Sampler(threading.Thread):
 
 # ------------------------------------------------------------------ the network
 
-def each(node_ids, fn, workers=32) -> dict:
-    """fn(Node) on every node in parallel; a node that fails is left out."""
-    out = {}
+def each(node_ids, fn, workers=32) -> tuple[dict, dict]:
+    """fn(Node) on every node in parallel: (results, errors), by node id.
+
+    A failed call must stay visible: one that is quietly left out looks
+    exactly like a device that has not formed.
+    """
+    out, errors = {}, {}
     with concurrent.futures.ThreadPoolExecutor(max_workers=min(workers, len(node_ids) or 1)) as pool:
         futures = {pool.submit(fn, Node(nid)): nid for nid in node_ids}
         for fut in concurrent.futures.as_completed(futures):
             try:
                 out[futures[fut]] = fut.result()
-            except Exception:
-                pass
-    return out
+            except Exception as e:
+                errors[futures[fut]] = f"{type(e).__name__}: {e}"[:200]
+    return out, errors
+
+
+def own_user(node: Node) -> str | None:
+    """The device's own account id, from its user list only; None until the
+    list shows it as local.
+
+    Not lib.node's local_user_id(): that falls back to the routing table,
+    whose ids are the short form (e.g. NsDnRFtAgj4) where user lists carry the
+    full one (12D3KooW...). Read that way at start-up, a device's own id is
+    in no list, and its whole village can never count as formed. That is
+    what every "not formed" of 2026-12-10/11 was.
+    """
+    for user in node.known_users():
+        if any(c.get("module") == "LOCAL" for c in user.get("connections", [])):
+            return user["id"] if len(user["id"]) >= 40 else None
+    return None
 
 
 def lan_rtts_ms(node_ids) -> list[float]:
     """Every ping time devices report to their radio neighbours, in ms."""
     out = []
-    for neighbours in each(node_ids, lambda n: n.router_neighbours()).values():
+    for neighbours in each(node_ids, lambda n: n.router_neighbours())[0].values():
         for n in neighbours.get("lan") or []:
             if isinstance(n.get("rtt"), (int, float)) and n["rtt"] > 0:
                 out.append(n["rtt"] / 1000)
@@ -193,42 +218,65 @@ def run(args) -> int:
         # Up = answering with its own account. Polled here rather than with
         # lib.network's waits, so a memory stop ends the wait at once.
         own: dict[str, str] = {}
+        last_error = ""
         deadline = time.time() + args.up_limit
         while len(own) < len(node_ids) and time.time() < deadline:
             if sampler.memory_low.is_set():
                 raise RuntimeError("stopped while starting")
             pending = [n for n in node_ids if n not in own]
-            own.update(each(pending, lambda n: n.local_user_id()))
+            got, errors = each(pending, own_user)
+            own.update({n: u for n, u in got.items() if u})
+            if errors:
+                last_error = next(iter(errors.values()))
             if len(own) < len(node_ids):
                 time.sleep(2)
         if len(own) < len(node_ids):
             missing = [roles["nodes"][n]["name"] for n in node_ids if n not in own]
             raise RuntimeError(f"{len(missing)} device(s) never answered in "
-                               f"{args.up_limit} s: {', '.join(missing[:5])}")
+                               f"{args.up_limit} s: {', '.join(missing[:5])}"
+                               + (f" (last error: {last_error})" if last_error else ""))
         result["t_up"] = time.time()
         print(f"  all answering after {result['t_up'] - t_start:.0f} s")
         want = {nid: {own[m] for m in village[nid]} for nid in node_ids}
 
         formed: dict[str, float] = {}
+        last_known: dict[str, set] = {}
+        call_errors: list[str] = []
         progress = []
         deadline = t_start + args.form_limit
         while len(formed) < len(node_ids) and time.time() < deadline:
             if sampler.memory_low.is_set():
                 break
             pending = [n for n in node_ids if n not in formed]
-            known = each(pending, lambda n: set(n.known_user_ids()))
+            known, errors = each(pending, lambda n: set(n.known_user_ids()))
+            last_known.update(known)
             now = time.time()
             for nid, users in known.items():
                 if want[nid] <= users:
                     formed[nid] = now - t_start
-            progress.append({"t": round(now - t_start, 1), "formed": len(formed)})
-            print(f"  +{now - t_start:4.0f} s  {len(formed)}/{len(node_ids)} formed", flush=True)
+            for message in errors.values():
+                if message not in call_errors and len(call_errors) < 5:
+                    call_errors.append(message)
+            progress.append({"t": round(now - t_start, 1), "formed": len(formed),
+                             "failed": len(errors)})
+            failed = (f"  ({len(errors)} call(s) failed: {next(iter(errors.values()))})"
+                      if errors else "")
+            print(f"  +{now - t_start:4.0f} s  {len(formed)}/{len(node_ids)} formed{failed}",
+                  flush=True)
             if len(formed) < len(node_ids):
                 time.sleep(POLL_S)
         result["t_formed"] = time.time() if len(formed) == len(node_ids) else None
         result["formed_s"] = {roles["nodes"][n]["name"]: round(s, 1) for n, s in formed.items()}
         result["not_formed"] = sorted(roles["nodes"][n]["name"] for n in node_ids if n not in formed)
+        result["call_errors"] = call_errors
         result["progress"] = progress
+        if result["not_formed"]:
+            result["missing"] = who_is_missing(roles, node_ids, formed, want, own, last_known)
+            for v, m in result["missing"].items():
+                often = ", ".join(f"{n} ({c})" for n, c in m["missing_users"][:5])
+                print(f"  village {v}: {m['not_formed']} device(s) not formed"
+                      + (f", {m['no_answer']} never answered the user list" if m["no_answer"] else "")
+                      + (f"; most often missing: {often}" if often else ""))
 
         if not sampler.memory_low.is_set():
             print(f"steady for {args.steady} s")
@@ -262,7 +310,28 @@ def run(args) -> int:
         return 130
     if result["stopped"]:
         return 2
-    return 0 if result["summary"]["ok"] else 3
+    return {"ok": 0, "too much": 3}.get(result["summary"]["status"], 4)
+
+
+def who_is_missing(roles, node_ids, formed, want, own, last_known) -> dict:
+    """Per village: devices not formed, and whose users they lack, most often first."""
+    name_of_user = {own[m]: roles["nodes"][m]["name"] for m in node_ids}
+    out: dict[str, dict] = {}
+    for nid in node_ids:
+        if nid in formed:
+            continue
+        v = roles["nodes"][nid].get("community") or "?"
+        entry = out.setdefault(v, {"not_formed": 0, "no_answer": 0, "missing_users": {}})
+        entry["not_formed"] += 1
+        if nid not in last_known:
+            entry["no_answer"] += 1
+            continue
+        for u in want[nid] - last_known[nid]:
+            who = name_of_user.get(u, u[:12])
+            entry["missing_users"][who] = entry["missing_users"].get(who, 0) + 1
+    for entry in out.values():
+        entry["missing_users"] = sorted(entry["missing_users"].items(), key=lambda x: (-x[1], x[0]))
+    return out
 
 
 # --------------------------------------------------------------------- summary
@@ -302,24 +371,38 @@ def summarise(r: dict) -> dict:
         "ping_max_ms": round(max(rtts), 2) if rtts else None,
         "pings": len(rtts),
     }
-    why = []
-    if r.get("stopped"):
-        why.append(r["stopped"])
-    elif r.get("error"):
-        why.append(r["error"].split(": ", 1)[-1][:120])
-    elif out["formed_all_s"] is None:
-        why.append(f"{out['not_formed'] or 'some'} device(s) not formed in {r['form_limit_s']} s")
+    # The computer's own limits: only these make a size "too much".
+    over = []
     if out["mem_free_min_pct"] is not None and out["mem_free_min_pct"] < LIMITS["mem_free_pct"]:
-        why.append(f"memory free fell to {out['mem_free_min_pct']} %")
+        over.append(f"memory free fell to {out['mem_free_min_pct']} %")
     if out["cpu_forming_pct"] is not None and out["cpu_forming_pct"] > LIMITS["cpu_forming_pct"]:
-        why.append(f"CPU {out['cpu_forming_pct']} % busy while forming")
-    if out["ping_p90_ms"] is None and not (r.get("stopped") or r.get("error")):
-        why.append("no ping times read")
-    elif out["ping_p90_ms"] is not None and out["ping_p90_ms"] > LIMITS["ping_p90_ms"]:
-        why.append(f"ping p90 {out['ping_p90_ms']} ms")
-    out["ok"] = not why
+        over.append(f"CPU {out['cpu_forming_pct']} % busy while forming")
+    if out["ping_p90_ms"] is not None and out["ping_p90_ms"] > LIMITS["ping_p90_ms"]:
+        over.append(f"ping p90 {out['ping_p90_ms']} ms")
+    not_formed = (f"{out['not_formed'] or 'some'} device(s) not formed in {r['form_limit_s']} s"
+                  if out["formed_all_s"] is None else None)
+
+    if r.get("stopped"):
+        status, why = "stopped", [r["stopped"]]
+    elif r.get("error"):
+        # A daemon that never answered is itself a sign the size is too much.
+        status, why = "too much", [r["error"].split(": ", 1)[-1][:160]] + over
+    elif over:
+        status, why = "too much", over + ([not_formed] if not_formed else [])
+    elif not_formed:
+        status, why = "did not form", [not_formed]
+    elif out["ping_p90_ms"] is None:
+        status, why = "no result", ["no ping times read"]
+    else:
+        status, why = "ok", []
+    out["status"] = status
+    out["ok"] = status == "ok"
     out["why"] = why
     return out
+
+
+def status_of(r: dict) -> str:
+    return r["summary"]["status"]
 
 
 def fmt(v, unit="", width=0):
@@ -335,12 +418,8 @@ def row_header() -> str:
 def row(r: dict) -> str:
     s = r["summary"]
     ping = f"{fmt(s['ping_median_ms'])} / {fmt(s['ping_p90_ms'])} ms"
-    if s["ok"]:
-        verdict = "ok"
-    elif r.get("stopped"):
-        verdict = "stopped: " + "; ".join(s["why"])
-    else:
-        verdict = "too much: " + "; ".join(s["why"])
+    status = status_of(r)
+    verdict = status if status == "ok" else f"{status}: " + "; ".join(s["why"])
     return (f"{r['devices']:>7}  {fmt(s['formed_all_s'], ' s', 9)}  "
             f"{fmt(s['rss_median_mb'], ' MB', 13)}  {fmt(s['mem_free_min_pct'], ' %', 11)}  "
             f"{fmt(s['cpu_forming_pct'], ' %', 11)}  {fmt(s['cpu_steady_pct'], ' %', 10)}  "
@@ -351,7 +430,10 @@ def table(args) -> int:
     results = []
     for path in args.files:
         with open(path) as f:
-            results.append(json.load(f))
+            r = json.load(f)
+        # Judged again from the raw samples, so older files get today's rules.
+        r["summary"] = summarise(r)
+        results.append(r)
     if not results:
         print("no results")
         return 1
@@ -362,15 +444,21 @@ def table(args) -> int:
     print(row_header())
     for r in results:
         print(row(r))
-    ok = [r["devices"] for r in results if r["summary"]["ok"]]
+    ok = [r["devices"] for r in results if status_of(r) == "ok"]
+    first_bad = next((r for r in results if status_of(r) != "ok"), None)
     print()
-    if not ok:
-        print(f"It can carry fewer than {results[0]['devices']} devices.")
-    elif ok[-1] == results[-1]["devices"]:
+    if first_bad is None:
         print(f"It can carry at least {ok[-1]} devices. To try more: sudo ./measure.sh "
               f"{ok[-1] + 100} {ok[-1] + 200}")
+    elif status_of(first_bad) == "too much" or first_bad.get("stopped") == "memory ran low":
+        print(f"It can carry about {ok[-1]} devices." if ok
+              else f"It can carry fewer than {first_bad['devices']} devices.")
     else:
-        print(f"It can carry about {ok[-1]} devices.")
+        print(f"No limit found: at {first_bad['devices']} devices the run "
+              f"{'did not form' if status_of(first_bad) == 'did not form' else 'gave no result'}"
+              ", which says nothing about this computer"
+              + (f" ({ok[-1]} devices were fine)." if ok else ".")
+              + " Send the output above to whoever plans the run.")
     return 0
 
 
