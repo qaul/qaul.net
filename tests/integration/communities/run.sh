@@ -73,7 +73,7 @@ mkdir -p "$RESULTS"
 
 if [[ -n $V1 ]] && [[ -n ${QAUL_ROUTING_V2:-} ]]; then
   echo "QAUL_ROUTING_V2 is set but -1 (v1 arm) was requested."
-  echo "software.py is started with sudo -E, so qauld would run v2 anyway."
+  echo "It is passed on to every qauld, so qauld would run v2 anyway."
   echo "Unset it first:  set -e QAUL_ROUTING_V2   (fish)"
   exit 1
 fi
