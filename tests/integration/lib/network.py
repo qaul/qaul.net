@@ -5,6 +5,18 @@ import time
 
 MESHNET_LAB = os.environ.get("MESHNET_LAB")
 
+# Environment variables the test scripts and qauld read; start_qaul() passes
+# these through sudo to meshnet-lab and on to every qauld.
+LAB_ENV = (
+    "QAUL_ROUTING_V2",  # qauld: 1/true/yes turns on the v2 router
+    "RUST_LOG",         # qauld: log filter
+    "MESHNET_LAB",      # where meshnet-lab lives
+    "RESULTS",          # measurement JSON and tables
+    "RUNS",             # archive_lab.sh: per-device logs
+    "TAG",              # archive_lab.sh: run tag
+    "MARKER",           # archive_lab.sh: run marker file
+)
+
 
 def apply_topology(topology_file: str):
     """Create the network from a topology JSON file."""
@@ -25,8 +37,13 @@ def start_qaul():
     subprocess.run(["sudo", "sh", "-c", "rm -f /tmp/qaul-*.pid"], capture_output=True)
     time.sleep(2)
     
+    # Hand the settings to meshnet-lab by name: sudo-rs ignores -E, and
+    # sudo's env_reset drops them too. software.py's shells, `ip netns exec`
+    # and qaul_start.sh pass the environment on to every qauld unchanged.
+    passed = [f"{k}={os.environ[k]}" for k in LAB_ENV if k in os.environ]
     subprocess.run(
-        ["sudo", "-E", f"{MESHNET_LAB}/software.py", "start", "qaul"], check=True
+        ["sudo", "env", *passed, f"{MESHNET_LAB}/software.py", "start", "qaul"],
+        check=True,
     )
 
 
