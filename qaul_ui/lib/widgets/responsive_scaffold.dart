@@ -7,6 +7,7 @@ PreferredSizeWidget qaulPageAppBar(
   Widget? leadingVisual,
   double leadingVisualSize = qc.kQaulPageHeaderIconSize,
   double leadingVisualGap = qc.kQaulHeaderVisualTitleGap,
+  double leadingVisualInkInset = 0,
   List<Widget> actions = const [],
   bool showBackButton = true,
 }) {
@@ -15,6 +16,7 @@ PreferredSizeWidget qaulPageAppBar(
     leadingVisual: leadingVisual,
     leadingVisualSize: leadingVisualSize,
     leadingVisualGap: leadingVisualGap,
+    leadingVisualInkInset: leadingVisualInkInset,
     actions: actions,
     showBackButton: showBackButton,
     height: qc.qaulHeaderHeight(MediaQuery.textScalerOf(context)),
@@ -28,6 +30,7 @@ class ResponsiveScaffold extends StatelessWidget {
     this.title,
     this.icon,
     this.titleIcon,
+    this.titleIconInkInset = 0,
     this.actions,
     this.backgroundColor,
     this.bodyAlignment = Alignment.center,
@@ -41,6 +44,10 @@ class ResponsiveScaffold extends StatelessWidget {
   final String? title;
   final IconData? icon;
   final Widget? titleIcon;
+
+  /// Space between [titleIcon]'s box and its ink on the start side, once
+  /// scaled to the header's icon size; the icon's ink starts on the margin.
+  final double titleIconInkInset;
   final List<Widget>? actions;
   final Color? backgroundColor;
   final AlignmentGeometry bodyAlignment;
@@ -62,6 +69,11 @@ class ResponsiveScaffold extends StatelessWidget {
                   (icon == null
                       ? null
                       : Icon(icon, color: qc.kQaulPageHeaderControlColor)),
+              leadingVisualInkInset: titleIcon != null
+                  ? titleIconInkInset
+                  : icon != null
+                  ? qc.qaulIconInkInset(qc.kQaulPageHeaderIconSize)
+                  : 0,
               actions: actions ?? const [],
             ),
       body: Align(

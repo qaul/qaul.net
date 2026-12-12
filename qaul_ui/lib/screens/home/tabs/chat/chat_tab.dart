@@ -281,6 +281,7 @@ class _ChatState extends _BaseTabState<_Chat> {
                         const Icon(Icons.chevron_right),
                       ],
                     ),
+                    trailingInkInset: _kChevronInkInset,
                     onTap: () => setOpenChat(room),
                   );
                 }
@@ -319,6 +320,7 @@ class _ChatState extends _BaseTabState<_Chat> {
                       const Icon(Icons.chevron_right),
                     ],
                   ),
+                  trailingInkInset: _kChevronInkInset,
                   onTap: () => setOpenChat(room, otherUser),
                   avatarTapRoutesToDetailsScreen: false,
                 );
@@ -345,6 +347,7 @@ class _ChatState extends _BaseTabState<_Chat> {
         appBar: chatListHeader,
         body: chatRoomsListView,
         floatingActionButton: createChatButton,
+        floatingActionButtonLocation: qaulFabLocation,
       ),
       tabletBody: ResizableSplitView(
         startKey: const ValueKey('chat-list-sidebar'),
@@ -360,7 +363,7 @@ class _ChatState extends _BaseTabState<_Chat> {
                 end: 0,
                 bottom: 0,
                 child: Padding(
-                  padding: const EdgeInsets.all(20.0),
+                  padding: const EdgeInsets.all(kQaulPageMargin),
                   child: createChatButton,
                 ),
               ),
@@ -490,6 +493,12 @@ class _ChatState extends _BaseTabState<_Chat> {
   }
 }
 
+/// Diameter of a Material 3 small floating action button.
+const double _kSmallFabDiameter = 40;
+
+/// Space between a 24 px list chevron's em box and its ink.
+const double _kChevronInkInset = 24 * QaulGlyphInk.chevronRight;
+
 class _GroupInviteTile extends HookConsumerWidget {
   const _GroupInviteTile({required this.invite});
 
@@ -500,7 +509,7 @@ class _GroupInviteTile extends HookConsumerWidget {
     final l10n = AppLocalizations.of(context)!;
     return ListTile(
       leading: Stack(
-        alignment: Alignment.topRight,
+        alignment: AlignmentDirectional.topEnd,
         children: [
           QaulAvatar.groupSmall(),
           const Icon(Icons.add, size: 12, color: Colors.black),
@@ -512,7 +521,16 @@ class _GroupInviteTile extends HookConsumerWidget {
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       ),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 20),
+      // The details button's circle, not its tap target, ends on the margin.
+      contentPadding: EdgeInsetsDirectional.only(
+        start: kQaulPageMargin,
+        end: qaulEdgePadding(
+          qaulCentredInkInset(
+            slotWidth: kMinInteractiveDimension,
+            inkWidth: _kSmallFabDiameter,
+          ),
+        ),
+      ),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -542,6 +560,7 @@ class _GroupInviteTile extends HookConsumerWidget {
             heroTag: 'groupInviteDetailsFAB',
             backgroundColor: Colors.lightBlue,
             foregroundColor: Colors.white,
+            materialTapTargetSize: MaterialTapTargetSize.padded,
             onPressed: () => showDialog(
               context: context,
               builder: (context) => _InviteDetailsDialog(invite),

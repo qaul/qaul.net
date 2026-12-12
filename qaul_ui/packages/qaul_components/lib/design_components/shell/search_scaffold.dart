@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 
-/// Shell for screens with a search field: optional [title] app bar, search bar,
+import '../users/user_search_scaffold.dart';
+
+/// Shell for screens with a search field: optional [title] header, search bar,
 /// and a [body] driven by the parent (list, loading, etc.).
+///
+/// Same layout as [UserSearchScaffold].
 class SearchScaffold extends StatelessWidget {
   const SearchScaffold({
     super.key,
@@ -10,13 +14,11 @@ class SearchScaffold extends StatelessWidget {
     required this.onClear,
     required this.body,
     this.title,
-    this.leading,
     this.controller,
   });
 
   final String? title;
   final String searchHint;
-  final Widget? leading;
   final TextEditingController? controller;
   final ValueChanged<String> onQueryChanged;
   final VoidCallback onClear;
@@ -24,56 +26,12 @@ class SearchScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final hasTitle = title != null;
-    final topPadding = MediaQuery.paddingOf(context).top;
-    final searchHeight = Theme.of(context).platform == TargetPlatform.iOS
-        ? 44.0
-        : 40.0;
-    final searchBar = PreferredSize(
-      preferredSize: Size(
-        double.maxFinite,
-        searchHeight + (hasTitle ? 0 : topPadding),
-      ),
-      child: SafeArea(
-        top: !hasTitle,
-        bottom: false,
-        left: false,
-        right: false,
-        child: SizedBox(
-          height: searchHeight,
-          child: TextField(
-            controller: controller,
-            decoration: InputDecoration(
-              prefixIcon: const Icon(Icons.search),
-              hintText: searchHint,
-              border: const UnderlineInputBorder(),
-              focusedBorder: const UnderlineInputBorder(
-                borderSide: BorderSide(color: Colors.white),
-              ),
-              suffixIcon: IconButton(
-                onPressed: () {
-                  controller?.clear();
-                  onClear();
-                },
-                splashRadius: 16,
-                icon: const Icon(Icons.clear_rounded),
-              ),
-            ),
-            onChanged: onQueryChanged,
-          ),
-        ),
-      ),
-    );
-
-    return Scaffold(
-      appBar: !hasTitle
-          ? searchBar
-          : AppBar(
-              title: Text(title!),
-              centerTitle: false,
-              leading: leading,
-              bottom: searchBar,
-            ),
+    return UserSearchScaffold(
+      title: title,
+      searchHint: searchHint,
+      controller: controller,
+      onQueryChanged: onQueryChanged,
+      onClear: onClear,
       body: body,
     );
   }

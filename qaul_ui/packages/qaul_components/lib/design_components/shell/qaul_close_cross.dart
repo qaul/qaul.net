@@ -4,9 +4,12 @@ import 'package:flutter/material.dart';
 class QaulCloseCross extends StatelessWidget {
   const QaulCloseCross({
     super.key,
-    this.size = const Size(15, 15.24),
+    this.size = defaultSize,
     this.color = const Color(0xFF999999),
   });
+
+  /// The cross's ink fills this box.
+  static const Size defaultSize = Size(15, 15.24);
 
   final Size size;
   final Color color;

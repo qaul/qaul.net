@@ -4,7 +4,9 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../l10n/qaul_components_l10n_ext.dart';
 import '../../styles/qaul_color_sheet.dart';
+import '../../styles/qaul_spacing.dart';
 import '../users/qaul_avatar.dart';
+import 'qaul_popup_menu.dart';
 
 // ---------------------------------------------------------------------------
 // Enums
@@ -26,7 +28,7 @@ enum NavBarOverflowOption {
 // ---------------------------------------------------------------------------
 
 const double kNavBarAccountSize = 40.0;
-const double kNavBarMobileMargin = 16.0;
+const double kNavBarMobileMargin = kQaulPageMargin;
 
 // ---------------------------------------------------------------------------
 // Private constants & helpers
@@ -74,7 +76,7 @@ const double _kNavBarSelectedRadius = 10.0;
 const double _kNavBarVerticalSpacing = 41.5;
 const Color _kNavBarDarkBackground = Color(0xFF000000);
 const double _kNavBarMobileHeight = 100.0;
-const double _kNavBarHorizontalPadding = 16.0;
+const double _kNavBarHorizontalPadding = kQaulPageMargin;
 const double _kNavBarVerticalTopSpacing = 24.0;
 const double _kNavBarVerticalMenuPadding = 24.0;
 // Vertical metrics lerp: when available height is between compact and loose,
@@ -583,7 +585,7 @@ class _NavBarOverflowMenuButton extends StatelessWidget {
               ),
               items: NavBarOverflowOption.values
                   .map(
-                    (option) => PopupMenuItem<NavBarOverflowOption>(
+                    (option) => QaulPopupMenuItem<NavBarOverflowOption>(
                       value: option,
                       child: Text(labels[option]!),
                     ),

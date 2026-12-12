@@ -103,7 +103,12 @@ class _AuthLanding extends ConsumerStatefulWidget {
   final List<LocalAccount> accounts;
 
   static const _tutorialUrl = 'https://qaul.net/tutorials/onboarding/';
-  static const _contentPadding = EdgeInsets.fromLTRB(20, 88, 20, 32);
+  static const _contentPadding = EdgeInsets.fromLTRB(
+    kQaulPageMargin,
+    88,
+    kQaulPageMargin,
+    32,
+  );
 
   @override
   ConsumerState<_AuthLanding> createState() => _AuthLandingState();
@@ -187,10 +192,14 @@ class _AuthLandingState extends ConsumerState<_AuthLanding> {
                         SizedBox(height: hasAccounts ? kQaulAuthItemGap : 55),
                         if (!hasAccounts) ...[
                           QaulAuthActionRow(
-                            leading: const _AuthAssetIcon(
-                              'assets/icons/settings/account_management.png',
+                            leading: const QaulInkTrim(
                               width: _kAuthSmallPngIconSize,
-                              height: _kAuthSmallPngIconSize,
+                              start: _kAccountManagementPngInkInset,
+                              child: _AuthAssetIcon(
+                                'assets/icons/settings/account_management.png',
+                                width: _kAuthSmallPngIconSize,
+                                height: _kAuthSmallPngIconSize,
+                              ),
                             ),
                             label: l10n.manageAccounts,
                             labelColor: qaulAuthSecondaryTextColor(context),
@@ -220,6 +229,7 @@ class _AuthLandingState extends ConsumerState<_AuthLanding> {
                             width: kQaulAuthIconSize,
                             height: kQaulAuthIconSize,
                             color: qaulAuthSecondaryTextColor(context),
+                            svgAlignment: AlignmentDirectional.centerEnd,
                           ),
                         ),
                       ],
@@ -322,13 +332,17 @@ class _AuthLanguageTile extends StatelessWidget {
       valueListenable: UserPrefsHelper.instance.localeNotifier,
       builder: (context, locale, _) {
         return QaulAuthActionRow(
-          leading: SvgPicture.asset(
-            'assets/icons/language.svg',
+          leading: QaulInkTrim(
             width: kQaulAuthIconSize,
-            height: kQaulAuthIconSize,
-            colorFilter: ColorFilter.mode(
-              qaulAuthPrimaryTextColor(context),
-              BlendMode.srcIn,
+            start: _kLanguageSvgInkInset,
+            child: SvgPicture.asset(
+              'assets/icons/language.svg',
+              width: kQaulAuthIconSize,
+              height: kQaulAuthIconSize,
+              colorFilter: ColorFilter.mode(
+                qaulAuthPrimaryTextColor(context),
+                BlendMode.srcIn,
+              ),
             ),
           ),
           label: l10n.language,
@@ -363,6 +377,16 @@ class _AuthSectionTitle extends StatelessWidget {
   }
 }
 
+/// Space around the ink of the auth SVG icons, which fill their view box.
+const double _kAuthSvgPadding = 1;
+
+/// Transparent margin of `account_management.png` around its ink: 12 of its
+/// 174 px.
+const double _kAccountManagementPngInkInset = _kAuthSmallPngIconSize * 12 / 174;
+
+/// `language.svg` draws from x = 32 of its 512 wide view box.
+const double _kLanguageSvgInkInset = kQaulAuthIconSize * 32 / 512;
+
 class _AuthAssetIcon extends StatelessWidget {
   const _AuthAssetIcon(
     this.assetName, {
@@ -371,6 +395,7 @@ class _AuthAssetIcon extends StatelessWidget {
     this.height = kQaulAuthIconSize,
     this.usePrimaryColor = false,
     this.useThemeColor = true,
+    this.svgAlignment = AlignmentDirectional.centerStart,
   });
 
   final String assetName;
@@ -379,6 +404,9 @@ class _AuthAssetIcon extends StatelessWidget {
   final double height;
   final bool usePrimaryColor;
   final bool useThemeColor;
+
+  /// Leading icons start on the row's edge; a trailing one ends on it.
+  final AlignmentDirectional svgAlignment;
 
   @override
   Widget build(BuildContext context) {
@@ -394,7 +422,8 @@ class _AuthAssetIcon extends StatelessWidget {
       width: width,
       height: height,
       color: iconColor,
-      svgPadding: 1,
+      svgPadding: _kAuthSvgPadding,
+      svgAlignment: svgAlignment,
     );
   }
 }
@@ -458,7 +487,12 @@ class _ManageAccountsScreenState extends ConsumerState<_ManageAccountsScreen> {
         thumbVisibility: _showPersistentScrollbar(context),
         child: ListView(
           controller: _scrollController,
-          padding: const EdgeInsets.fromLTRB(20, 32, 20, 32),
+          padding: const EdgeInsets.fromLTRB(
+            kQaulPageMargin,
+            32,
+            kQaulPageMargin,
+            32,
+          ),
           children: [
             if (widget.showLogin && _accounts.isNotEmpty) ...[
               _AuthSectionTitle(

@@ -6,6 +6,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:infinite_scroll_pagination/infinite_scroll_pagination.dart';
 import 'package:intl/intl.dart';
 import 'package:open_filex/open_filex.dart';
+import 'package:qaul_components/qaul_components.dart' show kQaulPageMargin;
 import 'package:qaul_rpc/qaul_rpc.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:utils/utils.dart';
@@ -65,12 +66,14 @@ class _FileHistoryScreenState extends ConsumerState<FileHistoryScreen> {
             fetchNextPage: fetchNextPage,
             builderDelegate: PagedChildBuilderDelegate<FileHistoryEntity>(
               noItemsFoundIndicatorBuilder: (_) => Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: kQaulPageMargin,
+                ),
                 child: Text(l10n.noneAvailableMessage),
               ),
               itemBuilder: (context, file, index) {
                 return Padding(
-                  padding: const EdgeInsets.all(4.0),
+                  padding: const EdgeInsets.symmetric(vertical: 4.0),
                   child: _FileHistoryTile(file: file),
                 );
               },
@@ -97,6 +100,7 @@ class _FileHistoryTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context).textTheme;
     return ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: kQaulPageMargin),
       onTap: () => _openFile(file, ref),
       leading: _getLeading(ref),
       isThreeLine: true,

@@ -66,7 +66,7 @@ class _NetworkTypeFilterToolbar extends HookConsumerWidget {
 
     return Container(
       padding: const EdgeInsets.all(4.0),
-      margin: const EdgeInsets.all(16.0),
+      margin: const EdgeInsets.all(kQaulPageMargin),
       decoration: BoxDecoration(
         color: Colors.blueGrey.withValues(alpha: .8),
         borderRadius: BorderRadius.circular(200.0),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../styles/qaul_spacing.dart';
 import 'qaul_header_bar.dart';
 
 const Color kQaulPageHeaderControlColor = kQaulHeaderControlColor;
@@ -30,6 +31,8 @@ class QaulPageHeader extends StatelessWidget implements PreferredSizeWidget {
     this.height,
     this.leadingVisualSize = kQaulPageHeaderIconSize,
     this.leadingVisualGap = kQaulHeaderVisualTitleGap,
+    this.leadingVisualInkInset = 0,
+    this.trailingGlyphWidth,
   });
 
   final String title;
@@ -44,8 +47,17 @@ class QaulPageHeader extends StatelessWidget implements PreferredSizeWidget {
   /// Gap between [leadingVisual] and the title; the logo uses
   /// [kQaulPageHeaderLogoTitleGap].
   final double leadingVisualGap;
+
+  /// Space between [leadingVisual]'s box and its ink on the start side (e.g.
+  /// [qaulIconInkInset] for an icon): without a back button, the start
+  /// padding gives way to it so that the ink is on the margin.
+  final double leadingVisualInkInset;
+
   final String? subtitle;
   final List<Widget> actions;
+
+  /// See [QaulHeaderBar.trailingGlyphWidth].
+  final double? trailingGlyphWidth;
   final VoidCallback? onBackPressed;
   final String? backButtonTooltip;
   final bool showBackButton;
@@ -64,7 +76,10 @@ class QaulPageHeader extends StatelessWidget implements PreferredSizeWidget {
       hasSubtitle: subtitle != null && subtitle!.isNotEmpty,
       actions: actions,
       height: height,
-      startInset: leadingVisual == null ? _kTitleFirstStartInset : null,
+      trailingGlyphWidth: trailingGlyphWidth,
+      startInset: leadingVisual == null
+          ? _kTitleFirstStartInset
+          : qaulEdgePadding(leadingVisualInkInset),
       child: Row(
         children: [
           if (leadingVisual != null)

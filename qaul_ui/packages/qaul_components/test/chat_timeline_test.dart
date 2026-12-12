@@ -116,7 +116,8 @@ void main() {
         ),
       );
 
-      // The bubble is wrapped in an Align with Alignment.centerRight for primary.
+      // The bubble is wrapped in an Align with AlignmentDirectional.centerEnd
+      // for primary.
       final align = tester.widget<Align>(
         find
             .ancestor(
@@ -125,7 +126,7 @@ void main() {
             )
             .last,
       );
-      expect(align.alignment, equals(Alignment.centerRight));
+      expect(align.alignment, equals(AlignmentDirectional.centerEnd));
     });
   });
 

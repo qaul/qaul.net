@@ -1,10 +1,17 @@
 import 'package:flutter/material.dart';
 
+import '../../styles/qaul_spacing.dart';
+
 const kQaulSettingsTextColor = Color(0xFF999999);
 const kQaulSettingsDarkHoverColor = Color(0xFF181C1E);
 const kQaulSettingsLightHoverColor = Color(0xFFF2F2F2);
 
-const kQaulSettingsContentPadding = EdgeInsets.fromLTRB(20, 4, 20, 0);
+const kQaulSettingsContentPadding = EdgeInsets.fromLTRB(
+  kQaulPageMargin,
+  4,
+  kQaulPageMargin,
+  0,
+);
 
 Color qaulSettingsItemColor(BuildContext context, {bool selected = false}) {
   if (!selected) return kQaulSettingsTextColor;

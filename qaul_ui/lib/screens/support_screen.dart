@@ -1,6 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:qaul_components/qaul_components.dart'
+    show
+        kQaulPageMargin,
+        kQaulSwitchTrackInset,
+        qaulEdgePadding,
+        qaulTextButtonInset,
+        qaulTrailingTextButtonStyle;
 
 import '../coordinators/email_logging_coordinator/email_logging_coordinator.dart';
 import '../decorators/disabled_state_decorator.dart';
@@ -30,54 +37,73 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
             return Column(
               children: [
                 Expanded(
+                  // Each row is padded itself: the switch's track and the
+                  // button's label, not their boxes, end on the margin.
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+                    padding: const EdgeInsets.symmetric(vertical: 16),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.center,
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(l10n.enableLogging),
-                            PlatformAwareSwitch(
-                              value: emailLogger.loggingEnabled,
-                              onChanged: (val) {
-                                emailLogger.setLoggingEnabled(val, ref: ref);
-                                setState(() {});
-                              },
-                            ),
-                          ],
-                        ),
-                        const Divider(),
-                        if (hasLogs) ...[
-                          Row(
+                        Padding(
+                          padding: const EdgeInsetsDirectional.only(
+                            start: kQaulPageMargin,
+                            end: kQaulPageMargin - kQaulSwitchTrackInset,
+                          ),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.center,
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Expanded(
-                                child: FutureBuilder(
-                                  future: emailLogger.logStorageSize,
-                                  builder: (context, snapshot) {
-                                    final size = snapshot.data ?? '0.0 KB';
-                                    return Text(
-                                      '${l10n.totalLogsSize} $size',
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
-                                    );
-                                  },
-                                ),
-                              ),
-                              TextButton(
-                                child: Text(l10n.deleteLogs),
-                                onPressed: () async {
-                                  await emailLogger.deleteLogs();
-                                  if (!context.mounted) return;
-                                  Navigator.pop(context);
+                              Text(l10n.enableLogging),
+                              PlatformAwareSwitch(
+                                value: emailLogger.loggingEnabled,
+                                onChanged: (val) {
+                                  emailLogger.setLoggingEnabled(val, ref: ref);
+                                  setState(() {});
                                 },
                               ),
                             ],
                           ),
-                        ],
+                        ),
+                        const Divider(
+                          indent: kQaulPageMargin,
+                          endIndent: kQaulPageMargin,
+                        ),
+                        if (hasLogs)
+                          Padding(
+                            padding: EdgeInsetsDirectional.only(
+                              start: kQaulPageMargin,
+                              end: qaulEdgePadding(
+                                qaulTextButtonInset(context),
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Expanded(
+                                  child: FutureBuilder(
+                                    future: emailLogger.logStorageSize,
+                                    builder: (context, snapshot) {
+                                      final size = snapshot.data ?? '0.0 KB';
+                                      return Text(
+                                        '${l10n.totalLogsSize} $size',
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                      );
+                                    },
+                                  ),
+                                ),
+                                TextButton(
+                                  style: qaulTrailingTextButtonStyle(context),
+                                  child: Text(l10n.deleteLogs),
+                                  onPressed: () async {
+                                    await emailLogger.deleteLogs();
+                                    if (!context.mounted) return;
+                                    Navigator.pop(context);
+                                  },
+                                ),
+                              ],
+                            ),
+                          ),
                       ],
                     ),
                   ),
@@ -86,7 +112,7 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
                   child: DisabledStateDecorator(
                     isDisabled: !emailLogger.loggingEnabled,
                     child: Padding(
-                      padding: const EdgeInsets.all(20),
+                      padding: const EdgeInsets.all(kQaulPageMargin),
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         crossAxisAlignment: CrossAxisAlignment.center,

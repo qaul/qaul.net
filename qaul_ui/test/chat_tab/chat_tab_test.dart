@@ -1079,12 +1079,13 @@ void main() {
         expect(Directionality.of(tester.element(menu)), TextDirection.rtl);
         final bubbleRect = tester.getRect(bubble);
         final menuRect = tester.getRect(menu);
-        // The menu keeps 16px from the screen edge, so it may sit inside an
-        // edge-hugging bubble by up to that much.
+        // The conversation mirrors in RTL: sent bubbles sit on the left,
+        // received ones on the right. The menu keeps the page margin from the
+        // screen edge, as the bubbles do, so it lines up with them.
         if (isSent) {
-          expect(menuRect.right, closeTo(bubbleRect.right, 16.5));
+          expect(menuRect.left, closeTo(bubbleRect.left, 0.5));
         } else {
-          expect(menuRect.left, closeTo(bubbleRect.left, 16.5));
+          expect(menuRect.right, closeTo(bubbleRect.right, 0.5));
         }
       },
     );

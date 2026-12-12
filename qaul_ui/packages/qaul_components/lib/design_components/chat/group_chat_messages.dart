@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:utils/utils.dart';
 
+import '../../styles/qaul_spacing.dart';
 import '../users/qaul_avatar.dart';
 import 'message_presentation_meta.dart';
 import 'qaul_chat_bubble.dart';
@@ -114,9 +115,6 @@ class ChatMessageRenderer {
       selectionOutlineOpacity: selectionOutlineOpacity,
       selectionKey: selectionKey,
       child: child,
-      horizontalGutter: mode == ChatRenderMode.group && !presentation.isPrimary
-          ? 0
-          : ChatBubbleStyle.horizontalGutter,
     );
 
     if (mode != ChatRenderMode.group || presentation.isPrimary) {
@@ -229,12 +227,16 @@ class GroupTextMessageItem extends StatelessWidget {
         selectionInset: selectionInset,
         selectionOutlineOpacity: selectionOutlineOpacity,
         selectionKey: selectionKey,
-        horizontalGutter: 0,
       ),
     );
   }
 }
 
+/// Space between the ink of a sender's avatar and the start of their bubble.
+const double kGroupAvatarBubbleGap = 27;
+
+/// An incoming group message: the sender's avatar on the page margin, then
+/// the bubble [kGroupAvatarBubbleGap] after it.
 class GroupMessageShell extends StatelessWidget {
   const GroupMessageShell({
     super.key,
@@ -258,20 +260,20 @@ class GroupMessageShell extends StatelessWidget {
         ? null
         : colorGenerationStrategy(sender!.idBase58);
     return Padding(
-      padding: EdgeInsetsDirectional.only(top: marginTop, start: 14),
+      padding: EdgeInsetsDirectional.only(
+        top: marginTop,
+        start: kQaulPageMargin,
+      ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           SizedBox(
-            width: 40,
+            width: GroupSenderAvatar.size,
             child: showSenderAvatar && sender != null
-                ? Align(
-                    alignment: Alignment.bottomCenter,
-                    child: GroupSenderAvatar(sender: sender!),
-                  )
+                ? GroupSenderAvatar(sender: sender!)
                 : const SizedBox.shrink(),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: kGroupAvatarBubbleGap),
           Flexible(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -279,7 +281,7 @@ class GroupMessageShell extends StatelessWidget {
               children: [
                 if (showSenderName && sender != null)
                   Padding(
-                    padding: const EdgeInsets.only(bottom: 4),
+                    padding: const EdgeInsetsDirectional.only(bottom: 4),
                     child: Text(
                       sender!.name,
                       style: kGroupSenderNameTextStyle.copyWith(
@@ -288,7 +290,9 @@ class GroupMessageShell extends StatelessWidget {
                       textScaler: textScaler,
                     ),
                   ),
-                child,
+                // The gap above already separates the bubble from the
+                // avatar.
+                ChatBubbleGutter(start: 0, child: child),
               ],
             ),
           ),
@@ -303,11 +307,13 @@ class GroupSenderAvatar extends StatelessWidget {
 
   final QaulGroupMessageSender sender;
 
+  static const double size = 28;
+
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      width: 28,
-      height: 28,
+      width: size,
+      height: size,
       child: QaulAvatarBadge(
         size: QaulAvatarSize.tiny,
         isVisible: sender.isConnected,

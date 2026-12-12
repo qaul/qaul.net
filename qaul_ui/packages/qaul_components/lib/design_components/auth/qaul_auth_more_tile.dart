@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../../l10n/qaul_components_localizations.dart';
 import '../../l10n/qaul_components_localizations_en.dart';
+import '../../styles/qaul_spacing.dart';
 import 'qaul_auth_tokens.dart';
+
+const double _kChevronSize = 24;
 
 class QaulAuthMoreTile extends StatelessWidget {
   const QaulAuthMoreTile({super.key, required this.onTap});
@@ -20,7 +23,11 @@ class QaulAuthMoreTile extends StatelessWidget {
       child: SizedBox(
         height: kQaulAuthMoreRowHeight,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
+          // The glyphs' ink, not their em boxes, is on the margin.
+          padding: EdgeInsetsDirectional.only(
+            start: qaulEdgePadding(qaulIconInkInset(kQaulAuthIconSize)),
+            end: qaulEdgePadding(qaulIconInkInset(_kChevronSize)),
+          ),
           child: Row(
             children: [
               Icon(
@@ -38,6 +45,7 @@ class QaulAuthMoreTile extends StatelessWidget {
               Icon(
                 Icons.keyboard_arrow_down,
                 color: secondaryColor,
+                size: _kChevronSize,
               ),
             ],
           ),

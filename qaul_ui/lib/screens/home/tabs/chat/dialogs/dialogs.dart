@@ -11,7 +11,7 @@ class _CreateNewRoomDialog extends StatelessWidget {
       title: AppLocalizations.of(context)!.newChatTooltip,
       builder: (_, users) {
         return ListView.separated(
-          padding: const EdgeInsets.all(8),
+          padding: const EdgeInsets.symmetric(vertical: 8),
           itemCount: users.length + 1,
           separatorBuilder: (_, _) => const Divider(height: 12.0),
           itemBuilder: (context, i) {
@@ -50,7 +50,10 @@ class _CreateGroupListItem extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+        padding: const EdgeInsets.symmetric(
+          horizontal: kQaulPageMargin,
+          vertical: 8,
+        ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
@@ -58,7 +61,11 @@ class _CreateGroupListItem extends StatelessWidget {
               alignment: AlignmentDirectional.topStart,
               children: [
                 QaulAvatar.groupSmall(),
-                const Icon(Icons.add, size: 12),
+                const QaulIconInk(
+                  Icons.add,
+                  size: 12,
+                  inkFraction: QaulGlyphInk.addOrClose,
+                ),
               ],
             ),
             const SizedBox(width: 20),
@@ -97,7 +104,10 @@ class _CreateNewGroupDialog extends HookConsumerWidget {
         isLoading: loading.value,
         backgroundColor: Colors.black38,
         child: ListView(
-          padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 8),
+          padding: const EdgeInsets.symmetric(
+            horizontal: kQaulPageMargin,
+            vertical: 8,
+          ),
           children: [
             const SizedBox(height: 140, width: double.maxFinite),
             QaulAvatar.groupLarge(),
@@ -189,9 +199,28 @@ class _InviteUsersToGroupDialogState
     extends ConsumerState<InviteUsersToGroupDialog> {
   final selected = <User>{};
 
+  /// Space between the floating Invite button and the bottom edge.
+  static const _inviteButtonBottom = 8.0;
+  final _inviteButtonKey = GlobalKey();
+
+  /// The Invite button's laid-out height, so that the list's last row can
+  /// scroll clear of it at any text scale.
+  double _inviteButtonHeight = 0;
+
+  void _measureInviteButton() {
+    if (!mounted) return;
+    final height = _inviteButtonKey.currentContext?.size?.height ?? 0;
+    if (height != _inviteButtonHeight) {
+      setState(() => _inviteButtonHeight = height);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _measureInviteButton(),
+    );
     return SearchUserDecorator(
       title: AppLocalizations.of(context)!.inviteUser,
       builder: (_, users) {
@@ -202,7 +231,12 @@ class _InviteUsersToGroupDialogState
           child: Stack(
             children: [
               ListView.separated(
-                padding: const EdgeInsets.fromLTRB(0, 8, 0, 72),
+                padding: EdgeInsets.fromLTRB(
+                  0,
+                  8,
+                  0,
+                  _inviteButtonHeight + 2 * _inviteButtonBottom,
+                ),
                 itemCount: users.length,
                 separatorBuilder: (_, _) => const Divider(height: 12.0),
                 itemBuilder: (context, i) {
@@ -217,6 +251,8 @@ class _InviteUsersToGroupDialogState
                       setState(() => selected.add(usr));
                     },
                     trailingIcon: Checkbox(
+                      materialTapTargetSize: MaterialTapTargetSize.padded,
+                      visualDensity: VisualDensity.standard,
                       value: selected.contains(usr),
                       onChanged: (ok) {
                         if (ok ?? false) {
@@ -226,14 +262,20 @@ class _InviteUsersToGroupDialogState
                         setState(() => selected.remove(usr));
                       },
                     ),
+                    // The box, not its tap target, ends on the margin.
+                    trailingInkInset: qaulCentredInkInset(
+                      slotWidth: kMinInteractiveDimension,
+                      inkWidth: Checkbox.width,
+                    ),
                   );
                 },
               ),
               Positioned.directional(
                 textDirection: Directionality.of(context),
-                end: 12,
-                bottom: 8,
+                end: kQaulPageMargin,
+                bottom: _inviteButtonBottom,
                 child: QaulButton(
+                  key: _inviteButtonKey,
                   backgroundColor: Theme.of(context).scaffoldBackgroundColor,
                   onPressed: () async {
                     final worker = ref.read(qaulWorkerProvider);

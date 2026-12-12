@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
 
+import '../../styles/qaul_spacing.dart';
+
 class QaulFAB extends StatelessWidget {
   const QaulFAB({
     super.key,
@@ -47,3 +49,27 @@ class QaulFAB extends StatelessWidget {
     );
   }
 }
+
+/// [FloatingActionButtonLocation.endFloat] with the button on the page
+/// margin instead of Material's [kFloatingActionButtonMargin].
+class _QaulEndFloatFabLocation extends FloatingActionButtonLocation {
+  const _QaulEndFloatFabLocation();
+
+  @override
+  Offset getOffset(ScaffoldPrelayoutGeometry scaffoldGeometry) {
+    final offset = FloatingActionButtonLocation.endFloat.getOffset(
+      scaffoldGeometry,
+    );
+    const delta = kQaulPageMargin - kFloatingActionButtonMargin;
+    return switch (scaffoldGeometry.textDirection) {
+      TextDirection.ltr => offset.translate(-delta, 0),
+      TextDirection.rtl => offset.translate(delta, 0),
+    };
+  }
+
+  @override
+  String toString() => 'qaulFabLocation';
+}
+
+/// Where a [QaulFAB] goes in a [Scaffold].
+const FloatingActionButtonLocation qaulFabLocation = _QaulEndFloatFabLocation();

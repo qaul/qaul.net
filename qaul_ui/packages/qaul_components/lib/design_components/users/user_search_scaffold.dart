@@ -1,7 +1,12 @@
 import 'package:flutter/material.dart';
 
-/// Shell for screens that search users: optional [title] app bar, search field,
-/// and a [body] driven by the parent (list, loading, etc.).
+import '../shell/qaul_header_bar.dart';
+import '../shell/qaul_page_header.dart';
+import '../shell/qaul_search_field.dart';
+
+/// Shell for screens that search users: optional [title] header (with a back
+/// button), search field, and a [body] driven by the parent (list, loading,
+/// etc.).
 class UserSearchScaffold extends StatelessWidget {
   const UserSearchScaffold({
     super.key,
@@ -10,13 +15,11 @@ class UserSearchScaffold extends StatelessWidget {
     required this.onClear,
     required this.body,
     this.title,
-    this.leading,
     this.controller,
   });
 
   final String? title;
   final String searchHint;
-  final Widget? leading;
   final TextEditingController? controller;
   final ValueChanged<String> onQueryChanged;
   final VoidCallback onClear;
@@ -24,71 +27,53 @@ class UserSearchScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final hasTitle = title != null;
+    final title = this.title;
     final topPadding = MediaQuery.paddingOf(context).top;
     final searchHeight = Theme.of(context).platform == TargetPlatform.iOS
         ? 44.0
         : 40.0;
-    final searchBar = PreferredSize(
-      preferredSize: Size(
-        double.maxFinite,
-        searchHeight + (hasTitle ? 0 : topPadding),
-      ),
-      child: SafeArea(
-        top: !hasTitle,
-        bottom: false,
-        left: false,
-        right: false,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          child: SizedBox(
-            height: searchHeight,
-            child: TextField(
-              controller: controller,
-              decoration: InputDecoration(
-                prefixIconConstraints: const BoxConstraints(
-                  minWidth: 40,
-                  minHeight: 40,
-                ),
-                prefixIcon: const SizedBox(
-                  width: 40,
-                  child: Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: Icon(Icons.search),
-                  ),
-                ),
-                hintText: searchHint,
-                border: const UnderlineInputBorder(),
-                focusedBorder: const UnderlineInputBorder(
-                  borderSide: BorderSide(color: Colors.white),
-                ),
-                suffixIcon: IconButton(
-                  onPressed: () {
-                    controller?.clear();
-                    onClear();
-                  },
-                  splashRadius: 16,
-                  padding: EdgeInsets.zero,
-                  alignment: AlignmentDirectional.centerEnd,
-                  icon: const Icon(Icons.clear_rounded),
-                ),
-              ),
-              onChanged: onQueryChanged,
-            ),
-          ),
+    final searchBar = SafeArea(
+      top: title == null,
+      bottom: false,
+      left: false,
+      right: false,
+      child: SizedBox(
+        height: searchHeight,
+        child: QaulSearchField(
+          controller: controller,
+          hintText: searchHint,
+          iconSlotHeight: searchHeight,
+          focusedBorderSide: const BorderSide(color: Colors.white),
+          onChanged: onQueryChanged,
+          onClear: onClear,
         ),
       ),
     );
 
+    if (title == null) {
+      return Scaffold(
+        appBar: PreferredSize(
+          preferredSize: Size(double.maxFinite, searchHeight + topPadding),
+          child: searchBar,
+        ),
+        body: body,
+      );
+    }
+
+    final headerHeight = qaulHeaderHeight(MediaQuery.textScalerOf(context));
     return Scaffold(
-      appBar: !hasTitle
-          ? searchBar
-          : AppBar(
-              title: Text(title!),
-              centerTitle: false,
-              leading: leading,
-              bottom: searchBar,
-            ),
+      appBar: PreferredSize(
+        preferredSize: Size(
+          double.maxFinite,
+          topPadding + headerHeight + searchHeight,
+        ),
+        child: Column(
+          children: [
+            QaulPageHeader(title: title, height: headerHeight),
+            searchBar,
+          ],
+        ),
+      ),
       body: body,
     );
   }

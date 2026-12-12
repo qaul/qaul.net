@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../../styles/qaul_spacing.dart';
+import '../shell/qaul_edge_controls.dart';
 import 'qaul_settings_tokens.dart';
+
+const double _kCheckSize = 20;
 
 class QaulSettingsOptionItem extends StatefulWidget {
   const QaulSettingsOptionItem({
@@ -26,7 +30,6 @@ class _QaulSettingsOptionItemState extends State<QaulSettingsOptionItem> {
     final isIOS = Theme.of(context).platform == TargetPlatform.iOS;
     final verticalPadding = isIOS ? 2.0 : 4.0;
     final rowHeight = isIOS ? 44.0 : 48.0;
-    const horizontalPadding = 20.0;
     final letterSpacing = isIOS ? 1.0 : 1.8;
     final isActive = widget.selected || _isHovered;
 
@@ -42,7 +45,7 @@ class _QaulSettingsOptionItemState extends State<QaulSettingsOptionItem> {
           child: SizedBox(
             height: rowHeight,
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: horizontalPadding),
+              padding: const EdgeInsets.symmetric(horizontal: kQaulPageMargin),
               child: Row(
                 children: [
                   Expanded(
@@ -58,11 +61,15 @@ class _QaulSettingsOptionItemState extends State<QaulSettingsOptionItem> {
                       ),
                     ),
                   ),
+                  // The check's ink, not its em box, ends on the margin.
                   if (widget.selected)
-                    Icon(
+                    QaulIconInk(
                       Icons.check,
-                      size: 20,
+                      size: _kCheckSize,
                       color: qaulSettingsItemColor(context, selected: true),
+                      trimStart: false,
+                      trimEnd: true,
+                      inkFraction: QaulGlyphInk.searchOrCheck,
                     ),
                 ],
               ),

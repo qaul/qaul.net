@@ -1,5 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:qaul_components/qaul_components.dart'
+    show
+        QaulAlertDialog,
+        QaulGlyphInk,
+        QaulIconButton,
+        qaulEdgePadding,
+        qaulIconInkInset;
 
 import 'widgets.dart';
 
@@ -23,12 +30,25 @@ class QaulDialog extends HookConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return AlertDialog(
+    return QaulAlertDialog(
+      // The close cross's ink, not its tap target, ends on the margin.
+      titleEndPadding: qaulEdgePadding(
+        QaulIconButton.inkInset(
+          glyphInkInset: qaulIconInkInset(
+            24,
+            fraction: QaulGlyphInk.crossRounded,
+          ),
+        ),
+      ),
       title: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           title != null ? Text(title!) : const SizedBox(),
-          IconButtonFactory.close(),
+          QaulIconButton(
+            icon: const Icon(Icons.close_rounded),
+            tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+            onPressed: () => Navigator.maybePop(context),
+          ),
         ],
       ),
       content: Column(

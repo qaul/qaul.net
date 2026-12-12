@@ -37,7 +37,6 @@ class _MessageInfoSheet extends StatelessWidget {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final size = MediaQuery.sizeOf(context);
-    const horizontalPadding = 20.0;
 
     return SizedBox(
       key: const ValueKey('message-info-sheet'),
@@ -47,35 +46,42 @@ class _MessageInfoSheet extends StatelessWidget {
         color: colorScheme.surface,
         child: SingleChildScrollView(
           child: Padding(
-            padding: EdgeInsets.fromLTRB(
-              horizontalPadding,
-              24,
-              horizontalPadding,
-              32,
-            ),
+            // Rows pad themselves; the close cross, not its tap target, ends
+            // on the margin.
+            padding: const EdgeInsets.only(top: 24, bottom: 32),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        'Info',
-                        style: theme.textTheme.headlineMedium?.copyWith(
-                          color: colorScheme.onSurface,
-                          fontWeight: FontWeight.w400,
-                        ),
+                Padding(
+                  padding: EdgeInsetsDirectional.only(
+                    start: kQaulPageMargin,
+                    end: qaulEdgePadding(
+                      QaulIconButton.inkInset(
+                        iconSize: QaulCloseCross.defaultSize.width,
+                        glyphInkInset: 0,
                       ),
                     ),
-                    IconButton(
-                      key: const ValueKey('close-message-info'),
-                      tooltip: 'Close',
-                      onPressed: onClosePressed,
-                      padding: EdgeInsets.zero,
-                      alignment: AlignmentDirectional.centerEnd,
-                      icon: const QaulCloseCross(),
-                    ),
-                  ],
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Info',
+                          style: theme.textTheme.headlineMedium?.copyWith(
+                            color: colorScheme.onSurface,
+                            fontWeight: FontWeight.w400,
+                          ),
+                        ),
+                      ),
+                      QaulIconButton(
+                        key: const ValueKey('close-message-info'),
+                        tooltip: 'Close',
+                        onPressed: onClosePressed,
+                        iconSize: QaulCloseCross.defaultSize.width,
+                        icon: const QaulCloseCross(),
+                      ),
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 28),
                 _MessageInfoRow(label: 'Sender', value: senderName),
@@ -132,7 +138,10 @@ class _MessageInfoRow extends StatelessWidget {
       style: textTheme.bodyMedium?.copyWith(color: colorScheme.onSurface),
     );
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
+      padding: const EdgeInsets.symmetric(
+        horizontal: kQaulPageMargin,
+        vertical: 8,
+      ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

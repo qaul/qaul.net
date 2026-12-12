@@ -80,10 +80,15 @@ class AccountManagementCoordinator {
     final account = await showDialog<LocalAccount>(
       context: context,
       builder: (dialogContext) => SimpleDialog(
-        title: const Text('Select account'),
+        titlePadding: kQaulSimpleDialogTitlePadding,
+        title: const Padding(
+          padding: EdgeInsets.symmetric(horizontal: kQaulPageMargin),
+          child: Text('Select account'),
+        ),
         children: [
           for (final account in accounts)
             SimpleDialogOption(
+              padding: kQaulSimpleDialogOptionPadding,
               onPressed: () => Navigator.pop(dialogContext, account),
               child: Text(account.username),
             ),
@@ -249,7 +254,7 @@ class AccountManagementCoordinator {
     final controller = TextEditingController();
     return showDialog<String>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => QaulAlertDialog(
         title: const Text('Password'),
         content: TextField(
           controller: controller,

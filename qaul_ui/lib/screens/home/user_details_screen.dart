@@ -5,6 +5,7 @@ import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:qaul_components/qaul_components.dart' show kQaulPageMargin;
 import 'package:qaul_rpc/qaul_rpc.dart';
 import 'package:utils/utils.dart';
 
@@ -57,9 +58,9 @@ class UserDetailsScreen extends HookConsumerWidget {
       appBar: qaulPageAppBar(context, title: l10n.usersNavButtonTooltip),
       body: ListView(
         padding: EdgeInsets.fromLTRB(
-          20 + MediaQuery.of(context).viewPadding.left,
+          kQaulPageMargin + MediaQuery.of(context).viewPadding.left,
           Platform.isIOS ? 20 : 32,
-          20 + MediaQuery.of(context).viewPadding.right,
+          kQaulPageMargin + MediaQuery.of(context).viewPadding.right,
           8 + MediaQuery.of(context).viewPadding.bottom,
         ),
         children: [

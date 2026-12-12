@@ -55,9 +55,13 @@ Widget _footer({TextEditingController? controller, bool menuOpen = false}) {
 
 /// Header + scrolled timeline + [footer], on the themed chat canvas.
 class _ChatJourneyScreen extends StatelessWidget {
-  const _ChatJourneyScreen({required this.footer});
+  const _ChatJourneyScreen({required this.footer, this.bordered = false});
 
   final Widget footer;
+
+  /// Outlines the screen so it reads as a device frame when several are shown
+  /// next to each other.
+  final bool bordered;
 
   @override
   Widget build(BuildContext context) {
@@ -66,6 +70,9 @@ class _ChatJourneyScreen extends StatelessWidget {
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: widgetbookChatCanvasColor(context),
+          border: bordered
+              ? Border.all(color: Theme.of(context).colorScheme.primary)
+              : null,
         ),
         child: Column(
           children: [
@@ -131,7 +138,7 @@ class _JourneyFrame extends StatelessWidget {
               ),
             ),
           ),
-          Expanded(child: _ChatJourneyScreen(footer: footer)),
+          Expanded(child: _ChatJourneyScreen(footer: footer, bordered: true)),
         ],
       ),
     );

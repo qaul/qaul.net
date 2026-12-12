@@ -4,6 +4,9 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../../l10n/qaul_components_localizations.dart';
 import '../../l10n/qaul_components_localizations_en.dart';
 import '../../models/account.dart';
+import '../../styles/qaul_spacing.dart';
+import '../shell/qaul_alert_dialog.dart';
+import '../shell/qaul_edge_controls.dart';
 import '../users/qaul_avatar.dart';
 
 QaulComponentsLocalizations _l10n(BuildContext context) =>
@@ -87,7 +90,10 @@ class QaulAccountLanding extends StatelessWidget {
     return Scaffold(
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 120),
+          padding: const EdgeInsets.symmetric(
+            horizontal: kQaulPageMargin,
+            vertical: 120,
+          ),
           children: [
             const SizedBox(width: double.maxFinite),
             Center(child: SizedBox(width: 320, height: 320, child: logo)),
@@ -212,7 +218,7 @@ class QaulAccountSettingsSection extends StatelessWidget {
       children: [
         if (showHeader) ...[
           _SettingsSectionHeader(
-            icon: const Icon(Icons.supervisor_account_outlined),
+            icon: const QaulIconInk(Icons.supervisor_account_outlined),
             label: labels.accountManageAccount,
           ),
           const SizedBox(height: 8),
@@ -224,6 +230,7 @@ class QaulAccountSettingsSection extends StatelessWidget {
         ),
         _AccountActionTile(
           icon: Icons.file_upload_outlined,
+          iconInkFraction: QaulGlyphInk.fileUploadOutlined,
           label: labels.accountExportAccount,
           onTap: onExportAccount,
         ),
@@ -260,7 +267,7 @@ class QaulAccountHeading extends StatelessWidget {
         _AccountAvatar(account: account),
         Expanded(
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24),
+            padding: const EdgeInsetsDirectional.only(start: 24),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -346,12 +353,16 @@ class _SettingsSectionHeader extends StatelessWidget {
 class _AccountActionTile extends StatelessWidget {
   const _AccountActionTile({
     required this.icon,
+    this.iconInkFraction = kQaulIconLiveAreaInset,
     required this.label,
     this.onTap,
     this.destructive = false,
   });
 
   final IconData icon;
+
+  /// The glyph's ink inset as a fraction of its size; see [QaulGlyphInk].
+  final double iconInkFraction;
   final String label;
   final VoidCallback? onTap;
   final bool destructive;
@@ -365,7 +376,11 @@ class _AccountActionTile extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 10),
         child: Row(
           children: [
-            Icon(icon, color: color),
+            QaulIconInk(
+              icon,
+              color: color,
+              inkFraction: iconInkFraction,
+            ),
             const SizedBox(width: 12),
             Expanded(
               child: Text(
@@ -411,7 +426,7 @@ class QaulRestoreFilePickerDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final labels = _l10n(context);
-    return AlertDialog(
+    return QaulAlertDialog(
       title: Text(labels.accountImportAccount),
       content: Column(
         mainAxisSize: MainAxisSize.min,
@@ -476,7 +491,7 @@ class QaulDeleteAccountExportPromptDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final labels = _l10n(context);
-    return AlertDialog(
+    return QaulAlertDialog(
       title: Text(labels.accountRemoveAccount),
       content: Text(labels.accountDeleteExportPrompt),
       actions: [
@@ -547,7 +562,7 @@ class _QaulPasswordDialogState extends State<QaulPasswordDialog> {
   @override
   Widget build(BuildContext context) {
     final labels = _l10n(context);
-    return AlertDialog(
+    return QaulAlertDialog(
       title: Text(labels.accountChangeOrRemovePassword),
       content: TextField(
         controller: _controller,
@@ -596,7 +611,7 @@ class _QaulAccountDialog extends StatelessWidget {
     final primaryColor = primaryIsDestructive
         ? Theme.of(context).colorScheme.error
         : null;
-    return AlertDialog(
+    return QaulAlertDialog(
       title: Text(title),
       content: Text(message),
       actions: [
