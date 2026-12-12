@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:qaul_components/qaul_components.dart' show kQaulPageMargin;
 import 'package:url_launcher/url_launcher.dart';
 
 import '../helpers/navigation_helper.dart';
@@ -20,7 +21,10 @@ class AboutScreen extends StatelessWidget {
       title: l10n.about,
       body: SingleChildScrollView(
         child: Padding(
-          padding: const EdgeInsets.all(24.0),
+          padding: const EdgeInsets.symmetric(
+            horizontal: kQaulPageMargin,
+            vertical: 24,
+          ),
           child: Column(
             children: [
               SvgPicture.asset('assets/logo/logo.svg', width: 200, height: 200),

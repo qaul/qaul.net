@@ -151,6 +151,7 @@ class _PublicTabViewState extends ConsumerState<_PublicTabView> {
         showBackButton: false,
       ),
       resizeToAvoidBottomInset: true,
+      floatingActionButtonLocation: qaulFabLocation,
       floatingActionButton: QaulFAB(
         onPressed: () async {
           widget.disablePageViewScroll.value = true;
@@ -244,7 +245,13 @@ class _CreatePublicMessage extends HookConsumerWidget {
     final l10n = AppLocalizations.of(context)!;
     return Container(
       height: 200,
-      padding: const EdgeInsets.all(20),
+      // The send glyph's ink, not its em box, ends on the margin.
+      padding: EdgeInsetsDirectional.fromSTEB(
+        kQaulPageMargin,
+        kQaulPageMargin,
+        qaulEdgePadding(qaulIconInkInset(24, fraction: QaulGlyphInk.sendEnd)),
+        kQaulPageMargin,
+      ),
       decoration: const BoxDecoration(
         border: Border(top: BorderSide(color: Colors.grey)),
       ),
@@ -269,10 +276,10 @@ class _CreatePublicMessage extends HookConsumerWidget {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.only(left: 12, bottom: 12),
+            padding: const EdgeInsetsDirectional.only(start: 12, bottom: 12),
             child: GestureDetector(
               onTap: sendMessage,
-              child: const Icon(Icons.send),
+              child: const Icon(Icons.send, size: 24),
             ),
           ),
         ],

@@ -15,10 +15,14 @@ import 'package:qaul_components/qaul_components.dart'
         kQaulPageHeaderControlColor,
         kQaulHeaderVisualTitleGap,
         kQaulPageHeaderIconSize,
+        kQaulPageMargin,
+        qaulEdgePadding,
         qaulHeaderHeight,
+        qaulIconInkInset,
         QaulAvatar,
         QaulAvatarBadge,
         QaulAvatarSize,
+        QaulGlyphInk,
         QaulPageHeader;
 import 'package:qaul_rpc/qaul_rpc.dart';
 import 'package:utils/utils.dart';

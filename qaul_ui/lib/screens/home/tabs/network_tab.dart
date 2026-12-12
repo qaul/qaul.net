@@ -66,12 +66,24 @@ class _AvailableConnectionsTable extends ConsumerWidget {
         style: theme.headlineSmall);
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16.0),
+      padding: const EdgeInsets.symmetric(horizontal: kQaulPageMargin),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            children: [Icon(icon, size: 32), const SizedBox(width: 8), header],
+            children: [
+              QaulIconInk(
+                icon,
+                size: 32,
+                inkFraction: switch (type) {
+                  ConnectionType.ble => QaulGlyphInk.bluetooth,
+                  ConnectionType.lan => QaulGlyphInk.wifi,
+                  _ => kQaulIconLiveAreaInset,
+                },
+              ),
+              const SizedBox(width: 8),
+              header,
+            ],
           ),
           const SizedBox(height: 12),
           users.isEmpty

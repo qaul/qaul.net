@@ -29,6 +29,7 @@ export 'design_components/chat/group_chat_messages.dart'
         DirectTextMessageItem,
         GroupMessageShell,
         GroupSenderAvatar,
+        kGroupAvatarBubbleGap,
         GroupTextMessageItem,
         MessagePresentation,
         QaulGroupMessageSender;
@@ -43,13 +44,17 @@ export 'design_components/chat/room_meta_message.dart';
 export 'design_components/settings/qaul_settings_menu_item.dart';
 export 'design_components/settings/qaul_settings_option_item.dart';
 export 'design_components/settings/qaul_settings_tokens.dart';
+export 'design_components/shell/qaul_alert_dialog.dart';
 export 'design_components/shell/qaul_close_cross.dart';
+export 'design_components/shell/qaul_edge_controls.dart';
 export 'design_components/shell/qaul_fab.dart';
 export 'design_components/shell/qaul_header_bar.dart';
 export 'design_components/shell/qaul_header_glyphs.dart';
 export 'design_components/shell/qaul_loading_indicator.dart';
 export 'design_components/shell/qaul_navbar.dart';
 export 'design_components/shell/qaul_page_header.dart';
+export 'design_components/shell/qaul_popup_menu.dart';
+export 'design_components/shell/qaul_search_field.dart';
 export 'design_components/shell/search_scaffold.dart';
 export 'design_components/users/qaul_avatar.dart';
 export 'design_components/users/user_search_scaffold.dart';
@@ -65,4 +70,5 @@ export 'styles/chat_surface_shadows.dart';
 export 'styles/qaul_app_theme.dart';
 export 'styles/qaul_color_sheet.dart';
 export 'styles/qaul_emoji.dart';
+export 'styles/qaul_spacing.dart';
 export 'styles/qaul_text_scaler.dart';

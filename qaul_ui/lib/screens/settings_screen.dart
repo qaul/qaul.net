@@ -18,6 +18,16 @@ import '../widgets/widgets.dart';
 
 const _kSettingsIconSize = 25.0;
 const _kAccountManagementIconSize = 29.0;
+const _kNodeDeleteIconSize = 20.0;
+
+/// Content of a settings page whose rows end in switches: the switches'
+/// tracks, not their wider boxes, end on the margin.
+const _kSwitchRowsPadding = EdgeInsetsDirectional.fromSTEB(
+  kQaulPageMargin,
+  4,
+  kQaulPageMargin - kQaulSwitchTrackInset,
+  0,
+);
 
 // DTN storage capacity bounds, in MB. libqaul does not validate the value yet,
 // so these are enforced here.
@@ -26,12 +36,19 @@ const _kDtnStorageMaxMb = 100 * 1024;
 const _kDtnStorageDefaultMb = 1024;
 const _kDtnStoragePresetsMb = [256, 512, 1024, 2048, 5120];
 
+/// Space around the settings SVG icons, whose ink fills their view box.
+const _kSettingsSvgPadding = 1.0;
+
+/// Transparent margin of `account_management.png` around its ink: 12 of its
+/// 174 px.
+const _kAccountManagementPngInkInset = _kAccountManagementIconSize * 12 / 174;
+
 class _SettingsAssetIcon extends StatelessWidget {
   const _SettingsAssetIcon(
     this.assetName, {
     this.width = _kSettingsIconSize,
     this.height = _kSettingsIconSize,
-    this.svgPadding = 1,
+    this.svgPadding = _kSettingsSvgPadding,
   });
 
   final String assetName;
@@ -76,6 +93,7 @@ class SettingsScreen extends HookConsumerWidget {
         size: 25,
         color: qaulSettingsItemColor(context, selected: true),
       ),
+      titleIconInkInset: qaulIconInkInset(kQaulPageHeaderIconSize),
       backgroundColor: qaulSettingsBackgroundColor(context),
       bodyAlignment: Alignment.topCenter,
       scrollHorizontalPadding: 0,
@@ -86,6 +104,7 @@ class SettingsScreen extends HookConsumerWidget {
           ValueListenableBuilder<Locale?>(
             valueListenable: UserPrefsHelper.instance.localeNotifier,
             builder: (context, locale, _) => QaulSettingsMenuItem(
+              iconInkInset: _kSettingsSvgPadding,
               icon: const _SettingsAssetIcon(
                 'assets/icons/settings/settings_language.svg',
               ),
@@ -106,6 +125,7 @@ class SettingsScreen extends HookConsumerWidget {
           ValueListenableBuilder<ThemeMode>(
             valueListenable: UserPrefsHelper.instance.themeModeNotifier,
             builder: (context, themeMode, _) => QaulSettingsMenuItem(
+              iconInkInset: _kSettingsSvgPadding,
               icon: const _SettingsAssetIcon(
                 'assets/icons/settings/settings_theme.svg',
               ),
@@ -122,6 +142,7 @@ class SettingsScreen extends HookConsumerWidget {
             ),
           ),
           QaulSettingsMenuItem(
+            iconInkInset: _kSettingsSvgPadding,
             icon: const _SettingsAssetIcon(
               'assets/icons/settings/settings_notificatons.svg',
               width: 23,
@@ -139,12 +160,13 @@ class SettingsScreen extends HookConsumerWidget {
               ),
               title: l10n.notifications,
               child: const Padding(
-                padding: kQaulSettingsContentPadding,
+                padding: _kSwitchRowsPadding,
                 child: _NotificationOptions(),
               ),
             ),
           ),
           QaulSettingsMenuItem(
+            iconInkInset: _kSettingsSvgPadding,
             icon: const _SettingsAssetIcon(
               'assets/icons/settings/settings_network.svg',
               width: 22,
@@ -165,7 +187,14 @@ class SettingsScreen extends HookConsumerWidget {
             ),
           ),
           QaulSettingsMenuItem(
-            icon: const Icon(Icons.sd_storage_outlined, size: _kSettingsIconSize),
+            iconInkInset: qaulIconInkInset(
+              _kSettingsIconSize,
+              fraction: QaulGlyphInk.sdStorageOutlined,
+            ),
+            icon: const Icon(
+              Icons.sd_storage_outlined,
+              size: _kSettingsIconSize,
+            ),
             title: l10n.storage,
             value: dtnConfig == null
                 ? null
@@ -177,6 +206,10 @@ class SettingsScreen extends HookConsumerWidget {
                 Icons.sd_storage_outlined,
                 size: _kSettingsIconSize,
               ),
+              iconInkInset: qaulIconInkInset(
+                kQaulPageHeaderIconSize,
+                fraction: QaulGlyphInk.sdStorageOutlined,
+              ),
               title: l10n.storage,
               child: const Padding(
                 padding: kQaulSettingsContentPadding,
@@ -185,6 +218,7 @@ class SettingsScreen extends HookConsumerWidget {
             ),
           ),
           QaulSettingsMenuItem(
+            iconInkInset: _kAccountManagementPngInkInset,
             icon: const _SettingsAssetIcon(
               'assets/icons/settings/account_management.png',
               width: _kAccountManagementIconSize,
@@ -228,6 +262,7 @@ class SettingsScreen extends HookConsumerWidget {
           ),
           if (Platform.isAndroid)
             QaulSettingsMenuItem(
+              iconInkInset: _kSettingsSvgPadding,
               icon: const _SettingsAssetIcon(
                 'assets/icons/settings/settings_info_privacy.svg',
               ),
@@ -246,6 +281,7 @@ class SettingsScreen extends HookConsumerWidget {
             ),
           if (Platform.isAndroid)
             QaulSettingsMenuItem(
+              iconInkInset: _kSettingsSvgPadding,
               icon: const _SettingsAssetIcon(
                 'assets/icons/settings/settings_info_privacy.svg',
               ),
@@ -271,13 +307,18 @@ class SettingsScreen extends HookConsumerWidget {
 void _pushSettingsDetail(
   BuildContext context, {
   required Widget icon,
+  double iconInkInset = 0,
   required String title,
   required Widget child,
 }) {
   Navigator.of(context).push(
     MaterialPageRoute<void>(
-      builder: (_) =>
-          _SettingsDetailScreen(icon: icon, title: title, child: child),
+      builder: (_) => _SettingsDetailScreen(
+        icon: icon,
+        iconInkInset: iconInkInset,
+        title: title,
+        child: child,
+      ),
     ),
   );
 }
@@ -301,11 +342,15 @@ String _themeLabel(AppLocalizations l10n, ThemeMode mode) {
 class _SettingsDetailScreen extends StatelessWidget {
   const _SettingsDetailScreen({
     required this.icon,
+    this.iconInkInset = 0,
     required this.title,
     required this.child,
   });
 
   final Widget icon;
+
+  /// See [ResponsiveScaffold.titleIconInkInset].
+  final double iconInkInset;
   final String title;
   final Widget child;
 
@@ -319,6 +364,7 @@ class _SettingsDetailScreen extends StatelessWidget {
         data: IconThemeData(color: headerIconColor),
         child: icon,
       ),
+      titleIconInkInset: iconInkInset,
       backgroundColor: qaulSettingsBackgroundColor(context),
       bodyAlignment: Alignment.topCenter,
       scrollHorizontalPadding: 0,
@@ -461,7 +507,7 @@ class _PrivacyPolicyOption extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.center,
             mainAxisAlignment: MainAxisAlignment.start,
             children: [
-              const Icon(Icons.policy),
+              const QaulIconInk(Icons.policy),
               const SizedBox(width: 8),
               Text(l10n.androidPrivacyPolicy),
             ],
@@ -600,10 +646,11 @@ class _NetworkOptions extends HookConsumerWidget {
     return Column(
       children: [
         Padding(
-          padding: kQaulSettingsContentPadding,
+          padding: _kSwitchRowsPadding,
           child: SettingsSection(
             name: l10n.connections,
-            icon: const Icon(Icons.compare_arrows),
+            icon: const QaulIconInk(Icons.compare_arrows),
+            contentEndOverhang: kQaulSwitchTrackInset,
             content: isLoading.value
                 ? const Center(child: CircularProgressIndicator())
                 : Column(
@@ -759,7 +806,7 @@ class _InternetNodesList extends HookConsumerWidget {
 
     if (isLoading.value) {
       return const Padding(
-        padding: EdgeInsets.fromLTRB(28, 24, 28, 0),
+        padding: EdgeInsets.fromLTRB(kQaulPageMargin, 24, kQaulPageMargin, 0),
         child: Align(
           alignment: Alignment.topCenter,
           child: CircularProgressIndicator(),
@@ -775,7 +822,6 @@ class _InternetNodesList extends HookConsumerWidget {
           QaulTable(
             titleIcon: CupertinoIcons.globe,
             title: l10n!.internetNodes,
-            contentPadding: kQaulSettingsContentPadding,
             addRowLabel: l10n.addNodeCTA,
             rowCount: nodes.length,
             onAddRowPressed: () async {
@@ -793,7 +839,14 @@ class _InternetNodesList extends HookConsumerWidget {
               var nodeAddr = node.address;
 
               return ListTile(
-                contentPadding: const EdgeInsets.all(4.0),
+                // The delete glyph's ink, not its tap target, ends on the
+                // margin.
+                contentPadding: EdgeInsetsDirectional.only(
+                  start: kQaulPageMargin,
+                  end: qaulEdgePadding(
+                    QaulIconButton.inkInset(iconSize: _kNodeDeleteIconSize),
+                  ),
+                ),
                 title: Text(
                   node.name.isNotEmpty && node.name != 'undefined'
                       ? node.name
@@ -808,9 +861,8 @@ class _InternetNodesList extends HookConsumerWidget {
                       value: node.isActive,
                       onChanged: (val) => setNodeState(nodeAddr, val),
                     ),
-                    IconButton(
-                      splashRadius: 24,
-                      iconSize: 20,
+                    QaulIconButton(
+                      iconSize: _kNodeDeleteIconSize,
                       icon: const Icon(CupertinoIcons.delete),
                       onPressed: () async => removeNode(nodeAddr),
                     ),
@@ -924,87 +976,101 @@ class _AddNodeDialog extends HookWidget {
     return Form(
       child: Builder(
         builder: (context) {
-          return AlertDialog(
+          return QaulAlertDialog(
             title: Text(l10n.addNodeCTA),
+            // The switch rows reach past the margin by their tracks' inset;
+            // everything else is padded here.
+            contentHorizontalPadding: 0,
             content: SingleChildScrollView(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  // used to force the dialog to fill the available horizontal space
-                  const Row(
-                    mainAxisSize: MainAxisSize.max,
-                    children: [SizedBox(width: double.maxFinite)],
-                  ),
-
-                  TextField(
-                    autofocus: true,
-                    controller: nameCtrl,
-                    decoration: _decoration(l10n.name),
-                    keyboardType: TextInputType.name,
-                  ),
-                  const SizedBox(height: 20),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        isIPv6.value ? '/ip6/' : '/ip4/',
-                        style: _fixedTextStyle,
-                      ),
-                      _spacer,
-                      Expanded(
-                        child: TextFormField(
-                          controller: ipCtrl,
-                          inputFormatters: [
-                            isIPv6.value
-                                ? IPv6TextInputFormatter()
-                                : IPv4TextInputFormatter(),
-                          ],
-                          decoration: _decoration(
-                            'ip',
-                            hint: isIPv6.value
-                                ? '0000:0000:0000:0000:0000:0000:0000:0000'
-                                : '000.000.000.000',
-                          ),
-                          validator: (v) {
-                            if (isIPv6.value
-                                ? isValidIPv6(v)
-                                : isValidIPv4(v)) {
-                              return null;
-                            }
-                            return l10n.invalidIPMessage;
-                          },
-                          keyboardType: isIPv6.value
-                              ? TextInputType.text
-                              : const TextInputType.numberWithOptions(
-                                  decimal: true,
-                                ),
-                          enableInteractiveSelection: false,
-                        ),
-                      ),
-                      if (orientation == Orientation.landscape) ...tcpField,
-                    ],
-                  ),
-                  if (orientation == Orientation.portrait) ...[
-                    const SizedBox(height: 20),
-                    Row(children: tcpField),
-                  ],
-
-                  const SizedBox(height: 8),
-                  const Divider(),
-
                   Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    child: Text(l10n.options, style: ttheme.titleMedium),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: kQaulPageMargin,
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        // used to force the dialog to fill the available horizontal space
+                        const Row(
+                          mainAxisSize: MainAxisSize.max,
+                          children: [SizedBox(width: double.maxFinite)],
+                        ),
+
+                        TextField(
+                          autofocus: true,
+                          controller: nameCtrl,
+                          decoration: _decoration(l10n.name),
+                          keyboardType: TextInputType.name,
+                        ),
+                        const SizedBox(height: 20),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              isIPv6.value ? '/ip6/' : '/ip4/',
+                              style: _fixedTextStyle,
+                            ),
+                            _spacer,
+                            Expanded(
+                              child: TextFormField(
+                                controller: ipCtrl,
+                                inputFormatters: [
+                                  isIPv6.value
+                                      ? IPv6TextInputFormatter()
+                                      : IPv4TextInputFormatter(),
+                                ],
+                                decoration: _decoration(
+                                  'ip',
+                                  hint: isIPv6.value
+                                      ? '0000:0000:0000:0000:0000:0000:0000:0000'
+                                      : '000.000.000.000',
+                                ),
+                                validator: (v) {
+                                  if (isIPv6.value
+                                      ? isValidIPv6(v)
+                                      : isValidIPv4(v)) {
+                                    return null;
+                                  }
+                                  return l10n.invalidIPMessage;
+                                },
+                                keyboardType: isIPv6.value
+                                    ? TextInputType.text
+                                    : const TextInputType.numberWithOptions(
+                                        decimal: true,
+                                      ),
+                                enableInteractiveSelection: false,
+                              ),
+                            ),
+                            if (orientation == Orientation.landscape)
+                              ...tcpField,
+                          ],
+                        ),
+                        if (orientation == Orientation.portrait) ...[
+                          const SizedBox(height: 20),
+                          Row(children: tcpField),
+                        ],
+
+                        const SizedBox(height: 8),
+                        const Divider(),
+
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          child: Text(l10n.options, style: ttheme.titleMedium),
+                        ),
+                      ],
+                    ),
                   ),
-                  SwitchListTile(
+                  _OptionSwitch(
                     value: isIPv6.value,
-                    onChanged: (v) => {isIPv6.value = v},
-                    title: Text(l10n.useIpv6),
+                    onChanged: (v) => isIPv6.value = v,
+                    label: l10n.useIpv6,
                   ),
-                  SwitchListTile(
+                  _OptionSwitch(
                     value: isQuic.value,
-                    onChanged: (v) => {isQuic.value = v},
-                    title: Text(l10n.useQuic),
+                    onChanged: (v) => isQuic.value = v,
+                    label: l10n.useQuic,
                   ),
                 ],
               ),
@@ -1053,6 +1119,34 @@ class _AddNodeDialog extends HookWidget {
     contentPadding: const EdgeInsets.all(12),
     floatingLabelBehavior: FloatingLabelBehavior.always,
   );
+}
+
+/// A labelled switch row in a dialog: one toggle for screen readers, its
+/// label on the margin and its track (not the switch's wider box) ending on
+/// it.
+class _OptionSwitch extends StatelessWidget {
+  const _OptionSwitch({
+    required this.value,
+    required this.onChanged,
+    required this.label,
+  });
+
+  final bool value;
+  final ValueChanged<bool> onChanged;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return SwitchListTile(
+      contentPadding: EdgeInsetsDirectional.only(
+        start: kQaulPageMargin,
+        end: qaulEdgePadding(kQaulSwitchTrackInset),
+      ),
+      title: Text(label),
+      value: value,
+      onChanged: onChanged,
+    );
+  }
 }
 
 class _StorageOptions extends HookConsumerWidget {
@@ -1178,7 +1272,12 @@ class _StorageSizeOption extends StatelessWidget {
               )
             else
               Text(value, style: textTheme.titleMedium),
-            const Icon(Icons.chevron_right),
+            const QaulIconInk(
+              Icons.chevron_right,
+              trimStart: false,
+              trimEnd: true,
+              inkFraction: QaulGlyphInk.chevronRight,
+            ),
           ],
         ),
       ),
@@ -1210,7 +1309,7 @@ class _DtnStorageSizeDialog extends HookWidget {
       );
     }
 
-    return AlertDialog(
+    return QaulAlertDialog(
       title: Text(l10n.dtnStorageSizeTitle),
       content: SingleChildScrollView(
         child: Column(

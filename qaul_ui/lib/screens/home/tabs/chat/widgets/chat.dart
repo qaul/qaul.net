@@ -487,7 +487,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
                       alignRight: alignRight,
                       viewportPadding:
                           MediaQuery.paddingOf(dialogContext) +
-                          const EdgeInsets.all(16),
+                          const EdgeInsets.all(kQaulPageMargin),
                     ),
                     child: menu,
                   ),
@@ -955,7 +955,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
 
     const feedbackWidth = 140.0;
     const feedbackHeight = 52.0;
-    const viewportPadding = 16.0;
+    const viewportPadding = kQaulPageMargin;
     final left = (messageRect.right - feedbackWidth)
         .clamp(
           viewportPadding,

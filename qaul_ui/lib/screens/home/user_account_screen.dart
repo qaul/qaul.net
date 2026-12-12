@@ -30,53 +30,68 @@ class UserAccountScreen extends HookConsumerWidget {
       schedule: const Duration(milliseconds: 1500),
       callback: refreshConnectionData,
       child: ListView(
+        // The storage users table spans the page; everything else is padded.
         padding: MediaQuery.of(
           context,
-        ).viewPadding.add(const EdgeInsets.fromLTRB(16, 8, 16, 8)),
+        ).viewPadding.add(const EdgeInsets.symmetric(vertical: 8)),
         children: [
-          QaulAccountHeading(
-            account: QaulAccountSummary(
-              id: user.idBase58,
-              name: user.name,
-              publicKey: user.keyBase58,
-              hasPassword: user.hasPassword,
+          _padded(
+            QaulAccountHeading(
+              account: QaulAccountSummary(
+                id: user.idBase58,
+                name: user.name,
+                publicKey: user.keyBase58,
+                hasPassword: user.hasPassword,
+              ),
             ),
           ),
           const SizedBox(height: 60),
           const _StorageUsersList(),
           const SizedBox(height: 60),
-          Text('Node Info', style: theme.headlineMedium),
-          const SizedBox(height: 20),
-          Text('Node ID', style: theme.titleLarge),
-          const SizedBox(height: 8),
-          Text(
-            nodeInfo?.idBase58 ?? 'Unknown',
-            style: theme.bodyMedium!.copyWith(fontSize: 12),
-          ),
-          const SizedBox(height: 20),
-          Text(l10n.knownAddresses, style: theme.titleLarge),
-          const SizedBox(height: 8),
-          Table(
-            border: TableBorder.all(),
-            defaultVerticalAlignment: TableCellVerticalAlignment.middle,
-            children: List.generate(
-              nodeInfo?.knownAddresses.length ?? 0,
-              (index) => TableRow(
-                children: [
-                  TableCell(
-                    child: Padding(
-                      padding: const EdgeInsets.all(8.0),
-                      child: Text(nodeInfo!.knownAddresses[index]),
+          _padded(
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text('Node Info', style: theme.headlineMedium),
+                const SizedBox(height: 20),
+                Text('Node ID', style: theme.titleLarge),
+                const SizedBox(height: 8),
+                Text(
+                  nodeInfo?.idBase58 ?? 'Unknown',
+                  style: theme.bodyMedium!.copyWith(fontSize: 12),
+                ),
+                const SizedBox(height: 20),
+                Text(l10n.knownAddresses, style: theme.titleLarge),
+                const SizedBox(height: 8),
+                Table(
+                  border: TableBorder.all(),
+                  defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+                  children: List.generate(
+                    nodeInfo?.knownAddresses.length ?? 0,
+                    (index) => TableRow(
+                      children: [
+                        TableCell(
+                          child: Padding(
+                            padding: const EdgeInsets.all(8.0),
+                            child: Text(nodeInfo!.knownAddresses[index]),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ],
       ),
     );
   }
+
+  static Widget _padded(Widget child) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: kQaulPageMargin),
+    child: child,
+  );
 }
 
 class _StorageUsersList extends HookConsumerWidget {
@@ -136,11 +151,11 @@ class _StorageUsersList extends HookConsumerWidget {
           var user = config!.users[i];
           return QaulListTile.user(
             user,
-            trailingIcon: IconButton(
-              splashRadius: 20,
+            trailingIcon: QaulIconButton(
               icon: const Icon(CupertinoIcons.delete),
               onPressed: () => removeUser(user.id),
             ),
+            trailingInkInset: QaulIconButton.inkInset(),
             nameTapRoutesToDetailsScreen: true,
           );
         },

@@ -3,56 +3,17 @@ import 'package:flutter/material.dart';
 import '../../l10n/qaul_components_l10n_ext.dart';
 import '../shell/qaul_header_bar.dart';
 import '../shell/qaul_header_glyphs.dart';
+import '../shell/qaul_popup_menu.dart';
 import '../users/qaul_avatar.dart';
 
 const double kChatHeaderToolbarHeight = kQaulHeaderHeight;
 const double kChatHeaderAvatarSize = 40;
-const double _kControlTapTargetSize = 40;
-// Penpot: the dots' right edge sits 18 from the screen edge, i.e. 10 inside
-// the tap target given the header's 8 px trailing inset.
-const double _kMenuGlyphEndInset = 10;
 
 class ChatHeaderMenuEntry {
   const ChatHeaderMenuEntry({required this.id, required this.label});
 
   final String id;
   final String label;
-}
-
-class _ChatHeaderOverflowMenuButton extends StatelessWidget {
-  const _ChatHeaderOverflowMenuButton({
-    required this.entries,
-    required this.onSelected,
-  });
-
-  final List<ChatHeaderMenuEntry> entries;
-  final ValueChanged<String> onSelected;
-
-  @override
-  Widget build(BuildContext context) {
-    return PopupMenuButton<String>(
-      key: const ValueKey('chat-header-overflow-menu'),
-      tooltip: MaterialLocalizations.of(context).showMenuTooltip,
-      onSelected: onSelected,
-      itemBuilder: (context) => [
-        for (final entry in entries)
-          PopupMenuItem<String>(value: entry.id, child: Text(entry.label)),
-      ],
-      child: const SizedBox.square(
-        dimension: _kControlTapTargetSize,
-        child: Align(
-          alignment: AlignmentDirectional.centerEnd,
-          child: Padding(
-            padding: EdgeInsetsDirectional.only(end: _kMenuGlyphEndInset),
-            child: QaulHeaderMoreGlyph(
-              key: ValueKey('chat-header-overflow-glyph'),
-              color: kQaulHeaderControlColor,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 class ChatHeader extends StatelessWidget {
@@ -132,9 +93,20 @@ class ChatHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final subtitle = _subtitle(context);
     final menu = menuEntries.isNotEmpty && onMenuSelected != null
-        ? _ChatHeaderOverflowMenuButton(
-            entries: menuEntries,
+        ? QaulHeaderMenuButton<String>(
+            key: const ValueKey('chat-header-overflow-menu'),
+            glyph: const QaulHeaderMoreGlyph(
+              key: ValueKey('chat-header-overflow-glyph'),
+              color: kQaulHeaderControlColor,
+            ),
             onSelected: onMenuSelected!,
+            items: (context) => [
+              for (final entry in menuEntries)
+                QaulPopupMenuItem<String>(
+                  value: entry.id,
+                  child: Text(entry.label),
+                ),
+            ],
           )
         : null;
 
@@ -148,6 +120,7 @@ class ChatHeader extends StatelessWidget {
       applyTopSafeArea: applyTopSafeArea,
       extraTopPadding: extraTopPadding,
       actions: [?menu],
+      trailingGlyphWidth: menu == null ? null : QaulHeaderMoreGlyph.size.width,
       child: Row(
         children: [
           _AvatarWithOnlineBadge(

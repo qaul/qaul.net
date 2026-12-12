@@ -592,6 +592,33 @@ void main() {
   });
 
   group('QaulChatBubble content', () {
+    testWidgets('group avatar starts on the page margin', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: GroupMessageShell(
+              marginTop: 0,
+              sender: const QaulGroupMessageSender(
+                idBase58: 'member',
+                name: 'Member',
+              ),
+              showSenderName: false,
+              showSenderAvatar: true,
+              child: QaulChatBubble(
+                message: _wideBubbleMessage(MessageType.secondary),
+                clock: DateTime(2026, 4, 19, 10, 53),
+              ),
+            ),
+          ),
+        ),
+      );
+      final avatar = tester.getRect(find.byType(GroupSenderAvatar));
+      final bubble = tester.getRect(
+        find.byKey(const ValueKey('chat-bubble-surface')),
+      );
+      expect(avatar.left, closeTo(kQaulPageMargin, 0.1));
+      expect(bubble.left - avatar.right, closeTo(kGroupAvatarBubbleGap, 0.1));
+    });
     testWidgets('caps media bubbles to 76% of each message column', (
       tester,
     ) async {
@@ -603,7 +630,7 @@ void main() {
             find.byKey(const ValueKey('chat-bubble-surface')),
           );
           final expectedWidth = width * ChatBubbleStyle.maxWidthFraction;
-          final gutter = width * ChatBubbleStyle.horizontalGutterFraction;
+          const gutter = ChatBubbleStyle.horizontalGutter;
           expect(bubble.width, closeTo(expectedWidth, 1));
           if (type == MessageType.primary) {
             expect(bubble.right, closeTo(width - gutter, 1));
@@ -623,9 +650,13 @@ void main() {
         final bubble = tester.getRect(
           find.byKey(const ValueKey('chat-bubble-surface')),
         );
-        // GroupMessageShell reserves 12px outside the row, plus its 40px
-        // avatar slot and 8px gap before the actual message column.
-        final groupMessageColumnWidth = width - 12 - 40 - 8;
+        // GroupMessageShell puts the avatar on the page margin, then the
+        // avatar-bubble gap; the bubble adds no gutter of its own there.
+        final groupMessageColumnWidth =
+            width -
+            kQaulPageMargin -
+            GroupSenderAvatar.size -
+            kGroupAvatarBubbleGap;
         expect(
           bubble.width,
           closeTo(

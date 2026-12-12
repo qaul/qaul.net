@@ -87,3 +87,32 @@ TextStyle qaulAuthAccountTextStyle(BuildContext context, {Color? color}) {
     color: color ?? qaulAuthSecondaryTextColor(context),
   );
 }
+
+/// The leading icon of an auth row: start-aligned in a [kQaulAuthIconSize]
+/// slot (a wider icon widens it), so its box starts on the row's edge, then
+/// [gap] before the label.
+class QaulAuthLeadingIcon extends StatelessWidget {
+  const QaulAuthLeadingIcon({
+    super.key,
+    required this.gap,
+    required this.child,
+  });
+
+  final double gap;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsetsDirectional.only(end: gap),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minWidth: kQaulAuthIconSize),
+        child: Align(
+          alignment: AlignmentDirectional.centerStart,
+          widthFactor: 1,
+          child: child,
+        ),
+      ),
+    );
+  }
+}

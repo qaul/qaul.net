@@ -161,8 +161,11 @@ class _UsersState extends _BaseTabState<_Users> {
                       content: content,
                       isThreeLine: hasConnections,
                       trailingIcon: (user.isVerified ?? false)
-                          ? const Icon(Icons.verified_user)
+                          ? const Icon(Icons.verified_user, size: 24)
                           : const SizedBox(),
+                      trailingInkInset: (user.isVerified ?? false)
+                          ? qaulIconInkInset(24)
+                          : 0,
                       tapRoutesToDetailsScreen: true,
                     ),
                   );

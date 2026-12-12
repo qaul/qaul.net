@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 
+import '../../styles/qaul_spacing.dart';
+import '../shell/qaul_edge_controls.dart';
 import 'qaul_auth_tokens.dart';
 
 const double _kAuthHeaderHeight = 82;
 const double _kAuthHeaderDividerWidth = 0.5;
-const double _kAuthHeaderHorizontalPadding = 12;
-const double _kAuthHeaderButtonSize = 48;
+const double _kAuthHeaderIconSize = 30;
 
 class QaulAuthPageScaffold extends StatelessWidget {
   const QaulAuthPageScaffold({
@@ -62,31 +63,32 @@ class _QaulAuthHeader extends StatelessWidget {
           child: IconTheme(
             data: IconThemeData(
               color: qaulAuthSecondaryTextColor(context),
-              size: 30,
+              size: _kAuthHeaderIconSize,
             ),
             child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: _kAuthHeaderHorizontalPadding,
+              // The back arrow's ink, not its tap target, is on the margin.
+              padding: EdgeInsetsDirectional.only(
+                start: qaulEdgePadding(
+                  QaulIconButton.inkInset(
+                    iconSize: _kAuthHeaderIconSize,
+                    glyphInkInset: qaulIconInkInset(
+                      _kAuthHeaderIconSize,
+                      fraction: QaulGlyphInk.arrowBackRounded,
+                    ),
+                  ),
+                ),
+                end: kQaulPageMargin,
               ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  SizedBox.square(
-                    dimension: _kAuthHeaderButtonSize,
-                    child: Center(
-                      child: IconButton(
-                        tooltip: MaterialLocalizations.of(
-                          context,
-                        ).backButtonTooltip,
-                        onPressed: () => Navigator.maybePop(context),
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints.tightFor(
-                          width: _kAuthHeaderButtonSize,
-                          height: _kAuthHeaderButtonSize,
-                        ),
-                        icon: const Icon(Icons.arrow_back_rounded),
-                      ),
-                    ),
+                  QaulIconButton(
+                    tooltip: MaterialLocalizations.of(
+                      context,
+                    ).backButtonTooltip,
+                    onPressed: () => Navigator.maybePop(context),
+                    iconSize: _kAuthHeaderIconSize,
+                    icon: const Icon(Icons.arrow_back_rounded),
                   ),
                   const Spacer(),
                 ],

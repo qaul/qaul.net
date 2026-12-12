@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../shell/qaul_search_field.dart';
+
 /// Scrollable chat room list with an optional search field, pull-to-refresh,
 /// and loading / empty states. Room tiles are built via [itemBuilder].
 class ChatRoomList extends StatelessWidget {
@@ -117,23 +119,12 @@ class _SearchField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 8, 4),
-      child: TextField(
+      padding: const EdgeInsets.only(top: 8, bottom: 4),
+      child: QaulSearchField(
         controller: controller,
-        decoration: InputDecoration(
-          prefixIcon: const Icon(Icons.search),
-          hintText: hint,
-          border: const UnderlineInputBorder(),
-          suffixIcon: IconButton(
-            onPressed: () {
-              controller?.clear();
-              onClear();
-            },
-            splashRadius: 16,
-            icon: const Icon(Icons.clear_rounded),
-          ),
-        ),
+        hintText: hint,
         onChanged: onChanged,
+        onClear: onClear,
       ),
     );
   }

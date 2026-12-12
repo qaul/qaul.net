@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../styles/qaul_spacing.dart';
 import 'qaul_auth_tokens.dart';
 
 class QaulAuthAccountTile extends StatelessWidget {
@@ -23,7 +24,7 @@ class QaulAuthAccountTile extends StatelessWidget {
       child: SizedBox(
         height: kQaulAuthAccountRowHeight,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
+          padding: const EdgeInsets.symmetric(horizontal: kQaulPageMargin),
           child: Row(
             children: [
               avatar,

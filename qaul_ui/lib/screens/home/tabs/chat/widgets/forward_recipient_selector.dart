@@ -1,5 +1,8 @@
 part of 'chat.dart';
 
+/// Size of the icons in the forward picker's rows and section headers.
+const double _kIconSize = 24;
+
 class _ForwardRecipientSelectorScreen extends StatefulHookConsumerWidget {
   const _ForwardRecipientSelectorScreen({
     required this.defaultUser,
@@ -107,6 +110,7 @@ class _ForwardRecipientSelectorScreenState
               key: ValueKey('forward-group-${group.idBase58}'),
               onTap: () => _selectRoom(group),
               trailingIcon: const Icon(Icons.radio_button_unchecked),
+              trailingInkInset: qaulIconInkInset(_kIconSize),
             ),
             const Divider(height: 12),
           ],
@@ -123,6 +127,7 @@ class _ForwardRecipientSelectorScreenState
       onTap: canOpenUser ? () => _selectUser(user) : null,
       avatarTapRoutesToDetailsScreen: false,
       trailingIcon: const Icon(Icons.radio_button_unchecked),
+      trailingInkInset: qaulIconInkInset(_kIconSize),
     );
   }
 
@@ -231,13 +236,28 @@ class _ForwardRecipientSectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 20, 8, 8),
+      // The toggle's glyph, not its tap target, ends on the margin.
+      padding: EdgeInsetsDirectional.fromSTEB(
+        kQaulPageMargin,
+        20,
+        qaulEdgePadding(
+          QaulIconButton.inkInset(
+            glyphInkInset: qaulIconInkInset(
+              _kIconSize,
+              fraction: isSearchVisible
+                  ? QaulGlyphInk.addOrClose
+                  : QaulGlyphInk.searchOrCheck,
+            ),
+          ),
+        ),
+        8,
+      ),
       child: Row(
         children: [
           Expanded(
             child: Text(label, style: Theme.of(context).textTheme.titleSmall),
           ),
-          IconButton(
+          QaulIconButton(
             key: ValueKey(
               'forward-${label == 'Groups' ? 'group' : 'user'}-search-toggle',
             ),
@@ -270,21 +290,13 @@ class _ForwardRecipientSearchField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 8, 8),
-      child: TextField(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: QaulSearchField(
         controller: controller,
         focusNode: focusNode,
-        decoration: InputDecoration(
-          prefixIcon: const Icon(Icons.search),
-          hintText: hintText,
-          border: const UnderlineInputBorder(),
-          suffixIcon: IconButton(
-            onPressed: onClear,
-            splashRadius: 16,
-            icon: const Icon(Icons.clear_rounded),
-          ),
-        ),
+        hintText: hintText,
         onChanged: onChanged,
+        onClear: onClear,
       ),
     );
   }

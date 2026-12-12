@@ -8,6 +8,7 @@ class QaulListTile extends StatelessWidget {
     this.content,
     this.trailingIcon,
     this.trailingMetadata,
+    this.trailingInkInset = 0,
     this.onTap,
     this.useUserColorOnName = false,
     this.tapRoutesToDetailsScreen = false,
@@ -24,6 +25,7 @@ class QaulListTile extends StatelessWidget {
     Widget? content,
     Widget? trailingIcon,
     Widget? trailingMetadata,
+    double trailingInkInset = 0,
     VoidCallback? onTap,
     bool isThreeLine = false,
     bool useUserColorOnName = false,
@@ -39,6 +41,7 @@ class QaulListTile extends StatelessWidget {
       content: content,
       trailingIcon: trailingIcon,
       trailingMetadata: trailingMetadata,
+      trailingInkInset: trailingInkInset,
       onTap: onTap,
       tapRoutesToDetailsScreen: tapRoutesToDetailsScreen,
       nameTapRoutesToDetailsScreen: nameTapRoutesToDetailsScreen,
@@ -55,6 +58,7 @@ class QaulListTile extends StatelessWidget {
     Widget? content,
     Widget? trailingIcon,
     Widget? trailingMetadata,
+    double trailingInkInset = 0,
     VoidCallback? onTap,
     bool isThreeLine = false,
     bool useUserColorOnName = false,
@@ -66,6 +70,7 @@ class QaulListTile extends StatelessWidget {
       content: content,
       trailingIcon: trailingIcon,
       trailingMetadata: trailingMetadata,
+      trailingInkInset: trailingInkInset,
       onTap: onTap,
       useUserColorOnName: useUserColorOnName,
       tapRoutesToDetailsScreen: false,
@@ -83,6 +88,11 @@ class QaulListTile extends StatelessWidget {
   final Widget? trailingIcon;
 
   final Widget? trailingMetadata;
+
+  /// Space between the trailing widget's box and its ink on the end side (a
+  /// glyph's margin, an icon button's padding): the tile's end padding gives
+  /// way to it so that the ink ends on the margin.
+  final double trailingInkInset;
 
   /// Override the behavior of tapping this tile, regardless of the value of [tapRoutesToDetailsScreen]
   final VoidCallback? onTap;
@@ -184,11 +194,24 @@ class QaulListTile extends StatelessWidget {
     if (content != null && isContentSelectable) {
       contentWidget = SelectionArea(child: content!);
     }
+    if (contentWidget != null && trailingMetadata != null) {
+      // The content runs under the trailing metadata; only the metadata's
+      // glyph may reach into the end padding.
+      contentWidget = Padding(
+        padding: EdgeInsetsDirectional.only(end: trailingInkInset),
+        child: contentWidget,
+      );
+    }
 
     return InkWell(
       onTap: onTap ?? onTapFallback,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+        padding: EdgeInsetsDirectional.only(
+          start: qc.kQaulPageMargin,
+          end: qc.qaulEdgePadding(trailingInkInset),
+          top: 8,
+          bottom: 8,
+        ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

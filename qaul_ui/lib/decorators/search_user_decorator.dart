@@ -8,8 +8,6 @@ import 'package:qaul_rpc/qaul_rpc.dart';
 import '../l10n/app_localizations.dart';
 import '../stores/stores.dart';
 
-import '../widgets/widgets.dart';
-
 typedef SearchUserResultBuilder = Widget Function(
     BuildContext context, List<User> users);
 
@@ -49,7 +47,6 @@ class SearchUserDecorator extends HookConsumerWidget {
     final l10n = AppLocalizations.of(context)!;
     return UserSearchScaffold(
       title: title,
-      leading: title == null ? null : const IconButtonFactory(),
       searchHint: l10n.searchUser,
       controller: controller,
       onQueryChanged: searchNotifier.setQuery,

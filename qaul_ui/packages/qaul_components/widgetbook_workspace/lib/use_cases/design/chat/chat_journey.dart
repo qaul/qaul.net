@@ -100,7 +100,7 @@ class _ChatJourneyScreen extends StatelessWidget {
                     clock: _journeyClock,
                   ),
                   clock: _journeyClock,
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                  padding: const EdgeInsets.fromLTRB(0, 8, 0, 16),
                 ),
               ),
             ),

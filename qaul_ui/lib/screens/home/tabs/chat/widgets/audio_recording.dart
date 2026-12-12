@@ -1,5 +1,7 @@
 part of 'chat.dart';
 
+const double _kCloseIconSize = 24;
+
 class _RecordAudioDialog extends StatefulHookConsumerWidget {
   const _RecordAudioDialog({
     required this.room,
@@ -86,65 +88,93 @@ class _RecordAudioDialogState extends ConsumerState<_RecordAudioDialog> {
 
   @override
   Widget build(BuildContext context) {
+    // Each part is padded itself: the close cross's ink, not its tap target,
+    // ends on the margin.
     return Padding(
-      padding: const EdgeInsets.all(8),
+      padding: const EdgeInsets.symmetric(vertical: 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           Padding(
-            padding: const EdgeInsets.all(12),
-            child: IconButtonFactory.close(onPressed: onCancelPressed),
+            padding: EdgeInsetsDirectional.only(
+              start: kQaulPageMargin,
+              top: 12,
+              end: qaulEdgePadding(
+                QaulIconButton.inkInset(
+                  glyphInkInset: qaulIconInkInset(
+                    _kCloseIconSize,
+                    fraction: QaulGlyphInk.crossRounded,
+                  ),
+                ),
+              ),
+              bottom: 12,
+            ),
+            child: QaulIconButton(
+              icon: const Icon(Icons.close_rounded),
+              tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+              onPressed: onCancelPressed,
+            ),
           ),
           if (isRecording)
-            Column(
-              mainAxisSize: MainAxisSize.min,
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      Icons.mic_rounded,
-                      size: 28,
-                      color: Colors.redAccent.shade100,
-                    ),
-                    Text(
-                      _messageDuration,
-                    ),
-                  ],
-                ),
-                IconButton(
-                  iconSize: 48,
-                  onPressed: onStopPressed,
-                  color: Colors.redAccent.shade100,
-                  icon: const Icon(Icons.stop_circle_outlined),
-                ),
-              ],
-            ),
-          if (file != null) ...[
-            Row(
-              children: [
-                const SizedBox(width: 20),
-                const Icon(Icons.insert_drive_file_outlined, size: 40),
-                const SizedBox(width: 8),
-                Flexible(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: kQaulPageMargin),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Text(fileSize(file!.lengthSync())),
+                      Icon(
+                        Icons.mic_rounded,
+                        size: 28,
+                        color: Colors.redAccent.shade100,
+                      ),
                       Text(
                         _messageDuration,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
                       ),
                     ],
                   ),
-                ),
-              ],
+                  IconButton(
+                    iconSize: 48,
+                    onPressed: onStopPressed,
+                    color: Colors.redAccent.shade100,
+                    icon: const Icon(Icons.stop_circle_outlined),
+                  ),
+                ],
+              ),
+            ),
+          if (file != null) ...[
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: kQaulPageMargin),
+              child: Row(
+                children: [
+                  const QaulIconInk(Icons.insert_drive_file_outlined, size: 40),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(fileSize(file!.lengthSync())),
+                        Text(
+                          _messageDuration,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
             Padding(
-              padding: const EdgeInsets.only(top: 20),
+              padding: const EdgeInsets.fromLTRB(
+                kQaulPageMargin,
+                20,
+                kQaulPageMargin,
+                0,
+              ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                 children: [

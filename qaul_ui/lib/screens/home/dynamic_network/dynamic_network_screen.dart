@@ -15,7 +15,13 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:hooks_riverpod/legacy.dart';
 import 'package:qaul_components/qaul_components.dart'
-    show kQaulEmojiFontFamilyFallback;
+    show
+        kQaulEmojiFontFamilyFallback,
+        kQaulPageMargin,
+        qaulEdgePadding,
+        qaulIconInkInset,
+        QaulGlyphInk,
+        QaulIconInk;
 import 'package:qaul_rpc/qaul_rpc.dart';
 import 'package:utils/utils.dart';
 

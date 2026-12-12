@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
+import '../../styles/qaul_spacing.dart';
 import 'qaul_settings_tokens.dart';
 
 class QaulSettingsMenuItem extends StatefulWidget {
   const QaulSettingsMenuItem({
     super.key,
     required this.icon,
+    this.iconInkInset = 0,
     required this.title,
     this.value,
     this.enabled = true,
@@ -14,6 +16,10 @@ class QaulSettingsMenuItem extends StatefulWidget {
   });
 
   final Widget icon;
+
+  /// Space between [icon]'s box and its ink on the start side; the item's
+  /// start padding gives way to it so that the ink is on the margin.
+  final double iconInkInset;
   final String title;
   final String? value;
   final bool enabled;
@@ -31,7 +37,6 @@ class _QaulSettingsMenuItemState extends State<QaulSettingsMenuItem> {
   Widget build(BuildContext context) {
     final isIOS = Theme.of(context).platform == TargetPlatform.iOS;
     final rowHeight = isIOS ? 48.0 : 56.0;
-    final horizontalPadding = isIOS ? 20.0 : 28.0;
     final iconBoxSize = isIOS ? 30.0 : 36.0;
     final iconSize = isIOS ? 28.0 : 36.0;
     final gap = isIOS ? 14.0 : 18.0;
@@ -86,24 +91,19 @@ class _QaulSettingsMenuItemState extends State<QaulSettingsMenuItem> {
               return SizedBox(
                 height: rowHeight,
                 child: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
+                  padding: EdgeInsetsDirectional.only(
+                    start: qaulEdgePadding(widget.iconInkInset),
+                    end: kQaulPageMargin,
+                  ),
                   child: Row(
                     children: [
-                      SizedBox(
-                        width: iconBoxSize,
+                      SizedBox.square(
+                        dimension: iconBoxSize,
                         child: Align(
-                          alignment: Alignment.center,
-                          child: SizedBox.square(
-                            dimension: iconBoxSize,
-                            child: Center(
-                              child: IconTheme(
-                                data: IconThemeData(
-                                  color: color,
-                                  size: iconSize,
-                                ),
-                                child: widget.icon,
-                              ),
-                            ),
+                          alignment: AlignmentDirectional.centerStart,
+                          child: IconTheme(
+                            data: IconThemeData(color: color, size: iconSize),
+                            child: widget.icon,
                           ),
                         ),
                       ),

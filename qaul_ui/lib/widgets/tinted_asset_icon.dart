@@ -8,6 +8,7 @@ class QaulTintedAssetIcon extends StatelessWidget {
     required this.height,
     this.color,
     this.svgPadding = 0,
+    this.svgAlignment = AlignmentDirectional.center,
   });
 
   final String assetName;
@@ -15,6 +16,11 @@ class QaulTintedAssetIcon extends StatelessWidget {
   final double height;
   final Color? color;
   final double svgPadding;
+
+  /// Where the SVG sits horizontally inside [svgPadding]: centred, or flush
+  /// with the start or end of the box (taking the whole horizontal padding on
+  /// the other side).
+  final AlignmentDirectional svgAlignment;
 
   @override
   Widget build(BuildContext context) {
@@ -25,7 +31,15 @@ class QaulTintedAssetIcon extends StatelessWidget {
       width: width,
       height: height,
       child: isSvg && svgPadding > 0
-          ? Padding(padding: EdgeInsets.all(svgPadding), child: icon)
+          ? Padding(
+              padding: EdgeInsetsDirectional.fromSTEB(
+                (1 + svgAlignment.start) * svgPadding,
+                svgPadding,
+                (1 - svgAlignment.start) * svgPadding,
+                svgPadding,
+              ),
+              child: icon,
+            )
           : icon,
     );
   }

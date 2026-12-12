@@ -4,6 +4,8 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:logging/logging.dart';
 import 'package:qaul_components/qaul_components.dart'
     show
+        kQaulPageMargin,
+        QaulAlertDialog,
         QaulAuthPageScaffold,
         qaulAuthPrimaryTextColor,
         qaulAuthSecondaryTextColor;
@@ -46,7 +48,12 @@ class CreateAccountScreen extends HookConsumerWidget {
                 scrollbars: false,
               ),
               child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(40, 24, 40, 32),
+                padding: const EdgeInsets.fromLTRB(
+                  kQaulPageMargin,
+                  24,
+                  kQaulPageMargin,
+                  32,
+                ),
                 child: ConstrainedBox(
                   constraints: BoxConstraints(minHeight: constraints.maxHeight),
                   child: Align(
@@ -180,7 +187,7 @@ class CreateAccountScreen extends HookConsumerWidget {
     showDialog(
       context: context,
       builder: (c) {
-        return AlertDialog(
+        return QaulAlertDialog(
           title: Text(AppLocalizations.of(context)!.timeoutErrorMessage),
           content: Text(AppLocalizations.of(context)!.genericErrorMessage),
           actions: [

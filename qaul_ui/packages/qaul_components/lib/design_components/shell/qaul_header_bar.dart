@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../styles/chat_surface_shadows.dart';
 import '../../styles/qaul_color_sheet.dart';
+import '../../styles/qaul_spacing.dart';
 import '../../styles/qaul_text_scaler.dart';
 import 'qaul_header_glyphs.dart';
 
@@ -14,11 +15,13 @@ const Color kQaulHeaderControlColor = Color(0xFF999999);
 /// Gap between a leading visual (avatar or icon) and the title.
 const double kQaulHeaderVisualTitleGap = 9;
 
-const double _kContentStartInset = 20;
-const double _kBackButtonStartInset = 10;
 const double _kControlTapTargetSize = 40;
-const double _kTrailingInset = 8;
 const double _kControlIconSize = 20;
+
+/// The back button's tap target starts outside the margin so that its glyph,
+/// centred in the target, starts on it.
+const double _kBackButtonStartInset =
+    kQaulPageMargin - (_kControlTapTargetSize - _kControlIconSize) / 2;
 const double _kTitleFontSize = 20;
 const double _kSubtitleFontSize = 11;
 const double _kLineHeight = 1.2;
@@ -146,11 +149,44 @@ class QaulHeaderIconButton extends StatelessWidget {
   }
 }
 
+/// A header overflow menu: a glyph in the shared 40 px tap target that opens
+/// a popup menu with [items].
+class QaulHeaderMenuButton<T> extends StatelessWidget {
+  const QaulHeaderMenuButton({
+    super.key,
+    required this.glyph,
+    required this.items,
+    required this.onSelected,
+    this.tooltip,
+  });
+
+  final Widget glyph;
+  final PopupMenuItemBuilder<T> items;
+  final PopupMenuItemSelected<T> onSelected;
+  final String? tooltip;
+
+  @override
+  Widget build(BuildContext context) {
+    return PopupMenuButton<T>(
+      tooltip: tooltip ?? MaterialLocalizations.of(context).showMenuTooltip,
+      onSelected: onSelected,
+      itemBuilder: items,
+      child: SizedBox.square(
+        dimension: _kControlTapTargetSize,
+        child: Center(child: glyph),
+      ),
+    );
+  }
+}
+
 /// The shell shared by every qaul header: surface, divider, shadow, safe
 /// area, height, insets, back button and trailing actions.
 ///
 /// [child] is laid out between the back button and [actions]; it usually is a
 /// [QaulHeaderTitle], optionally preceded by an avatar or icon.
+///
+/// Leading and trailing glyphs sit on [kQaulPageMargin]: the back arrow's ink
+/// starts on it and, given [trailingGlyphWidth], so does the last action's.
 class QaulHeaderBar extends StatelessWidget {
   const QaulHeaderBar({
     super.key,
@@ -166,6 +202,7 @@ class QaulHeaderBar extends StatelessWidget {
     this.height,
     this.surfaceKey,
     this.startInset,
+    this.trailingGlyphWidth,
   });
 
   final Widget child;
@@ -189,11 +226,19 @@ class QaulHeaderBar extends StatelessWidget {
   /// Key of the decorated surface, for tests that inspect its decoration.
   final Key? surfaceKey;
 
-  /// Overrides the start inset used when there is no back button (20).
+  /// Overrides the start inset used when there is no back button
+  /// ([kQaulPageMargin]).
   final double? startInset;
+
+  /// Width of the last action's glyph when that action is a header control
+  /// ([QaulHeaderIconButton], [QaulHeaderMenuButton]), whose glyph is centred
+  /// in the 40 px tap target: the end padding then gives way so that the
+  /// glyph's ink, not the tap target, ends on the margin.
+  final double? trailingGlyphWidth;
 
   @override
   Widget build(BuildContext context) {
+    final trailingGlyphWidth = this.trailingGlyphWidth;
     final theme = Theme.of(context);
     final toolbarHeight =
         height ??
@@ -208,8 +253,15 @@ class QaulHeaderBar extends StatelessWidget {
         padding: EdgeInsetsDirectional.only(
           start: showBackButton
               ? _kBackButtonStartInset
-              : startInset ?? _kContentStartInset,
-          end: _kTrailingInset,
+              : startInset ?? kQaulPageMargin,
+          end: trailingGlyphWidth == null
+              ? kQaulPageMargin
+              : qaulEdgePadding(
+                  qaulCentredInkInset(
+                    slotWidth: _kControlTapTargetSize,
+                    inkWidth: trailingGlyphWidth,
+                  ),
+                ),
         ),
         child: Row(
           children: [

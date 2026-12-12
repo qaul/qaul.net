@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:logging/logging.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:qaul_components/qaul_components.dart'
+    show kQaulPageMargin, QaulAlertDialog;
 import 'package:url_launcher/url_launcher.dart';
 import 'package:utils/utils.dart';
 
@@ -121,7 +123,7 @@ class ForceUpdateDialog extends StatelessWidget {
     showDialog(
       context: context,
       builder: (context) {
-        return AlertDialog(
+        return QaulAlertDialog(
           content: Text(l10n.forceUpdateConfirmationDialog),
           actions: [
             TextButton(
@@ -148,7 +150,10 @@ class ForceUpdateDialog extends StatelessWidget {
         style: ttheme.bodyMedium!,
         textAlign: TextAlign.center,
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 24),
+          padding: const EdgeInsets.symmetric(
+            vertical: 8,
+            horizontal: kQaulPageMargin,
+          ),
           child: ListView(
             children: [
               Text(

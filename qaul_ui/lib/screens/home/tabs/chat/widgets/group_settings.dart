@@ -1,5 +1,7 @@
 part of 'chat.dart';
 
+const double _kStateIconSize = 24;
+
 class _GroupSettingsPage extends HookConsumerWidget {
   _GroupSettingsPage(this.room);
 
@@ -18,6 +20,17 @@ class _GroupSettingsPage extends HookConsumerWidget {
     final l10n = AppLocalizations.of(context)!;
 
     final isAdmin = group.groupAdminIdBase58 == defaultUser.idBase58;
+    // Space between each edge button's box and its glyph's ink on the end
+    // side.
+    final sendInkInset = QaulIconButton.inkInset(
+      glyphInkInset: qaulIconInkInset(24, fraction: QaulGlyphInk.sendEnd),
+    );
+    final removeInkInset = QaulIconButton.inkInset(
+      glyphInkInset: qaulIconInkInset(
+        24,
+        fraction: QaulGlyphInk.personRemoveRoundedEnd,
+      ),
+    );
 
     return CronTaskDecorator(
       schedule: const Duration(milliseconds: 500),
@@ -27,35 +40,49 @@ class _GroupSettingsPage extends HookConsumerWidget {
       child: Scaffold(
         appBar: qaulPageAppBar(context, title: l10n.groupSettings),
         body: ListView(
-          padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 16),
+          // The members table spans the page; everything else is padded.
+          padding: const EdgeInsets.symmetric(vertical: 32),
           children: [
             QaulAvatar.groupLarge(),
             const SizedBox(height: 28.0),
-            !isAdmin
-                ? Text(room.name ?? '', style: theme.displaySmall)
-                : TextFormField(
-                    key: _nameKey,
-                    controller: nameCtrl,
-                    style: theme.bodyLarge,
-                    validator: (val) {
-                      if (val == null || val.isEmpty) {
-                        return l10n.fieldRequiredErrorMessage;
-                      }
-                      return null;
-                    },
-                    decoration: InputDecoration(
-                      suffixIcon: IconButton(
-                        splashRadius: 20,
-                        icon: const Icon(Icons.send),
-                        onPressed: () {
-                          if (!_nameKey.currentState!.validate()) return;
+            Padding(
+              // An admin's rename field ends in the send button, whose glyph,
+              // not its tap target, ends on the margin.
+              padding: EdgeInsetsDirectional.only(
+                start: kQaulPageMargin,
+                end: isAdmin
+                    ? qaulEdgePadding(sendInkInset)
+                    : kQaulPageMargin,
+              ),
+              child: !isAdmin
+                  ? Text(room.name ?? '', style: theme.displaySmall)
+                  : TextFormField(
+                      key: _nameKey,
+                      controller: nameCtrl,
+                      style: theme.bodyLarge,
+                      validator: (val) {
+                        if (val == null || val.isEmpty) {
+                          return l10n.fieldRequiredErrorMessage;
+                        }
+                        return null;
+                      },
+                      decoration:
+                          qaulInsetUnderlineDecoration(
+                            context,
+                            end: sendInkInset,
+                          ).copyWith(
+                            suffixIcon: QaulIconButton(
+                              icon: const Icon(Icons.send),
+                              onPressed: () {
+                                if (!_nameKey.currentState!.validate()) return;
 
-                          var worker = ref.read(qaulWorkerProvider);
-                          worker.renameGroup(room, nameCtrl.text);
-                        },
-                      ),
+                                var worker = ref.read(qaulWorkerProvider);
+                                worker.renameGroup(room, nameCtrl.text);
+                              },
+                            ),
+                          ),
                     ),
-                  ),
+            ),
             const SizedBox(height: 20),
             QaulTable(
               title: l10n.members,
@@ -67,31 +94,40 @@ class _GroupSettingsPage extends HookConsumerWidget {
                 final user = group.members[i];
                 final isNotDefaultUser = user.idBase58 != defaultUser.idBase58;
 
+                final stateIcon = _mapInvitationStateToIcon(
+                  user.invitationState,
+                );
                 return QaulListTile.user(
                   user,
+                  trailingInkInset: !isNotDefaultUser
+                      ? 0
+                      : isAdmin
+                      ? removeInkInset
+                      : qaulIconInkInset(_kStateIconSize),
                   trailingIcon: !isNotDefaultUser
                       ? const SizedBox()
                       : Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(_mapInvitationStateToIcon(
-                          user.invitationState)),
-                      const SizedBox(width: 12),
-                      if (isAdmin)
-                        IconButton(
-                          onPressed: () async {
-                            var ok =
-                            await showConfirmDialog(context, l10n);
-                            if (!(ok ?? false)) return;
-                            var worker = ref.read(qaulWorkerProvider);
-                            worker.removeUserFromGroup(user, room);
-                          },
-                          splashRadius: 18,
-                          color: Colors.red.shade400,
-                          icon: const Icon(Icons.person_remove_rounded),
-                        )
-                    ],
-                  ),
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(stateIcon),
+                            if (isAdmin) ...[
+                              const SizedBox(width: 12),
+                              QaulIconButton(
+                                onPressed: () async {
+                                  var ok = await showConfirmDialog(
+                                    context,
+                                    l10n,
+                                  );
+                                  if (!(ok ?? false)) return;
+                                  var worker = ref.read(qaulWorkerProvider);
+                                  worker.removeUserFromGroup(user, room);
+                                },
+                                color: Colors.red.shade400,
+                                icon: const Icon(Icons.person_remove_rounded),
+                              ),
+                            ],
+                          ],
+                        ),
                   tapRoutesToDetailsScreen: isNotDefaultUser,
                   avatarTapRoutesToDetailsScreen: isNotDefaultUser,
                 );
@@ -137,7 +173,7 @@ class _GroupSettingsPage extends HookConsumerWidget {
     );
 
     // set up the AlertDialog
-    AlertDialog alert = AlertDialog(
+    final alert = QaulAlertDialog(
       title: Text(l10n.removeUser),
       content: Text(l10n.removeUserDialogContent),
       actions: [

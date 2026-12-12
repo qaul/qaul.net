@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../styles/qaul_color_sheet.dart';
+import '../../styles/qaul_spacing.dart';
 import '../users/qaul_avatar.dart';
 
 Color chatMentionComposerBackground(Brightness brightness) =>
@@ -92,7 +93,12 @@ class ChatMentionSuggestionList extends StatelessWidget {
         ),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+        // The tiles' highlight reaches past the margin; their content starts
+        // on it.
+        padding: const EdgeInsets.symmetric(
+          horizontal: kQaulPageMargin - _kTileContentInset,
+          vertical: 8,
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -108,6 +114,9 @@ class ChatMentionSuggestionList extends StatelessWidget {
     );
   }
 }
+
+/// Space between a suggestion's highlight and its content.
+const double _kTileContentInset = 16;
 
 class _ChatMentionSuggestionTile extends StatelessWidget {
   const _ChatMentionSuggestionTile({
@@ -148,7 +157,10 @@ class _ChatMentionSuggestionTile extends StatelessWidget {
           child: SizedBox(
             height: 56,
             child: Padding(
-              padding: const EdgeInsetsDirectional.only(start: 16),
+              padding: const EdgeInsetsDirectional.only(
+                start: _kTileContentInset,
+                end: _kTileContentInset,
+              ),
               child: Row(
                 children: [
                   avatar,

@@ -24,6 +24,10 @@ class LicenseScreen extends StatelessWidget {
             }
             return Markdown(
               data: ss.data ?? 'An error occurred',
+              padding: const EdgeInsets.symmetric(
+                horizontal: kQaulPageMargin,
+                vertical: 16,
+              ),
             );
           }),
     );

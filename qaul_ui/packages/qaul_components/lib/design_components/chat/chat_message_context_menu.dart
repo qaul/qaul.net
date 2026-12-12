@@ -3,6 +3,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../l10n/qaul_components_localizations.dart';
 import '../../l10n/qaul_components_localizations_en.dart';
+import '../../styles/qaul_spacing.dart';
 
 const _kComponentsPackage = 'qaul_components';
 const _kNormalColor = Color(0xFF999999);
@@ -10,6 +11,9 @@ const _kDisabledDarkColor = Color(0xFF5F5F5F);
 const _kDisabledLightColor = Color(0xFFC7C7C7);
 const _kMenuPageSize = 5;
 const _kRowHeight = 44.0;
+
+/// Space between the menu's border and its rows' highlight.
+const _kMenuInset = 10.0;
 
 abstract final class ChatMessageContextMenuStyle {
   static const quickReactionFontSize = 27.0;
@@ -239,7 +243,12 @@ class _ChatMessageContextMenuState extends State<ChatMessageContextMenu> {
         child: SizedBox(
           width: ChatMessageContextMenu.width,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(10, 12, 10, 14),
+            padding: const EdgeInsets.fromLTRB(
+              _kMenuInset,
+              12,
+              _kMenuInset,
+              14,
+            ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               spacing: 2,
@@ -378,8 +387,11 @@ class _MessageAction extends StatelessWidget {
       child: TextButton.icon(
         style:
             TextButton.styleFrom(
-              alignment: Alignment.centerLeft,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
+              alignment: AlignmentDirectional.centerStart,
+              // Icons start on the page margin inside the menu's surface.
+              padding: const EdgeInsets.symmetric(
+                horizontal: kQaulPageMargin - _kMenuInset,
+              ),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(8),
               ),
@@ -391,13 +403,16 @@ class _MessageAction extends StatelessWidget {
         icon: SizedBox(
           width: 27,
           height: 27,
+          // Narrow icons sit at the start of the slot, so that every row's
+          // ink starts on the same line (the SVGs draw from x = 0).
           child: _MenuSvg(
             asset: action.iconAsset,
             color: action.enabled ? palette.active : palette.disabled,
+            alignment: AlignmentDirectional.centerStart,
           ),
         ),
         label: Padding(
-          padding: const EdgeInsets.only(left: 12),
+          padding: const EdgeInsetsDirectional.only(start: 12),
           child: Text(
             action.label(_l10n(context)),
             style: const TextStyle(
@@ -513,10 +528,15 @@ class _HoverBuilderState extends State<_HoverBuilder> {
 
 /// Paints a menu icon in the foreground color resolved by its enclosing button.
 class _MenuSvg extends StatelessWidget {
-  const _MenuSvg({required this.asset, required this.color});
+  const _MenuSvg({
+    required this.asset,
+    required this.color,
+    this.alignment = Alignment.center,
+  });
 
   final String asset;
   final Color color;
+  final AlignmentGeometry alignment;
 
   @override
   Widget build(BuildContext context) {
@@ -524,6 +544,7 @@ class _MenuSvg extends StatelessWidget {
       asset,
       package: _kComponentsPackage,
       fit: BoxFit.contain,
+      alignment: alignment,
       colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
     );
   }

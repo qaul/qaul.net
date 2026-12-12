@@ -7,6 +7,7 @@ import '../../styles/chat_bubble_content_colors.dart';
 import '../../styles/chat_bubble_selection_style.dart';
 import '../../styles/qaul_color_sheet.dart';
 import '../../styles/qaul_emoji.dart';
+import '../../styles/qaul_spacing.dart';
 import '../../styles/qaul_text_scaler.dart';
 import 'chat_inline_text.dart';
 import 'chat_message.dart';
@@ -46,13 +47,35 @@ TextScaler chatBubbleTextScaler(BuildContext context) {
   return scaler.clamp(maxScaleFactor: kChatBubbleMaxTextScaleFactor);
 }
 
+/// Overrides the gutter before received bubbles below it, for layouts that
+/// put something else (a sender's avatar) between them and the column's
+/// start edge.
+class ChatBubbleGutter extends InheritedWidget {
+  const ChatBubbleGutter({
+    super.key,
+    required this.start,
+    required super.child,
+  });
+
+  final double start;
+
+  /// The gutter before received bubbles: [ChatBubbleStyle.horizontalGutter]
+  /// unless a [ChatBubbleGutter] above [context] says otherwise.
+  static double startOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<ChatBubbleGutter>()?.start ??
+      ChatBubbleStyle.horizontalGutter;
+
+  @override
+  bool updateShouldNotify(ChatBubbleGutter oldWidget) =>
+      start != oldWidget.start;
+}
+
 class ChatBubbleStyle {
   /// The widest a bubble may be relative to the column that contains it.
   static const maxWidthFraction = 0.76;
 
-  /// Keeps bubbles clear of the column edge without tying that space to a
-  /// particular device width.
-  static const horizontalGutterFraction = 0.04;
+  /// Space between a bubble and the edge of the column it sits in.
+  static const horizontalGutter = kQaulPageMargin;
   static const minBubbleWidth = 32.0;
 
   static const horizontalPadding = 10.0;
@@ -505,16 +528,21 @@ class QaulChatBubble extends StatelessWidget {
             constraints.maxWidth * ChatBubbleStyle.maxWidthFraction;
         final maxTextWidth =
             maxBubbleWidth - ChatBubbleStyle.horizontalPadding * 2;
-        final gutter =
-            constraints.maxWidth * ChatBubbleStyle.horizontalGutterFraction;
+        final gutter = isPrimary
+            ? ChatBubbleStyle.horizontalGutter
+            : ChatBubbleGutter.startOf(context);
 
         return Padding(
+          // Sent bubbles sit at the end of the column, received ones at the
+          // start; the whole conversation mirrors in RTL.
           padding: EdgeInsetsDirectional.only(
             start: isPrimary ? 0 : gutter,
             end: isPrimary ? gutter : 0,
           ),
           child: Align(
-            alignment: isPrimary ? Alignment.centerRight : Alignment.centerLeft,
+            alignment: isPrimary
+                ? AlignmentDirectional.centerEnd
+                : AlignmentDirectional.centerStart,
             child: _FixedInsetScale(
               inset: selectionInset,
               child: KeyedSubtree(
@@ -655,7 +683,7 @@ class QaulChatBubble extends StatelessWidget {
                                   children: [
                                     messageWidget,
                                     Align(
-                                      alignment: Alignment.centerRight,
+                                      alignment: AlignmentDirectional.centerEnd,
                                       child: Padding(
                                         padding: const EdgeInsets.only(
                                           top: gap,
@@ -688,7 +716,8 @@ class QaulChatBubble extends StatelessWidget {
                                     children: [
                                       messageWidget,
                                       Align(
-                                        alignment: Alignment.centerRight,
+                                        alignment:
+                                            AlignmentDirectional.centerEnd,
                                         child: Padding(
                                           padding: const EdgeInsets.only(
                                             top: gap,
@@ -889,16 +918,21 @@ class _QaulChatBubbleSurface extends StatelessWidget {
       builder: (context, constraints) {
         final maxBubbleWidth =
             constraints.maxWidth * ChatBubbleStyle.maxWidthFraction;
-        final gutter =
-            constraints.maxWidth * ChatBubbleStyle.horizontalGutterFraction;
+        final gutter = isPrimary
+            ? ChatBubbleStyle.horizontalGutter
+            : ChatBubbleGutter.startOf(context);
 
         return Padding(
+          // Sent bubbles sit at the end of the column, received ones at the
+          // start; the whole conversation mirrors in RTL.
           padding: EdgeInsetsDirectional.only(
             start: isPrimary ? 0 : gutter,
             end: isPrimary ? gutter : 0,
           ),
           child: Align(
-            alignment: isPrimary ? Alignment.centerRight : Alignment.centerLeft,
+            alignment: isPrimary
+                ? AlignmentDirectional.centerEnd
+                : AlignmentDirectional.centerStart,
             child: _FixedInsetScale(
               inset: selectionInset,
               child: KeyedSubtree(
@@ -1035,7 +1069,10 @@ class _QaulMediaCaption extends StatelessWidget {
         );
 
         if (!showTimestamp) {
-          return Align(alignment: Alignment.centerLeft, child: caption);
+          return Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: caption,
+          );
         }
         if (metrics.fitsOnOneLine) {
           // The caption takes the remaining width so the time sits at the end
@@ -1056,7 +1093,7 @@ class _QaulMediaCaption extends StatelessWidget {
           children: [
             caption,
             Align(
-              alignment: Alignment.centerRight,
+              alignment: AlignmentDirectional.centerEnd,
               child: Padding(
                 padding: const EdgeInsets.only(top: gap),
                 child: timeRow,

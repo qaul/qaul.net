@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../shell/qaul_edge_controls.dart';
 import 'qaul_auth_tokens.dart';
 
 class QaulAuthSectionTitle extends StatelessWidget {
@@ -16,21 +17,24 @@ class QaulAuthSectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final icon = this.icon;
     final titleIcon =
         leading ??
-        Icon(
-          icon,
-          color: qaulAuthPrimaryTextColor(context),
-          size: kQaulAuthIconSize,
-        );
+        (icon == null
+            ? const SizedBox.shrink()
+            : QaulIconInk(
+                icon,
+                color: qaulAuthPrimaryTextColor(context),
+                size: kQaulAuthIconSize,
+              ));
 
     return SizedBox(
       height: kQaulAuthSectionHeaderHeight,
       child: Row(
         children: [
-          SizedBox(
-            width: kQaulAuthIconSize + kQaulAuthAvatarTextGap,
-            child: Center(child: titleIcon),
+          QaulAuthLeadingIcon(
+            gap: kQaulAuthAvatarTextGap / 2,
+            child: titleIcon,
           ),
           Text(label, style: qaulAuthLabelTextStyle(context)),
         ],

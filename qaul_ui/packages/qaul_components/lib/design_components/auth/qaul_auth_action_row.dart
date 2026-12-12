@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 
 import 'qaul_auth_tokens.dart';
 
+/// Space between the icon box and the label: the icon used to be centred in
+/// a slot 17 wider than [kQaulAuthIconSize].
+const double _kIconLabelGap = 17 / 2;
+
 class QaulAuthActionRow extends StatelessWidget {
   const QaulAuthActionRow({
     super.key,
@@ -36,8 +40,8 @@ class QaulAuthActionRow extends StatelessWidget {
             height: kQaulAuthSectionHeaderHeight,
             child: Row(
               children: [
-                SizedBox(
-                  width: kQaulAuthIconSize + 17,
+                QaulAuthLeadingIcon(
+                  gap: _kIconLabelGap,
                   child:
                       leading ??
                       Icon(
@@ -51,10 +55,7 @@ class QaulAuthActionRow extends StatelessWidget {
                     label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: qaulAuthLabelTextStyle(
-                      context,
-                      color: labelColor,
-                    ),
+                    style: qaulAuthLabelTextStyle(context, color: labelColor),
                   ),
                 ),
                 if (value != null)
