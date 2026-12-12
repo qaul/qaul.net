@@ -58,6 +58,7 @@ fn create_test_config() -> Configuration {
         handshake_extras: HandshakeExtras::default(),
         v2_routing: RoutingV2Options::default(),
         ble: Ble::default(),
+        metrics: Default::default(),
     }
 }
 
