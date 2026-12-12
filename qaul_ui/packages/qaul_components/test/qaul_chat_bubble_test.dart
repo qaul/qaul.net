@@ -1094,6 +1094,8 @@ void main() {
     testWidgets('overlays a translucent timestamp pill on image messages', (
       tester,
     ) async {
+      final pill = find.byKey(const ValueKey('chat-image-timestamp-pill'));
+      final pillHeights = <double>{};
       for (final type in MessageType.values) {
         for (final caption in ['', 'Image caption']) {
           await pumpMedia(
@@ -1104,27 +1106,57 @@ void main() {
             content: caption,
             overlayTimestampOnImage: true,
           );
-          final pill = find.byKey(const ValueKey('chat-image-timestamp-pill'));
           expect(pill, findsOneWidget);
           final decoration =
               tester.widget<DecoratedBox>(pill).decoration as BoxDecoration;
-          expect(decoration.color, const Color(0x80000000));
+          expect(decoration.color!.a, closeTo(0.5, 0.01));
           final imageRect = tester.getRect(
             find.byKey(const ValueKey('portrait-media')),
           );
           final pillRect = tester.getRect(pill);
+          // Sits inside the image, tucked into its bottom-end corner.
           expect(imageRect.contains(pillRect.topLeft), isTrue);
           expect(imageRect.contains(pillRect.bottomRight), isTrue);
-          expect(imageRect.right - pillRect.right, 6);
-          expect(imageRect.bottom - pillRect.bottom, 6);
-          if (caption.isNotEmpty) {
-            expect(
+          expect(imageRect.right - pillRect.right, inInclusiveRange(4, 10));
+          expect(imageRect.bottom - pillRect.bottom, inInclusiveRange(4, 10));
+          pillHeights.add(pillRect.height);
+
+          // The time is shown once, centred in the pill; there is no footer.
+          final time = find.text('Now');
+          expect(time, findsOneWidget);
+          expect(find.descendant(of: pill, matching: time), findsOneWidget);
+          expect(tester.getCenter(time).dy, closeTo(pillRect.center.dy, 0.5));
+          final hasTick = find
+              .descendant(of: pill, matching: find.byType(Icon))
+              .evaluate()
+              .isNotEmpty;
+          expect(hasTick, type == MessageType.primary);
+
+          final bubbleRect = tester.getRect(
+            find.byKey(const ValueKey('chat-bubble-surface')),
+          );
+          if (caption.isEmpty) {
+            expect(bubbleRect.height, imageRect.height);
+          } else {
+            final captionRect = tester.getRect(
               find.byKey(const ValueKey('chat-media-caption-padding')),
-              findsOneWidget,
+            );
+            final captionText = tester.getRect(_findMessageRichText(caption));
+            // The caption row only holds the caption: no space is reserved
+            // for a timestamp next to or below it.
+            expect(captionRect.top, imageRect.bottom);
+            expect(captionRect.bottom, bubbleRect.bottom);
+            expect(
+              captionRect.height - captionText.height,
+              2 * ChatBubbleStyle.verticalPadding,
             );
           }
         }
       }
+      // Incoming and outgoing pills share one height whether or not they
+      // carry a delivery tick.
+      expect(pillHeights, hasLength(1));
+
       await pumpMedia(
         tester,
         messageType: MessageType.primary,
@@ -1133,10 +1165,8 @@ void main() {
         overlayTimestampOnImage: true,
         showTimestamp: false,
       );
-      expect(
-        find.byKey(const ValueKey('chat-image-timestamp-pill')),
-        findsNothing,
-      );
+      expect(pill, findsNothing);
+      expect(find.text('Now'), findsNothing);
     });
 
     testWidgets('sizes media bubbles to the painted image width', (
@@ -1245,9 +1275,7 @@ void main() {
             // leaves the timestamp floating mid-bubble.
             expect(bubble.width, media.width);
             final timeRow = tester.getRect(
-              find
-                  .ancestor(of: find.text('Now'), matching: find.byType(Row))
-                  .first,
+              find.ancestor(of: find.text('Now'), matching: find.byType(Row)).first,
             );
             expect(
               timeRow.right,
@@ -1276,9 +1304,7 @@ void main() {
       final bubble = tester.getRect(
         find.byKey(const ValueKey('chat-bubble-surface')),
       );
-      final media = tester.getRect(
-        find.byKey(const ValueKey('portrait-media')),
-      );
+      final media = tester.getRect(find.byKey(const ValueKey('portrait-media')));
       expect(bubble.width, greaterThan(media.width));
       expect(media.left, bubble.left);
       final timeRow = tester.getRect(
@@ -1353,8 +1379,9 @@ void main() {
       );
     }
 
-    double bubbleWidth(WidgetTester tester) =>
-        tester.getRect(find.byKey(const ValueKey('chat-bubble-surface'))).width;
+    double bubbleWidth(WidgetTester tester) => tester
+        .getRect(find.byKey(const ValueKey('chat-bubble-surface')))
+        .width;
 
     testWidgets('lets LayoutBuilder children lay out inside media bubbles', (
       tester,

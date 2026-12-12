@@ -116,6 +116,28 @@ class ChatBubbleStyle {
     letterSpacing: 0,
     color: primaryTimeColor,
   );
+
+  /// Translucent pill that carries the timestamp over full-bleed images.
+  static const imageTimestampPillColor = Color(0x80000000);
+  static const imageTimestampPillRadius = BorderRadius.all(
+    Radius.circular(100),
+  );
+
+  /// Distance from the image's bottom-end corner to the pill.
+  static const imageTimestampPillInset = EdgeInsetsDirectional.only(
+    end: 7,
+    bottom: 6,
+  );
+  static const imageTimestampPillPadding = EdgeInsetsDirectional.fromSTEB(
+    7,
+    1.2,
+    5,
+    1.2,
+  );
+
+  /// The delivery tick in the pill matches the time's font size, so it never
+  /// makes the pill taller than the time's line.
+  static const imageTimestampPillIconSize = 11.0;
 }
 
 /// Returns the number of emoji in [content] when it consists exclusively of
@@ -654,12 +676,13 @@ class QaulChatBubble extends StatelessWidget {
                               Widget messageContent;
                               if (!showTimestamp) {
                                 messageContent = messageWidget;
-                              } else if (fitsOnOneLine &&
-                                  replyPreview != null) {
+                              } else if (fitsOnOneLine && replyPreview != null) {
                                 messageContent = Row(
                                   crossAxisAlignment: CrossAxisAlignment.end,
                                   children: [
-                                    Expanded(child: messageWidget),
+                                    Expanded(
+                                      child: messageWidget,
+                                    ),
                                     const SizedBox(width: gap),
                                     timeRow,
                                   ],
@@ -669,7 +692,9 @@ class QaulChatBubble extends StatelessWidget {
                                   crossAxisAlignment: CrossAxisAlignment.end,
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    Flexible(child: messageWidget),
+                                    Flexible(
+                                      child: messageWidget,
+                                    ),
                                     const SizedBox(width: gap),
                                     timeRow,
                                   ],
@@ -861,6 +886,8 @@ class _QaulChatBubbleSurface extends StatelessWidget {
     );
 
     final hasCaption = message.content.trim().isNotEmpty;
+    final showPillTimestamp = showTimestamp && overlayTimestampOnImage;
+    final showFooterTimestamp = showTimestamp && !overlayTimestampOnImage;
     const captionPadding = EdgeInsets.symmetric(
       horizontal: ChatBubbleStyle.horizontalPadding,
       vertical: ChatBubbleStyle.verticalPadding,
@@ -868,47 +895,17 @@ class _QaulChatBubbleSurface extends StatelessWidget {
 
     Widget buildMediaContent(double maxBubbleWidth) {
       final Widget content;
-      final image = overlayTimestampOnImage && showTimestamp
+      final image = showPillTimestamp
           ? Stack(
-              alignment: AlignmentDirectional.bottomEnd,
               children: [
                 child,
                 PositionedDirectional(
-                  end: 6,
-                  bottom: 6,
-                  child: DecoratedBox(
-                    key: const ValueKey('chat-image-timestamp-pill'),
-                    decoration: BoxDecoration(
-                      color: const Color(0x80000000),
-                      borderRadius: BorderRadius.circular(100),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 2,
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            timeLabel,
-                            style: ChatBubbleStyle.timeStyle,
-                            textScaler: textScaler,
-                          ),
-                          if (isPrimary && statusIcon != null) ...[
-                            const SizedBox(
-                              width:
-                                  ChatBubbleStyle.gapBetweenTimeAndStatusIcon,
-                            ),
-                            _buildChatBubbleStatusIcon(
-                              message.status,
-                              Colors.white,
-                              statusIconSize,
-                            )!,
-                          ],
-                        ],
-                      ),
-                    ),
+                  end: ChatBubbleStyle.imageTimestampPillInset.end,
+                  bottom: ChatBubbleStyle.imageTimestampPillInset.bottom,
+                  child: _ImageTimestampPill(
+                    timeLabel: timeLabel,
+                    status: isPrimary ? message.status : null,
+                    textScaler: textScaler,
                   ),
                 ),
               ],
@@ -923,7 +920,7 @@ class _QaulChatBubbleSurface extends StatelessWidget {
                 context,
                 message: message,
                 clock: clock,
-                showTimestamp: showTimestamp && !overlayTimestampOnImage,
+                showTimestamp: showFooterTimestamp,
                 maxWidth: maxBubbleWidth - captionPadding.horizontal,
               ) +
               captionPadding.horizontal,
@@ -934,7 +931,7 @@ class _QaulChatBubbleSurface extends StatelessWidget {
             child: _QaulMediaCaption(
               message: message,
               clock: clock,
-              showTimestamp: showTimestamp && !overlayTimestampOnImage,
+              showTimestamp: showFooterTimestamp,
             ),
           ),
         );
@@ -947,7 +944,7 @@ class _QaulChatBubbleSurface extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
             image,
-            if (showTimestamp && !overlayTimestampOnImage)
+            if (showFooterTimestamp)
               Padding(
                 padding: const EdgeInsetsDirectional.fromSTEB(10, 4, 10, 6),
                 child: timeRow,
@@ -1175,9 +1172,9 @@ class _QaulMediaCaptionMetrics {
     final emojiCount = emojiOnlyMessageCount(content);
     final textStyle = emojiCount == null
         ? ChatBubbleStyle.textStyle.copyWith(color: textColor)
-        : ChatBubbleStyle.emojiOnlyTextStyle(
-            emojiCount,
-          ).copyWith(color: textColor);
+        : ChatBubbleStyle.emojiOnlyTextStyle(emojiCount).copyWith(
+            color: textColor,
+          );
     final text = ChatInlineText.bubble(
       text: content,
       style: textStyle,
@@ -1432,6 +1429,60 @@ BorderRadiusDirectional _chatBubbleBorderRadius(List<TailEdge> edges) {
         ? Radius.zero
         : ChatBubbleStyle.radius,
   );
+}
+
+/// The timestamp (and, for outgoing messages, the delivery tick) drawn over the
+/// bottom-end corner of a full-bleed image.
+class _ImageTimestampPill extends StatelessWidget {
+  const _ImageTimestampPill({
+    required this.timeLabel,
+    required this.status,
+    required this.textScaler,
+  });
+
+  final String timeLabel;
+
+  /// Null for incoming messages, which carry no delivery tick.
+  final MessageStatus? status;
+  final TextScaler textScaler;
+
+  @override
+  Widget build(BuildContext context) {
+    final status = this.status;
+    final statusIcon = status == null
+        ? null
+        : _buildChatBubbleStatusIcon(
+            status,
+            Colors.white,
+            textScaler.scale(ChatBubbleStyle.imageTimestampPillIconSize),
+          );
+    return DecoratedBox(
+      key: const ValueKey('chat-image-timestamp-pill'),
+      decoration: const BoxDecoration(
+        color: ChatBubbleStyle.imageTimestampPillColor,
+        borderRadius: ChatBubbleStyle.imageTimestampPillRadius,
+      ),
+      child: Padding(
+        padding: ChatBubbleStyle.imageTimestampPillPadding,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              timeLabel,
+              style: ChatBubbleStyle.timeStyle,
+              textScaler: textScaler,
+            ),
+            if (statusIcon != null) ...[
+              const SizedBox(
+                width: ChatBubbleStyle.gapBetweenTimeAndStatusIcon,
+              ),
+              statusIcon,
+            ],
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 Widget? _buildChatBubbleStatusIcon(

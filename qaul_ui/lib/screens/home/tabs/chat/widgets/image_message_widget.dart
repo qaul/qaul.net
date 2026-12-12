@@ -14,6 +14,37 @@ class ImageMessageWidget extends StatefulWidget {
 
   final bool isDefaultUser;
 
+  /// Notifies when an image's size has been measured, which can change what
+  /// [rendersFullBleed] returns for its message.
+  static Listenable get measuredSizeChanges => _measuredSizes;
+  static final _measuredSizes = _MeasuredImageSizes();
+
+  /// Whether [message] renders as an edge-to-edge photo, as opposed to the
+  /// receiving spinner, the unknown-size placeholder or the file-style tile
+  /// used for extreme aspect ratios. Only edge-to-edge photos can carry their
+  /// timestamp in a pill over the image.
+  ///
+  /// Messages usually arrive without a width and height, so until the image
+  /// has been decoded this is false; listen to [measuredSizeChanges] to learn
+  /// when it may have changed.
+  static bool rendersFullBleed(types.ImageMessage message) {
+    if (_isReceiving(message.metadata)) return false;
+    final aspectRatio = _knownSize(message).aspectRatio;
+    return aspectRatio >= 0.1 && aspectRatio <= 10;
+  }
+
+  static Size _knownSize(types.ImageMessage message) {
+    final size = Size(message.width ?? 0, message.height ?? 0);
+    if (!size.isEmpty) return size;
+    return _measuredSizes[message.uri] ?? Size.zero;
+  }
+
+  static bool _isReceiving(Map<String, dynamic>? metadata) {
+    if (!(metadata?.containsKey('messageState') ?? false)) return false;
+    final state = MessageState.fromJson(metadata!['messageState']);
+    return state == MessageState.receiving;
+  }
+
   @override
   State<ImageMessageWidget> createState() => _ImageMessageWidgetState();
 }
@@ -21,17 +52,11 @@ class ImageMessageWidget extends StatefulWidget {
 class _ImageMessageWidgetState extends State<ImageMessageWidget> {
   ImageProvider? _image;
   ImageStream? _stream;
-  Size _size = const Size(0, 0);
 
-  bool _isReceivingImage({Map<String, dynamic>? metadata}) {
-    var isReceiving = false;
-    var src = metadata ?? widget.message.metadata;
-    if (src?.containsKey('messageState') ?? false) {
-      final s = MessageState.fromJson(widget.message.metadata!['messageState']);
-      isReceiving = s == MessageState.receiving;
-    }
-    return isReceiving;
-  }
+  Size get _size => ImageMessageWidget._knownSize(widget.message);
+
+  bool _isReceivingImage() =>
+      ImageMessageWidget._isReceiving(widget.message.metadata);
 
   @override
   void initState() {
@@ -39,14 +64,12 @@ class _ImageMessageWidgetState extends State<ImageMessageWidget> {
 
     if (_isReceivingImage()) return;
     _image = Conditional().getProvider(widget.message.uri);
-    _size = Size(widget.message.width ?? 0, widget.message.height ?? 0);
   }
 
   @override
   void didUpdateWidget(old) {
     super.didUpdateWidget(old);
     if (_image == null && !_isReceivingImage()) {
-      _size = Size(widget.message.width ?? 0, widget.message.height ?? 0);
       _image = Conditional().getProvider(widget.message.uri);
       _getImage();
     }
@@ -73,9 +96,9 @@ class _ImageMessageWidgetState extends State<ImageMessageWidget> {
 
   void _updateImage(ImageInfo info, bool _) {
     setState(() {
-      _size = Size(
-        info.image.width.toDouble(),
-        info.image.height.toDouble(),
+      ImageMessageWidget._measuredSizes.record(
+        widget.message.uri,
+        Size(info.image.width.toDouble(), info.image.height.toDouble()),
       );
     });
   }
@@ -104,7 +127,7 @@ class _ImageMessageWidgetState extends State<ImageMessageWidget> {
       );
     } else if (_size.aspectRatio == 0) {
       image = SizedBox(height: _size.height, width: _size.width);
-    } else if (_size.aspectRatio < 0.1 || _size.aspectRatio > 10) {
+    } else if (!ImageMessageWidget.rendersFullBleed(widget.message)) {
       image = Padding(
         padding: ChatBubbleContentColors.contentPadding,
         child: Row(
@@ -162,5 +185,26 @@ class _ImageMessageWidgetState extends State<ImageMessageWidget> {
     }
 
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [image]);
+  }
+}
+
+/// Image sizes measured after decoding, by image URI, for messages that
+/// arrived without a width and height.
+class _MeasuredImageSizes extends ChangeNotifier {
+  final _sizes = <String, Size>{};
+
+  Size? operator [](String uri) => _sizes[uri];
+
+  void record(String uri, Size size) {
+    if (_sizes[uri] == size) return;
+    _sizes[uri] = size;
+    // An image already in the cache decodes while its bubble is being built;
+    // listeners can only rebuild once that build is over.
+    final scheduler = SchedulerBinding.instance;
+    if (scheduler.schedulerPhase == SchedulerPhase.persistentCallbacks) {
+      scheduler.addPostFrameCallback((_) => notifyListeners());
+    } else {
+      notifyListeners();
+    }
   }
 }

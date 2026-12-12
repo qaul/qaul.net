@@ -244,6 +244,12 @@ final directories = <_widgetbook.WidgetbookNode>[
             name: 'QaulChatBubble',
             useCases: [
               _widgetbook.WidgetbookUseCase(
+                name: 'Media — image timestamp pill',
+                builder:
+                    _qaul_components_widgetbook_use_cases_design_components_chat_bubble_qaul_chat_bubble
+                        .buildMediaImageTimestampPillUseCase,
+              ),
+              _widgetbook.WidgetbookUseCase(
                 name: 'Media — separated bubbles',
                 builder:
                     _qaul_components_widgetbook_use_cases_design_components_chat_bubble_qaul_chat_bubble
