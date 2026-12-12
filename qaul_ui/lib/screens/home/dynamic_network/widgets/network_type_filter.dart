@@ -1,43 +1,28 @@
 part of '../dynamic_network_screen.dart';
 
-enum NetworkTypeFilter {
-  bluetooth,
-  lan,
-  internet,
-  all,
-}
-
-ConnectionType _mapFilter(NetworkTypeFilter t) {
-  switch (t) {
-    case NetworkTypeFilter.bluetooth:
-      return ConnectionType.ble;
-    case NetworkTypeFilter.lan:
-      return ConnectionType.lan;
-    case NetworkTypeFilter.internet:
-      return ConnectionType.internet;
-    default:
-      throw ArgumentError.value(t, '$t has no ConnectionType counterpart');
-  }
-}
-
 /// The currently active filter.
 final _networkTypeFilter = StateProvider((_) => NetworkTypeFilter.all);
 
-/// Nodes that fit the current filter criteria
-final _filteredNodes = StateProvider<NetworkNode>((ref) {
+/// The network as the view draws it, for the current filter.
+final _networkTopology = Provider<NetworkTopology>((ref) {
   final filter = ref.watch(_networkTypeFilter);
   final defaultUser = ref.watch(defaultUserProvider)!;
-  final users = ref
-      .watch(usersStoreProvider)
-      .where((u) => !(u.isBlocked ?? false))
-      .where((u) => u.idBase58 != defaultUser.idBase58)
-      .toList();
-
-  return NetworkNode.fromUserData(defaultUser, users, filter);
+  return NetworkTopology.fromUsers(
+    defaultUser,
+    ref.watch(usersStoreProvider),
+    filter: filter,
+  );
 });
 
 class _NetworkTypeFilterToolbar extends HookConsumerWidget {
   const _NetworkTypeFilterToolbar();
+
+  static const _buttonSize = 40.0;
+  static const _padding = 4.0;
+  static const _margin = 16.0;
+
+  /// Height the toolbar takes, with its margin.
+  static const height = _buttonSize + 2 * (_padding + _margin);
 
   static final List<NetworkTypeFilter> availableFilters = [
     if (Platform.isAndroid || Platform.isLinux) NetworkTypeFilter.bluetooth,
@@ -65,8 +50,8 @@ class _NetworkTypeFilterToolbar extends HookConsumerWidget {
     }).intersperse(const SizedBox(width: 8)).toList();
 
     return Container(
-      padding: const EdgeInsets.all(4.0),
-      margin: const EdgeInsets.all(16.0),
+      padding: const EdgeInsets.all(_padding),
+      margin: const EdgeInsets.all(_margin),
       decoration: BoxDecoration(
         color: Colors.blueGrey.withValues(alpha: .8),
         borderRadius: BorderRadius.circular(200.0),
@@ -86,6 +71,7 @@ class _NetworkTypeFilterToolbar extends HookConsumerWidget {
       child: Tooltip(
         message: labelFor(filter, context: context),
         child: CircleAvatar(
+          radius: _buttonSize / 2,
           foregroundColor: Colors.white,
           backgroundColor: backgroundColor,
           child: iconFor(filter, context: context),

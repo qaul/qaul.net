@@ -10,6 +10,7 @@
 // **************************************************************************
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
+
 import 'package:qaul_components_widgetbook/use_cases/design/account/account_management.dart'
     as _qaul_components_widgetbook_use_cases_design_account_account_management;
 import 'package:qaul_components_widgetbook/use_cases/design/chat/chat_journey.dart'
@@ -46,6 +47,8 @@ import 'package:qaul_components_widgetbook/use_cases/design_components/chat/meta
     as _qaul_components_widgetbook_use_cases_design_components_chat_meta_messages_group_join_meta_message;
 import 'package:qaul_components_widgetbook/use_cases/design_components/chat/meta_messages/room_meta_message.dart'
     as _qaul_components_widgetbook_use_cases_design_components_chat_meta_messages_room_meta_message;
+import 'package:qaul_components_widgetbook/use_cases/design_components/network/qaul_network_view.dart'
+    as _qaul_components_widgetbook_use_cases_design_components_network_qaul_network_view;
 import 'package:qaul_components_widgetbook/use_cases/design_components/qaul_color_sheet.dart'
     as _qaul_components_widgetbook_use_cases_design_components_qaul_color_sheet;
 import 'package:qaul_components_widgetbook/use_cases/design_components/settings/qaul_settings_components.dart'
@@ -555,6 +558,40 @@ final directories = <_widgetbook.WidgetbookNode>[
                             .buildRoomMetaMessageDateUseCase,
                   ),
                 ],
+              ),
+            ],
+          ),
+        ],
+      ),
+      _widgetbook.WidgetbookFolder(
+        name: 'network',
+        children: [
+          _widgetbook.WidgetbookComponent(
+            name: 'QaulNetworkView',
+            useCases: [
+              _widgetbook.WidgetbookUseCase(
+                name: 'Changing network',
+                builder:
+                    _qaul_components_widgetbook_use_cases_design_components_network_qaul_network_view
+                        .buildNetworkChangingUseCase,
+              ),
+              _widgetbook.WidgetbookUseCase(
+                name: 'Every branch with layers',
+                builder:
+                    _qaul_components_widgetbook_use_cases_design_components_network_qaul_network_view
+                        .buildNetworkAllLayersUseCase,
+              ),
+              _widgetbook.WidgetbookUseCase(
+                name: 'Only me',
+                builder:
+                    _qaul_components_widgetbook_use_cases_design_components_network_qaul_network_view
+                        .buildNetworkEmptyUseCase,
+              ),
+              _widgetbook.WidgetbookUseCase(
+                name: 'Very big network',
+                builder:
+                    _qaul_components_widgetbook_use_cases_design_components_network_qaul_network_view
+                        .buildNetworkVeryBigUseCase,
               ),
             ],
           ),
