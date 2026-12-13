@@ -30,6 +30,9 @@ The star suite in `../communities/` is left as it is: the results in
 | `stagger.py` | Scenario 1, run by `run.sh -j`: dials the backbone, then one community at a time (`-g`, default 180 s apart), instead of the whole Internet side at once. Every 5 s it samples each gateway's role, links, manifest version and directory, and each member's gateway. Per community it reports, from that community's dial: links up, gateway role, manifest bumps, members registered, when every gateway already online lists all of its users, and when its own gateways list everyone already online. Writes `results/stagger-<tag>.json`; the check that follows is timed from the last dial. |
 | `draw_world.py` | Draws a world as an SVG (`diagrams/<name>.svg`): every node and link at the generator's own positions, real-Internet links marked. A world whose Internet links form one loop (ring-1) is drawn as a ring, laptop half left and server half right. |
 | `measure.sh`, `measure.py`, `make_measure.py` | How many devices one computer can carry: regions of villages with no Internet, sampled for memory, CPU and neighbour ping times while they form and run ([`SCALE.md`](SCALE.md)) |
+| `make_scale.py` | Writes the scale worlds (`scale-pair` for two computers, then `scale-plumb`, `scale-half`, `scale-full`): one region per computer, joined over the real Internet through the servers on test.qaul.net ([`SCALE.md`](SCALE.md)) |
+| `site.sh`, `siteinfo.py` | One computer's part of a world over several computers: `up` (its devices, a way out to the public computer or forwarded ports into it), `dial` at an agreed UTC time then `check.py` on its part, `finish` (archive, scans, one `.tgz` to send back) |
+| `merge_runs.py` | Joins the computers' archives into one, and checks same commit and build, clocks, dial time, and each far end against its real id |
 | `worldlib.py` | Shared helpers |
 
 ## Running it

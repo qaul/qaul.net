@@ -4,11 +4,17 @@
 # network.py runs this inside the "switch" namespace twice per link, once for
 # each end, as:
 #
-#   link_filter.sh {action} {ifname} {internet_only}
+#   link_filter.sh {action} {ifname} {internet_only} {delay}
 #
 # gen_world.py marks every Internet link with internet_only=1. Radio links
 # carry no such field, so meshnet-lab substitutes an empty string and this
 # exits without touching them.
+#
+# A world with "internet_delay_ms" (the scale worlds, SCALE.md) also gives
+# each Internet link a delay, such as "15ms". netem on each end's switch-side
+# veth holds what leaves through it, so each direction is delayed once and
+# the round trip is twice the delay. Worlds without it carry no field, and
+# nothing changes for them.
 #
 # Why: a lab link carries everything between two nodes. Two LAN-enabled
 # gateways joined by one (W1-H1) would discover each other by mDNS, become LAN
@@ -38,8 +44,13 @@ set -eu
 action="${1:-}"
 ifname="${2:-}"
 internet_only="${3:-}"
+delay="${4:-}"
 
 [ "$internet_only" = "1" ] || exit 0
+case "$delay" in
+  "" | [1-9]ms | [1-9][0-9]ms | [1-9][0-9][0-9]ms | 1000ms) ;;
+  *) echo "link_filter.sh: delay must be 1ms to 1000ms, got '$delay'" >&2; exit 1 ;;
+esac
 
 case "$action" in
   create)
@@ -60,6 +71,9 @@ case "$action" in
           flower ip_proto udp src_port 5353 action drop
       done
     done
+    # clsact sits apart from the root qdisc, so the filters above still drop
+    # mDNS before anything is queued here.
+    [ -z "$delay" ] || tc qdisc add dev "$ifname" root netem delay "$delay"
     ;;
   update | remove)
     # Nothing to change on update. On remove, deleting the veth takes its

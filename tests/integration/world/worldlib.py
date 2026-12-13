@@ -43,7 +43,17 @@ def lab_nodes(roles: dict, hybrid: bool = False, side: str = "laptop") -> list[s
     included. In a hybrid run the laptop's lab holds the near nodes, and the
     server's lab (side="server") the far communities; the host nodes (S1, r1)
     are in neither and can't be reached through a lab socket.
+
+    A world with sites (SCALE.md) runs one lab per computer: with hybrid,
+    side names the computer, and its lab holds that site's nodes.
     """
+    if roles.get("sites"):
+        if not hybrid:
+            return list(roles["nodes"])
+        if side not in roles["sites"]:
+            raise SystemExit(f"{side!r} is not a site of {roles['name']}; its sites are "
+                             f"{', '.join(roles['sites'])}")
+        return [nid for nid, m in roles["nodes"].items() if m["site"] == side]
     if side not in SIDES:
         raise ValueError(f"side must be one of {SIDES}, got {side!r}")
     if not hybrid:
@@ -86,7 +96,7 @@ def parse_far(roles: dict, specs: list[str] | None, side: str = "laptop") -> dic
         nid = roles["by_name"].get(nm)
         meta = roles["nodes"].get(nid) if nid else None
         if meta is None or not (on_host(meta) or "fwd_port" in meta):
-            raise SystemExit(f"--far {nm}: not a node the laptop can dial on the server "
+            raise SystemExit(f"--far {nm}: not a node another computer can dial "
                              f"in {roles['name']}")
         out[nid] = addr
     lab = set(lab_nodes(roles, True, side))
@@ -180,3 +190,22 @@ def identities(roles: dict, node_ids: list[str], v2: bool = True) -> dict:
 def reverse(ids: dict, key: str) -> dict[str, str]:
     """identity value -> lab id, for one kind of identity."""
     return {v[key]: nid for nid, v in ids.items() if v.get(key)}
+
+
+def site_far(roles: dict, site: str, public_ip: str) -> dict[str, str]:
+    """A site world: every node outside this computer that its nodes dial,
+    and where to dial it: the public computer's address, at the node's
+    forwarded port. gen_world.py allows no other kind of link between
+    computers."""
+    here = set(lab_nodes(roles, True, site))
+    out = {}
+    for link in roles["internet_links"]:
+        if link["dialer"] in here and link["target"] not in here:
+            meta = roles["nodes"][link["target"]]
+            out[link["target"]] = f"/ip4/{public_ip}/udp/{meta['fwd_port']}/quic-v1"
+    return out
+
+
+def far_specs(roles: dict, far: dict[str, str]) -> list[str]:
+    """{node id: address} -> the NAME=MULTIADDR strings wire.py's --far takes."""
+    return [f"{name(roles, nid)}={addr}" for nid, addr in sorted(far.items())]

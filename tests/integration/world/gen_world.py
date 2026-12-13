@@ -57,6 +57,29 @@ asserts they joined no Local sphere, which tests the filter too.
 The layout is fixed by the seed in the description, so every run of a world
 uses the same network.
 
+A world spread over several computers (SCALE.md) lists them in "sites", and
+every community, server and remote user names the one it runs on:
+
+  "sites": [{"name": "server", "public": true, "address": "test.qaul.net",
+             "devices": 300},
+            {"name": "home", "devices": 200}, ...]
+
+Instead of the near/far split, then:
+  - every node runs in its own computer's lab, servers included (no "host"
+    nodes started by hand);
+  - a radio link never joins two computers;
+  - an Internet link between two computers must end on the public one: the
+    others sit behind home routers, so they dial out and are never dialled.
+    Each public-site node dialled from another computer gets a public UDP
+    port from 9300 ("fwd_port"; hostlink.sh forwards it);
+  - a computer may hold no more devices than its "devices";
+  - "internet_delay_ms" (optional) delays each Internet link that stays
+    inside one lab by that much each way (link_filter.sh), so it is not
+    unrealistically fast. Links between computers cross the real Internet
+    and are not touched.
+It writes <name>-site-<site>.json for each computer, and <name>.json with
+the whole world in one lab, for a rehearsal on one computer.
+
 Usage:
     ./gen_world.py worlds/world-1-half.json
 """
@@ -66,6 +89,7 @@ import json
 import math
 import os
 import random
+import re
 from collections import deque
 
 # A BLE radio holds at most 4 simultaneous connections.
@@ -73,6 +97,10 @@ BLE_MAX_LINKS = 4
 
 # First public UDP port forwarded into the server's lab (S1 is 9229, r1 9230).
 FWD_PORT_BASE = 9240
+
+# Public UDP ports of a site world's public computer: the range SCALE.md's
+# firewall table (inet qaul_scale) lets in from the home computers only.
+SITE_PORTS = (9300, 9309)
 
 # Radio range in units where people stand at a density of one per unit area.
 # Wide enough that most people have several candidates; the 4-link cap then
@@ -206,8 +234,36 @@ def place_gateways(pts, specs: list[dict]) -> list[int]:
     return chosen
 
 
+def parse_sites(desc: dict) -> dict[str, dict]:
+    """The computers of a site world, by name; {} for any other world."""
+    sites: dict[str, dict] = {}
+    for s in desc.get("sites", []):
+        nm = s.get("name", "")
+        if not re.fullmatch(r"[a-z][a-z0-9]{0,11}", nm):
+            raise SystemExit(f"site name {nm!r}: lower-case letters and digits, "
+                             "at most 12, starting with a letter")
+        if nm in sites:
+            raise SystemExit(f"site {nm!r} is listed twice")
+        devices = s.get("devices")
+        if not isinstance(devices, int) or devices < 1:
+            raise SystemExit(f"site {nm}: \"devices\" must be a whole number above 0")
+        public = bool(s.get("public", False))
+        if public and not s.get("address"):
+            raise SystemExit(f"site {nm} is public: give its \"address\" (a name or IPv4)")
+        sites[nm] = {"public": public, "address": s.get("address") if public else None,
+                     "devices": devices}
+    if sum(1 for s in sites.values() if s["public"]) > 1:
+        # site.sh gives a home computer's gateways a way out to one address.
+        raise SystemExit("more than one public site: site.sh supports one")
+    return sites
+
+
 def build(desc: dict, source: str) -> tuple[dict, dict, dict]:
     rng = random.Random(desc.get("seed", 1))
+    sites = parse_sites(desc)
+    delay_ms = desc.get("internet_delay_ms")
+    if delay_ms is not None and not (isinstance(delay_ms, int) and 0 < delay_ms <= 1000):
+        raise SystemExit("internet_delay_ms must be a whole number of milliseconds, 1-1000")
     next_index = 0
 
     def new_id() -> str:
@@ -229,6 +285,19 @@ def build(desc: dict, source: str) -> tuple[dict, dict, dict]:
         topo_nodes.append({"id": node_id, "x": round(x, 2), "y": round(y, 2)})
         return node_id
 
+    def placement(item: dict, what: str) -> dict:
+        """A site world's "site" for the nodes of one description entry; in
+        any other world nothing, so its roles file stays as it was."""
+        if not sites:
+            return {}
+        if "location" in item:
+            raise SystemExit(f"{what} {item['name']}: a world with sites uses "
+                             "\"site\", not \"location\"")
+        if item.get("site") not in sites:
+            raise SystemExit(f"{what} {item['name']}: \"site\" must be one of "
+                             f"{', '.join(sites)}, got {item.get('site')!r}")
+        return {"site": item["site"]}
+
     # Servers and remote users first, on a row above the communities.
     servers = []
     for i, s in enumerate(desc.get("servers", [])):
@@ -237,6 +306,7 @@ def build(desc: dict, source: str) -> tuple[dict, dict, dict]:
             "role": "server", "community": None, "sphere": None,
             "location": loc, "host": loc == "far", "port": s.get("port", 9229),
             "lan": False, "stands_in_for": s.get("stands_in_for", ""),
+            **placement(s, "server"),
         }, 6.0 * i, -8.0))
     remotes = []
     for i, r in enumerate(desc.get("remote_users", [])):
@@ -245,6 +315,7 @@ def build(desc: dict, source: str) -> tuple[dict, dict, dict]:
             "role": "remote", "community": None, "sphere": None,
             "location": loc, "host": loc == "far", "port": r.get("port", 9229),
             "lan": True, "situation": r.get("situation", ""),
+            **placement(r, "remote user"),
         }, 6.0 * i + 3.0, -12.0))
 
     # Communities: each its own radio mesh, laid out left to right.
@@ -261,6 +332,7 @@ def build(desc: dict, source: str) -> tuple[dict, dict, dict]:
         gw_local = place_gateways(pts, gw_specs) if gw_specs else []
         gw_name_of = {idx: spec["name"] for idx, spec in zip(gw_local, gw_specs)}
 
+        where = placement(c, "community")
         ids = []
         for idx, (px, py) in enumerate(pts):
             is_gateway = idx in gw_name_of
@@ -269,6 +341,7 @@ def build(desc: dict, source: str) -> tuple[dict, dict, dict]:
                 "role": "gateway" if is_gateway else "member",
                 "community": c["name"], "sphere": None,
                 "location": c.get("location", "near"), "host": False, "lan": True,
+                **where,
             }, x_cursor + px, py))
         community_points[c["name"]] = {
             ids[i]: (x_cursor + pts[i][0], pts[i][1]) for i in range(n)
@@ -285,6 +358,7 @@ def build(desc: dict, source: str) -> tuple[dict, dict, dict]:
 
         community_records.append({
             "name": c["name"],
+            **where,
             "situation": c.get("situation", ""),
             "members": ids,
             "gateways": [ids[i] for i in gw_local],
@@ -313,6 +387,9 @@ def build(desc: dict, source: str) -> tuple[dict, dict, dict]:
         if nodes_meta[candidates[0][1]]["location"] != nodes_meta[candidates[0][2]]["location"]:
             raise SystemExit(f"radio bridge {a_name}-{b_name}: one is on the laptop, "
                              "the other on the server")
+        if nodes_meta[candidates[0][1]].get("site") != nodes_meta[candidates[0][2]].get("site"):
+            raise SystemExit(f"radio bridge {a_name}-{b_name}: the two run on different "
+                             "computers, and a radio link never joins two computers")
         _, a, b = candidates[0]
         radio_links.append((a, b))
         degree[a] += 1
@@ -369,10 +446,23 @@ def build(desc: dict, source: str) -> tuple[dict, dict, dict]:
                 "is listed twice or loops"
             )
         seen_pairs.add(pair)
+        dm, tm = nodes_meta[dialer], nodes_meta[target]
+        if sites:
+            # Between two computers, the dialed end must be on the public one:
+            # every other computer is behind a home router and takes no
+            # incoming connection. That also rules out a link between two
+            # home computers, and one the server would start towards a home.
+            far = dm["site"] != tm["site"]
+            if far and not sites[tm["site"]]["public"]:
+                raise SystemExit(
+                    f"{dm['name']} ({dm['site']}) would dial {tm['name']} on {tm['site']}, "
+                    "which is behind a home router: a link between two computers must "
+                    "be dialled towards the public one")
+            internet_links.append({"dialer": dialer, "target": target, "far": far})
+            continue
         # A link crosses the real Internet only when its two ends are in
         # different places: r1-S1 both sit on the server and never leave it.
         far = nodes_meta[dialer]["location"] != nodes_meta[target]["location"]
-        dm, tm = nodes_meta[dialer], nodes_meta[target]
         if dm["host"] and tm["location"] == "far" and not tm["host"]:
             raise SystemExit(
                 f"{dm['name']} would dial {tm['name']} in the server's lab; the lab end "
@@ -391,8 +481,30 @@ def build(desc: dict, source: str) -> tuple[dict, dict, dict]:
     # forwarded on the server's public address, one per node.
     fwd = sorted({l["target"] for l in internet_links
                   if l["far"] and not nodes_meta[l["target"]]["host"]})
+    if sites and len(fwd) > SITE_PORTS[1] - SITE_PORTS[0] + 1:
+        raise SystemExit(
+            f"{len(fwd)} nodes on the public site are dialled from other computers, "
+            f"but only ports {SITE_PORTS[0]}-{SITE_PORTS[1]} are open: dial fewer of them")
     for k, t in enumerate(fwd):
-        nodes_meta[t]["fwd_port"] = FWD_PORT_BASE + k
+        nodes_meta[t]["fwd_port"] = (SITE_PORTS[0] if sites else FWD_PORT_BASE) + k
+
+    site_records = {}
+    for sname, s in sites.items():
+        here = sorted(nid for nid, m in nodes_meta.items() if m["site"] == sname)
+        if len(here) > s["devices"]:
+            raise SystemExit(f"site {sname}: {len(here)} devices, more than its "
+                             f"{s['devices']}")
+        # The home ends of links between computers: each gets a way out
+        # (egress.sh). The public ends: each gets a forwarded port.
+        egress = sorted({l["dialer"] for l in internet_links
+                         if l["far"] and nodes_meta[l["dialer"]]["site"] == sname})
+        site_records[sname] = {
+            **s, "nodes": len(here),
+            "communities": [c["name"] for c in community_records if c["site"] == sname],
+            "egress": egress,
+            "forwarded": {t: nodes_meta[t]["fwd_port"] for t in fwd
+                          if nodes_meta[t]["site"] == sname},
+        }
 
     # Checks on the result, so a bad description fails here and not in the lab.
     for node_id, d in degree.items():
@@ -419,8 +531,9 @@ def build(desc: dict, source: str) -> tuple[dict, dict, dict]:
         (reachable if s["gateways"] else local_only).update(s["members"])
 
     topo_links = [{"source": a, "target": b} for a, b in radio_links]
+    delay = {"delay": f"{delay_ms}ms"} if delay_ms else {}
     inet_topo_links = [
-        {"source": l["dialer"], "target": l["target"], "internet_only": "1"}
+        {"source": l["dialer"], "target": l["target"], "internet_only": "1", **delay}
         for l in internet_links
     ]
 
@@ -431,6 +544,7 @@ def build(desc: dict, source: str) -> tuple[dict, dict, dict]:
         "seed": desc.get("seed", 1),
         "source": source,
         "description": desc.get("description", ""),
+        **({"sites": site_records, "internet_delay_ms": delay_ms} if sites else {}),
         "nodes": nodes_meta,
         "by_name": names,
         "servers": servers,
@@ -469,7 +583,11 @@ def summary(roles: dict) -> None:
           f"{t['radio_links']} radio links, {t['internet_links']} Internet links "
           f"({t['far_internet_links']} far)")
     print(f"  servers        {', '.join(name(s) for s in roles['servers'])}")
-    print(f"  remote users   {', '.join(name(r) for r in roles['remote_users'])}")
+    if roles.get("sites") and len(roles["remote_users"]) > 12:
+        print(f"  remote users   {len(roles['remote_users'])}: "
+              f"{name(roles['remote_users'][0])} to {name(roles['remote_users'][-1])}")
+    else:
+        print(f"  remote users   {', '.join(name(r) for r in roles['remote_users'])}")
     print("  communities    name  people  gateways        links  max/mean degree  diameter")
     for c in roles["communities"]:
         gws = ", ".join(name(g) for g in c["gateways"]) or "-"
@@ -481,9 +599,28 @@ def summary(roles: dict) -> None:
         f"{s['name']} ({len(s['members'])} people, gateways: "
         f"{', '.join(name(g) for g in s['gateways']) or 'none'})"
         for s in roles["spheres"]))
-    print("  Internet links " + ", ".join(
-        f"{name(l['dialer'])}->{name(l['target'])}{' (far)' if l['far'] else ''}"
-        for l in roles["internet_links"]))
+    if roles.get("sites"):
+        # A world over several computers has too many links to list.
+        from collections import Counter
+        pairs = Counter((meta[l["dialer"]]["site"], meta[l["target"]]["site"])
+                        for l in roles["internet_links"])
+        print("  Internet links " + ", ".join(
+            f"{a}->{b} {n}" if a != b else f"inside {a} {n}"
+            for (a, b), n in sorted(pairs.items())))
+        delay = roles.get("internet_delay_ms")
+        print(f"  delay          {str(delay) + ' ms each way' if delay else 'none'} "
+              "on Internet links inside one lab")
+        print("  sites          name     devices  of  communities          way out  forwarded")
+        for sname, si in roles["sites"].items():
+            comms = ", ".join(si["communities"]) or "-"
+            print(f"                 {sname:<8} {si['nodes']:>6}  {si['devices']:>4}  {comms:<19}  "
+                  f"{len(si['egress']):>7}  "
+                  f"{', '.join(name(t) + ' :' + str(p) for t, p in si['forwarded'].items()) or '-'}"
+                  f"{'  (public: ' + si['address'] + ')' if si['public'] else ''}")
+    else:
+        print("  Internet links " + ", ".join(
+            f"{name(l['dialer'])}->{name(l['target'])}{' (far)' if l['far'] else ''}"
+            for l in roles["internet_links"]))
     fwd = [(m["name"], m["fwd_port"]) for m in meta.values() if "fwd_port" in m]
     if fwd:
         print("  forwarded      " + ", ".join(f"{n} :{p}" for n, p in sorted(fwd, key=lambda x: x[1])))
@@ -529,9 +666,24 @@ def main() -> None:
     base = os.path.join(args.out_dir, desc["name"])
     with open(f"{base}.json", "w") as f:
         json.dump(topology, f)
-    with open(f"{base}-hybrid.json", "w") as f:
-        json.dump(hybrid, f)
-    written = [f"{base}.json", f"{base}-hybrid.json"]
+    written = [f"{base}.json"]
+    if roles.get("sites"):
+        # One lab per computer: its own nodes and the links among them. Links
+        # between computers are left out; they cross the real Internet.
+        for sname in roles["sites"]:
+            here = {nid for nid, m in roles["nodes"].items() if m["site"] == sname}
+            part = {
+                "nodes": [n for n in topology["nodes"] if n["id"] in here],
+                "links": [l for l in topology["links"]
+                          if l["source"] in here and l["target"] in here],
+            }
+            with open(f"{base}-site-{sname}.json", "w") as f:
+                json.dump(part, f)
+            written.append(f"{base}-site-{sname}.json")
+    else:
+        with open(f"{base}-hybrid.json", "w") as f:
+            json.dump(hybrid, f)
+        written.append(f"{base}-hybrid.json")
     if server_lab:
         with open(f"{base}-server.json", "w") as f:
             json.dump(server, f)

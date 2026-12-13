@@ -1,0 +1,108 @@
+{
+ "name": "scale-pair",
+ "seed": 11,
+ "description": "Scale world (pair): one region per computer, joined over the real Internet through the servers on test.qaul.net. Written by make_scale.py; see SCALE.md.",
+ "sites": [
+  {
+   "name": "server",
+   "public": true,
+   "address": "test.qaul.net",
+   "devices": 300
+  },
+  {
+   "name": "home",
+   "devices": 200
+  }
+ ],
+ "internet_delay_ms": 15,
+ "servers": [
+  {
+   "name": "S1",
+   "site": "server",
+   "stands_in_for": "a community server in a data centre"
+  },
+  {
+   "name": "S2",
+   "site": "server",
+   "stands_in_for": "a community server in a data centre"
+  }
+ ],
+ "server_links": [
+  {
+   "dialer": "S1",
+   "target": "S2"
+  }
+ ],
+ "communities": [
+  {
+   "name": "C",
+   "site": "server",
+   "members": 18,
+   "situation": "a city district",
+   "gateways": [
+    {
+     "name": "C1",
+     "place": "edge",
+     "peers": [
+      "S1"
+     ]
+    },
+    {
+     "name": "C2",
+     "place": "edge",
+     "peers": [
+      "S2"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "V",
+   "site": "home",
+   "members": 12,
+   "situation": "a village",
+   "gateways": [
+    {
+     "name": "V1",
+     "place": "edge",
+     "peers": [
+      "S1"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "W",
+   "site": "home",
+   "members": 6,
+   "situation": "a hamlet in radio range of V, with no Internet of its own",
+   "gateways": []
+  }
+ ],
+ "radio_bridges": [
+  {
+   "between": [
+    "V",
+    "W"
+   ]
+  }
+ ],
+ "remote_users": [
+  {
+   "name": "r1",
+   "site": "home",
+   "situation": "a person abroad, alone on mobile data",
+   "peers": [
+    "S2"
+   ]
+  },
+  {
+   "name": "r2",
+   "site": "home",
+   "situation": "a person abroad, alone on mobile data",
+   "peers": [
+    "S1"
+   ]
+  }
+ ]
+}

@@ -26,15 +26,25 @@ It shows how qaul behaves at this size:
 
 ## The four computers
 
-| Computer | Where | Region | Devices |
-|---|---|---|---|
-| Main server (test.qaul.net) | Data centre | A city district, the servers, and people abroad | about 350 |
-| Laptop 1 | Home | Countryside: farming villages, a coast and an island | about 200 |
-| Desktop | Another country | A camp | about 200 |
-| Laptop 2 | Another country | Four towns | about 250 |
+Each computer has a short name, its **site**, which every command below
+uses.
 
-This split is a first draft. The final numbers depend on how much each
-computer can carry.
+| Computer | Site | Where | Region | Test 2 | Half | Full |
+|---|---|---|---|---|---|---|
+| Main server (test.qaul.net) | `server` | Data centre | The servers S1-S4 and a city district | 20 | 114 | 224 |
+| Laptop 1 | `home` | Home | Countryside: villages, a coastal chain, an island; people abroad | 20 | 80 | 160 |
+| Laptop 2 (chaika) | `chaika` | Another country | Towns; people abroad | 20 | 170 | 340 |
+| Desktop (Argon) | `argon` | Another country | A camp; people abroad | 20 | 135 | 270 |
+| | | | | **80** | **499** | **994** |
+
+- **People abroad** are phones alone on mobile data. They run on the home
+  computers, so their connection to a server really crosses the Internet.
+- **The numbers stay under what each computer carried** in "Measure each
+  computer". That test had villages of 50; here a gateway knows the whole
+  world. So the half world comes first, to see the real load before the full
+  one.
+- **No radio network has more than 250 people.** A routing message counts
+  its entries in one byte, so a bigger one could overflow it.
 
 ## Before you start
 
@@ -130,6 +140,8 @@ Check the list:
 sudo nft list set inet qaul_scale homes
 ```
 
+- **The test reads this list.** `site.sh` opens the servers' ports to these
+  addresses only, so a computer missing from it can't connect.
 - **Addresses can change.** Home addresses change from time to time. Check
   them again before each run, and add any new one.
 - **The list doesn't survive a restart.** If the server restarts, create it
@@ -166,3 +178,112 @@ If you wish, you can try to test bigger ones:
 ```sh
 sudo ./measure.sh 400 500
 ```
+## Run the test
+
+The test runs in three sizes, always in this order. Each must pass twice
+before the next one. A first rehearsal with only two computers comes before
+them.
+
+| World | Devices | What it shows |
+|---|---|---|
+| `scale-pair` | 40, 20 on the main server and 20 on `home` | A rehearsal of the connections between computers with only those two: the other two computers aren't needed |
+| `scale-plumb` | 80, 20 per computer | The connections between computers work: firewalls, home routers, clocks, logs |
+| `scale-half` | 499 | How the world forms at half size, and the real load on each computer |
+| `scale-full` | 994 | The whole world |
+
+Every computer runs the same three commands. Only the site name differs
+(see "The four computers"). Below, `WORLD` is the world and `SITE` this
+computer's site, for example `scale-plumb` and `chaika`.
+
+### 1. Agree on a commit and a time
+
+- **One commit for everyone.** Pick the commit to test: the first 8
+  characters of `git rev-parse HEAD` on test/v2-router, called `COMMIT`
+  below. On every computer:
+
+  ```sh
+  cd ~/qaul-scale && git checkout test/v2-router && git pull
+  git rev-parse --short=8 HEAD          # must print COMMIT
+  cd rust && cargo build --release -p qauld -p qauld-ctl
+  ```
+
+- **One time for everyone,** in UTC, at least 10 minutes away, for example
+  15:30. Every computer connects at that moment.
+- **The main server's list** (step 5) holds every home computer's current
+  address.
+
+### 2. Start this computer's devices
+
+On the main server first, then on the others, any time before the agreed
+time:
+
+```sh
+cd ~/qaul-scale/tests/integration/world
+sudo ./site.sh up WORLD SITE -r COMMIT
+```
+
+`-r` makes sure this computer runs the agreed commit. The command:
+- starts this computer's devices and switches the servers' LAN off;
+- on a home computer, gives its gateways a way out to test.qaul.net, and
+  checks each of them reaches it;
+- on the main server, opens the servers' ports to the home computers on its
+  list.
+
+It ends with `up: N devices on SITE`. If it stops earlier, the line before
+says why. Warnings about the clock or an old build matter: fix them before
+the run.
+
+### 3. Connect at the agreed time
+
+On every computer, a few minutes before the agreed time:
+
+```sh
+sudo ./site.sh dial WORLD SITE 15:30
+```
+
+It waits until 15:30 UTC, then connects this computer's gateways to the
+servers. Then it checks this computer's devices for up to 10 minutes:
+- every connection to and from this computer is up;
+- the right devices are gateways;
+- no two radio networks merged;
+- members know only the people in their own network;
+- every gateway knows everyone in the world who can be reached.
+
+It ends with `SITE: dial ok, check passed`, or with what failed. The devices
+keep running.
+
+### 4. Finish and send the result
+
+When every computer has printed that last line:
+
+```sh
+sudo ./site.sh finish
+```
+
+It keeps every device's log, checks them again, takes everything down and
+packs one file. Its last line says which file to send, for example
+`~/qaul-scale/tests/integration/runs/scale-plumb-chaika-v2-20261214T153012Z.tgz`.
+The file holds logs and results, no keys. Kindly send it back.
+
+### 5. Put the results together
+
+With the files from all four computers, on one computer:
+
+```sh
+./merge_runs.py scale-plumb-*.tgz
+```
+
+It puts the four archives together and checks what no single computer can:
+- every computer ran the same commit and the same build;
+- their clocks agreed, and they connected at the same time;
+- each connection between computers reached the right device.
+
+It prints one line per computer, and ends with any problem found.
+
+### If something goes wrong
+
+- `sudo ./site.sh status` shows what is running.
+- `sudo ./site.sh finish` always cleans up, even after a failure, and keeps
+  the logs.
+- A computer that connects late is fine: qaul retries every 10 seconds, and
+  the check waits up to 5 minutes for every connection.
