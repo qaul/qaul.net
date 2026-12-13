@@ -4,6 +4,7 @@ import '../../styles/chat_surface_shadows.dart';
 import '../../styles/qaul_color_sheet.dart';
 import '../../styles/qaul_spacing.dart';
 import '../../styles/qaul_text_scaler.dart';
+import '../../styles/qaul_typography.dart';
 import 'qaul_header_glyphs.dart';
 
 /// Toolbar height of every qaul header at the default zoom level.
@@ -22,9 +23,9 @@ const double _kControlIconSize = 20;
 /// centred in the target, starts on it.
 const double _kBackButtonStartInset =
     kQaulPageMargin - (_kControlTapTargetSize - _kControlIconSize) / 2;
-const double _kTitleFontSize = 20;
-const double _kSubtitleFontSize = 11;
-const double _kLineHeight = 1.2;
+final double _kTitleFontSize = QaulTypography.pageTitle.fontSize!;
+final double _kSubtitleFontSize = QaulTypography.headerSubtitle.fontSize!;
+final double _kLineHeight = QaulTypography.pageTitle.height!;
 const double _kVerticalPadding = 12;
 
 // Penpot chat header boards: title line at 6.7–30.7 and subtitle line from
@@ -33,20 +34,6 @@ const double _kVerticalPadding = 12;
 const double _kTitleSubtitleGap = 6.1;
 const double _kTwoLineBlockLift = 0.95;
 
-TextStyle _headerLineStyle(
-  ThemeData theme, {
-  required TextStyle? base,
-  required double fontSize,
-}) {
-  return (base ?? const TextStyle()).copyWith(
-    fontFamily: 'Roboto',
-    fontSize: fontSize,
-    fontWeight: FontWeight.w400,
-    height: _kLineHeight,
-    letterSpacing: 0.5,
-    color: theme.colorScheme.onSurface,
-  );
-}
 
 /// Height of a qaul header toolbar for [textScaler].
 ///
@@ -68,10 +55,20 @@ double qaulHeaderHeight(TextScaler textScaler, {bool hasSubtitle = false}) {
 
 /// The title and optional subtitle of a qaul header.
 class QaulHeaderTitle extends StatelessWidget {
-  const QaulHeaderTitle({super.key, required this.title, this.subtitle});
+  const QaulHeaderTitle({
+    super.key,
+    required this.title,
+    this.subtitle,
+    this.titleStyle = QaulTypography.pageTitle,
+  });
 
   final String title;
   final String? subtitle;
+
+  /// [QaulTypography.pageTitle] for page titles; chat headers pass
+  /// [QaulTypography.headerName] for a person's or group's name. Must keep the
+  /// page title's size and line height, which the toolbar height is built on.
+  final TextStyle titleStyle;
 
   @override
   Widget build(BuildContext context) {
@@ -86,11 +83,7 @@ class QaulHeaderTitle extends StatelessWidget {
           title,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: _headerLineStyle(
-            theme,
-            base: theme.textTheme.titleMedium,
-            fontSize: _kTitleFontSize,
-          ),
+          style: titleStyle.copyWith(color: theme.colorScheme.onSurface),
         ),
         if (hasSubtitle) ...[
           const SizedBox(height: _kTitleSubtitleGap),
@@ -98,10 +91,8 @@ class QaulHeaderTitle extends StatelessWidget {
             subtitle,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: _headerLineStyle(
-              theme,
-              base: theme.textTheme.bodySmall,
-              fontSize: _kSubtitleFontSize,
+            style: QaulTypography.headerSubtitle.copyWith(
+              color: theme.colorScheme.onSurface,
             ),
           ),
         ],

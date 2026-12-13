@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../l10n/qaul_components_localizations.dart';
 import '../../l10n/qaul_components_localizations_en.dart';
+import '../../styles/qaul_typography.dart';
 import 'qaul_auth_tokens.dart';
 
 class QaulAuthWelcomeSection extends StatelessWidget {
@@ -25,11 +26,7 @@ class QaulAuthWelcomeSection extends StatelessWidget {
       children: [
         Text(
           labels.authWelcome,
-          style: TextStyle(
-            color: primaryColor,
-            fontWeight: FontWeight.w800,
-            letterSpacing: 1.1,
-          ),
+          style: QaulTypography.menuAction.copyWith(color: primaryColor),
         ),
         const SizedBox(height: 12),
         InkWell(
@@ -60,11 +57,7 @@ class QaulAuthWelcomeSection extends StatelessWidget {
               const SizedBox(height: 12),
               Text(
                 labels.accountCreateUserProfile,
-                style: TextStyle(
-                  color: secondaryColor,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 1.1,
-                ),
+                style: QaulTypography.menuAction.copyWith(color: secondaryColor),
               ),
             ],
           ),

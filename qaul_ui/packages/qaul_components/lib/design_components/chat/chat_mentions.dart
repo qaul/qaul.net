@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../styles/qaul_color_sheet.dart';
 import '../../styles/qaul_spacing.dart';
+import '../../styles/qaul_typography.dart';
 import '../users/qaul_avatar.dart';
 
 Color chatMentionComposerBackground(Brightness brightness) =>
@@ -170,11 +171,8 @@ class _ChatMentionSuggestionTile extends StatelessWidget {
                       suggestion.label,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
+                      style: QaulTypography.composer.copyWith(
                         color: textColor,
-                        fontFamily: 'Roboto',
-                        fontSize: 17,
-                        fontWeight: FontWeight.w400,
                       ),
                     ),
                   ),

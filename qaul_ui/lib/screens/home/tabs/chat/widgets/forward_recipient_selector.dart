@@ -255,7 +255,12 @@ class _ForwardRecipientSectionHeader extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: Text(label, style: Theme.of(context).textTheme.titleSmall),
+            child: Text(
+              label,
+              style: QaulTypography.sectionLabel.copyWith(
+                color: Theme.of(context).textTheme.titleSmall!.color,
+              ),
+            ),
           ),
           QaulIconButton(
             key: ValueKey(

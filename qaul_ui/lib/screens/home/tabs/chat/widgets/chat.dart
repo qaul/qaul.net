@@ -1982,7 +1982,7 @@ class _CopyFeedbackToast extends StatelessWidget {
             softWrap: false,
             style: TextStyle(
               color: Colors.white,
-              fontFamily: 'Roboto',
+              fontFamily: kQaulFontFamily,
               fontSize: 12,
               fontWeight: FontWeight.w400,
               height: 1.3,

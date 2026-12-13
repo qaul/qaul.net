@@ -4,6 +4,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../../l10n/qaul_components_localizations.dart';
 import '../../l10n/qaul_components_localizations_en.dart';
 import '../../styles/qaul_spacing.dart';
+import '../../styles/qaul_typography.dart';
 
 const _kComponentsPackage = 'qaul_components';
 const _kNormalColor = Color(0xFF999999);
@@ -415,12 +416,7 @@ class _MessageAction extends StatelessWidget {
           padding: const EdgeInsetsDirectional.only(start: 12),
           child: Text(
             action.label(_l10n(context)),
-            style: const TextStyle(
-              fontFamily: 'Roboto',
-              fontSize: 16,
-              fontWeight: FontWeight.w600,
-              letterSpacing: 1.5,
-            ),
+            style: QaulTypography.menuAction,
           ),
         ),
       ),

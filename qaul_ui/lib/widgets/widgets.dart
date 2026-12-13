@@ -23,6 +23,7 @@ import 'package:qaul_components/qaul_components.dart'
         QaulAvatarBadge,
         QaulAvatarSize,
         QaulGlyphInk,
+        QaulTypography,
         QaulPageHeader;
 import 'package:qaul_rpc/qaul_rpc.dart';
 import 'package:utils/utils.dart';

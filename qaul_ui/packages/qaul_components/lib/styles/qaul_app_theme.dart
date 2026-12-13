@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 
 import 'qaul_color_sheet.dart';
 import 'qaul_emoji.dart';
+import 'qaul_typography.dart';
 
 /// Light/dark [ThemeData] aligned with [QaulApp] for Widgetbook and the host app.
 abstract final class QaulAppTheme {
   static final ThemeData light = ThemeData(
     useMaterial3: true,
+    fontFamily: kQaulFontFamily,
     fontFamilyFallback: kQaulEmojiFontFamilyFallback,
     colorScheme: ColorScheme.fromSeed(
       seedColor: Colors.lightBlue,
@@ -31,6 +33,7 @@ abstract final class QaulAppTheme {
       elevation: 0.0,
       shadowColor: Colors.grey.shade300,
       titleTextStyle: const TextStyle(
+        fontFamily: kQaulFontFamily,
         fontSize: 16,
         fontWeight: FontWeight.bold,
         color: Colors.black,
@@ -63,6 +66,7 @@ abstract final class QaulAppTheme {
 
   static final ThemeData dark = ThemeData(
     useMaterial3: true,
+    fontFamily: kQaulFontFamily,
     fontFamilyFallback: kQaulEmojiFontFamilyFallback,
     colorScheme: ColorScheme.fromSeed(
       seedColor: Colors.lightBlue,

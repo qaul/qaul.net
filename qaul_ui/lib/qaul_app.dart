@@ -45,6 +45,7 @@ class QaulApp extends PlatformAwareBuilder {
 
   static final lightTheme = ThemeData(
     useMaterial3: true,
+    fontFamily: kQaulFontFamily,
     fontFamilyFallback: kQaulEmojiFontFamilyFallback,
     colorScheme: ColorScheme.fromSeed(
       seedColor: Colors.lightBlue,
@@ -71,6 +72,7 @@ class QaulApp extends PlatformAwareBuilder {
       // Shadow not used as elevation is 0.0 - using this to inject color of the navbar (decorators/qaul_nav_bar_decorator + qaul_components)
       shadowColor: Colors.grey.shade300,
       titleTextStyle: const TextStyle(
+        fontFamily: kQaulFontFamily,
         fontSize: 16,
         fontWeight: FontWeight.bold,
         color: Colors.black,
@@ -104,6 +106,7 @@ class QaulApp extends PlatformAwareBuilder {
 
   static final darkTheme = ThemeData(
     useMaterial3: true,
+    fontFamily: kQaulFontFamily,
     fontFamilyFallback: kQaulEmojiFontFamilyFallback,
     colorScheme: ColorScheme.fromSeed(
       seedColor: Colors.lightBlue,

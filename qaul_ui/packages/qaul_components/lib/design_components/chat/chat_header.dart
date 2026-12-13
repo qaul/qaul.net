@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../l10n/qaul_components_l10n_ext.dart';
+import '../../styles/qaul_typography.dart';
 import '../shell/qaul_header_bar.dart';
 import '../shell/qaul_header_glyphs.dart';
 import '../shell/qaul_popup_menu.dart';
@@ -133,7 +134,11 @@ class ChatHeader extends StatelessWidget {
           ),
           const SizedBox(width: kQaulHeaderVisualTitleGap),
           Expanded(
-            child: QaulHeaderTitle(title: _primaryTitle, subtitle: subtitle),
+            child: QaulHeaderTitle(
+              title: _primaryTitle,
+              subtitle: subtitle,
+              titleStyle: QaulTypography.headerName,
+            ),
           ),
         ],
       ),

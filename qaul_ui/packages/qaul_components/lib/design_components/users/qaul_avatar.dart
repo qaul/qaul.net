@@ -3,24 +3,21 @@ import 'package:flutter/material.dart' hide Badge;
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:utils/utils.dart';
 
-import '../../styles/qaul_emoji.dart';
+import '../../styles/qaul_typography.dart';
 
 const Color kQaulAvatarOnlineBadgeColor = Color(0xFF00C853);
 
 enum QaulAvatarSize {
-  tiny(radius: 14, fontSize: 12, fontWeight: FontWeight.w500),
-  small(radius: 20, fontSize: 16, fontWeight: FontWeight.w700),
-  large(radius: 80, fontSize: 68, fontWeight: FontWeight.w700);
+  tiny(radius: 14),
+  small(radius: 20),
+  large(radius: 80);
 
-  const QaulAvatarSize({
-    required this.radius,
-    required this.fontSize,
-    required this.fontWeight,
-  });
+  const QaulAvatarSize({required this.radius});
 
   final double radius;
-  final double fontSize;
-  final FontWeight fontWeight;
+
+  /// Initials style for this size ([QaulTypography.avatarInitials]).
+  TextStyle get initialsStyle => QaulTypography.avatarInitials(radius * 2);
 }
 
 class QaulAvatar extends StatelessWidget {
@@ -95,20 +92,17 @@ class _AvatarInitials extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isEmoji = isEmojiOnlyGrapheme(text);
+    final style = size.initialsStyle;
     return Text(
       text,
-      style: TextStyle(
-        fontSize: size.fontSize,
+      style: style.copyWith(
         color: Colors.white,
-        fontWeight: size.fontWeight,
-        fontFamilyFallback:
-            isEmoji ? kQaulEmojiFontFamilyFallback : null,
         height: isEmoji ? 1 : null,
       ),
       textAlign: TextAlign.center,
       strutStyle: isEmoji
           ? StrutStyle(
-              fontSize: size.fontSize,
+              fontSize: style.fontSize,
               height: 1,
               forceStrutHeight: true,
             )

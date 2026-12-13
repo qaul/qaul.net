@@ -276,7 +276,9 @@ class _ChatState extends _BaseTabState<_Chat> {
                                     Intl.defaultLocale ?? 'en',
                                   ),
                                 ),
-                          style: theme.bodySmall,
+                          style: QaulTypography.listMeta.copyWith(
+                          color: theme.bodySmall!.color,
+                        ),
                         ),
                         const Icon(Icons.chevron_right),
                       ],
@@ -315,7 +317,9 @@ class _ChatState extends _BaseTabState<_Chat> {
                                   Intl.defaultLocale ?? 'en',
                                 ),
                               ),
-                        style: theme.bodySmall,
+                        style: QaulTypography.listMeta.copyWith(
+                          color: theme.bodySmall!.color,
+                        ),
                       ),
                       const Icon(Icons.chevron_right),
                     ],
@@ -403,7 +407,9 @@ class _ChatState extends _BaseTabState<_Chat> {
     if (message is TextMessageContent) {
       return Text(
         (message).content,
-        style: theme.bodyLarge,
+        style: QaulTypography.listPreview.copyWith(
+          color: theme.bodyLarge!.color,
+        ),
         maxLines: 2,
         overflow: TextOverflow.ellipsis,
       );
@@ -413,7 +419,10 @@ class _ChatState extends _BaseTabState<_Chat> {
       return Text(
         '${message.fileName} · ${fileSize(message.size)}',
         maxLines: 2,
-        style: theme.bodyLarge!.copyWith(fontStyle: FontStyle.italic),
+        style: QaulTypography.listPreview.copyWith(
+          color: theme.bodyLarge!.color,
+          fontStyle: FontStyle.italic,
+        ),
         overflow: TextOverflow.ellipsis,
       );
     } else {
@@ -435,14 +444,20 @@ class _ChatState extends _BaseTabState<_Chat> {
     if (message.type == GroupEventContentType.created) {
       return Text(
         l10n.groupStateEventCreated,
-        style: theme.bodyLarge!.copyWith(fontStyle: FontStyle.italic),
+        style: QaulTypography.listPreview.copyWith(
+          color: theme.bodyLarge!.color,
+          fontStyle: FontStyle.italic,
+        ),
         maxLines: 2,
         overflow: TextOverflow.ellipsis,
       );
     } else if (message.type == GroupEventContentType.closed) {
       return Text(
         l10n.groupStateEventClosed,
-        style: theme.bodyLarge!.copyWith(fontStyle: FontStyle.italic),
+        style: QaulTypography.listPreview.copyWith(
+          color: theme.bodyLarge!.color,
+          fontStyle: FontStyle.italic,
+        ),
         maxLines: 2,
         overflow: TextOverflow.ellipsis,
       );
@@ -454,7 +469,10 @@ class _ChatState extends _BaseTabState<_Chat> {
         _log.warning('group event message from unknown user');
         return Text(
           l10n.unknown,
-          style: theme.bodyLarge!.copyWith(fontStyle: FontStyle.italic),
+          style: QaulTypography.listPreview.copyWith(
+          color: theme.bodyLarge!.color,
+          fontStyle: FontStyle.italic,
+        ),
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
         );
@@ -485,7 +503,10 @@ class _ChatState extends _BaseTabState<_Chat> {
 
       return Text(
         event,
-        style: theme.bodyLarge!.copyWith(fontStyle: FontStyle.italic),
+        style: QaulTypography.listPreview.copyWith(
+          color: theme.bodyLarge!.color,
+          fontStyle: FontStyle.italic,
+        ),
         maxLines: 2,
         overflow: TextOverflow.ellipsis,
       );
