@@ -1,0 +1,1447 @@
+{
+ "name": "scale-plumb",
+ "kind": "world",
+ "seed": 11,
+ "source": "worlds/scale-plumb.json",
+ "description": "Scale world (plumb): one region per computer, joined over the real Internet through the servers on test.qaul.net. Written by make_scale.py; see SCALE.md.",
+ "sites": {
+  "server": {
+   "public": true,
+   "address": "test.qaul.net",
+   "devices": 300,
+   "nodes": 20,
+   "communities": [
+    "C"
+   ],
+   "egress": [],
+   "forwarded": {
+    "0000": 9300,
+    "0001": 9301
+   }
+  },
+  "home": {
+   "public": false,
+   "address": null,
+   "devices": 200,
+   "nodes": 20,
+   "communities": [
+    "V",
+    "W"
+   ],
+   "egress": [
+    "0002",
+    "0003",
+    "0024"
+   ],
+   "forwarded": {}
+  },
+  "chaika": {
+   "public": false,
+   "address": null,
+   "devices": 400,
+   "nodes": 20,
+   "communities": [
+    "T"
+   ],
+   "egress": [
+    "0004",
+    "0005",
+    "002f",
+    "0038"
+   ],
+   "forwarded": {}
+  },
+  "argon": {
+   "public": false,
+   "address": null,
+   "devices": 300,
+   "nodes": 20,
+   "communities": [
+    "A"
+   ],
+   "egress": [
+    "0006",
+    "0007",
+    "0040",
+    "0048"
+   ],
+   "forwarded": {}
+  }
+ },
+ "internet_delay_ms": 15,
+ "nodes": {
+  "0000": {
+   "name": "S1",
+   "role": "server",
+   "community": null,
+   "sphere": null,
+   "location": "near",
+   "host": false,
+   "port": 9229,
+   "lan": false,
+   "stands_in_for": "a community server in a data centre",
+   "site": "server",
+   "fwd_port": 9300
+  },
+  "0001": {
+   "name": "S2",
+   "role": "server",
+   "community": null,
+   "sphere": null,
+   "location": "near",
+   "host": false,
+   "port": 9229,
+   "lan": false,
+   "stands_in_for": "a community server in a data centre",
+   "site": "server",
+   "fwd_port": 9301
+  },
+  "0002": {
+   "name": "r1",
+   "role": "remote",
+   "community": null,
+   "sphere": null,
+   "location": "near",
+   "host": false,
+   "port": 9229,
+   "lan": true,
+   "situation": "a person abroad, alone on mobile data",
+   "site": "home"
+  },
+  "0003": {
+   "name": "r2",
+   "role": "remote",
+   "community": null,
+   "sphere": null,
+   "location": "near",
+   "host": false,
+   "port": 9229,
+   "lan": true,
+   "situation": "a person abroad, alone on mobile data",
+   "site": "home"
+  },
+  "0004": {
+   "name": "r3",
+   "role": "remote",
+   "community": null,
+   "sphere": null,
+   "location": "near",
+   "host": false,
+   "port": 9229,
+   "lan": true,
+   "situation": "a person abroad, alone on mobile data",
+   "site": "chaika"
+  },
+  "0005": {
+   "name": "r4",
+   "role": "remote",
+   "community": null,
+   "sphere": null,
+   "location": "near",
+   "host": false,
+   "port": 9229,
+   "lan": true,
+   "situation": "a person abroad, alone on mobile data",
+   "site": "chaika"
+  },
+  "0006": {
+   "name": "r5",
+   "role": "remote",
+   "community": null,
+   "sphere": null,
+   "location": "near",
+   "host": false,
+   "port": 9229,
+   "lan": true,
+   "situation": "a person abroad, alone on mobile data",
+   "site": "argon"
+  },
+  "0007": {
+   "name": "r6",
+   "role": "remote",
+   "community": null,
+   "sphere": null,
+   "location": "near",
+   "host": false,
+   "port": 9229,
+   "lan": true,
+   "situation": "a person abroad, alone on mobile data",
+   "site": "argon"
+  },
+  "0008": {
+   "name": "C.01",
+   "role": "member",
+   "community": "C",
+   "sphere": "C",
+   "location": "near",
+   "host": false,
+   "lan": true,
+   "site": "server"
+  },
+  "0009": {
+   "name": "C.02",
+   "role": "member",
+   "community": "C",
+   "sphere": "C",
+   "location": "near",
+   "host": false,
+   "lan": true,
+   "site": "server"
+  },
+  "000a": {
+   "name": "C.03",
+   "role": "member",
+   "community": "C",
+   "sphere": "C",
+   "location": "near",
+   "host": false,
+   "lan": true,
+   "site": "server"
+  },
+  "000b": {
+   "name": "C.04",
+   "role": "member",
+   "community": "C",
+   "sphere": "C",
+   "location": "near",
+   "host": false,
+   "lan": true,
+   "site": "server"
+  },
+  "000c": {
+   "name": "C.05",
+   "role": "member",
+   "community": "C",
+   "sphere": "C",
+   "location": "near",
+   "host": false,
+   "lan": true,
+   "site": "server"
+  },
+  "000d": {
+   "name": "C.06",
+   "role": "member",
+   "community": "C",
+   "sphere": "C",
+   "location": "near",
+   "host": false,
+   "lan": true,
+   "site": "server"
+  },
+  "000e": {
+   "name": "C.07",
+   "role": "member",
+   "community": "C",
+   "sphere": "C",
+   "location": "near",
+   "host": false,
+   "lan": true,
+   "site": "server"
+  },
+  "000f": {
+   "name": "C.08",
+   "role": "member",
+   "community": "C",
+   "sphere": "C",
+   "location": "near",
+   "host": false,
+   "lan": true,
+   "site": "server"
+  },
+  "0010": {
+   "name": "C1",
+   "role": "gateway",
+   "community": "C",
+   "sphere": "C",
+   "location": "near",
+   "host": false,
+   "lan": true,
+   "site": "server"
+  },
+  "0011": {
+   "name": "C.10",
+   "role": "member",
+   "community": "C",
+   "sphere": "C",
+   "location": "near",
+   "host": false,
+   "lan": true,
+   "site": "server"
+  },
+  "0012": {
+   "name": "C2",
+   "role": "gateway",
+   "community": "C",
+   "sphere": "C",
+   "location": "near",
+   "host": false,
+   "lan": true,
+   "site": "server"
+  },
+  "0013": {
+   "name": "C.12",
+   "role": "member",
+   "community": "C",
+   "sphere": "C",
+   "location": "near",
+   "host": false,
+   "lan": true,
+   "site": "server"
+  },
+  "0014": {
+   "name": "C.13",
+   "role": "member",
+   "community": "C",
+   "sphere": "C",
+   "location": "near",
+   "host": false,
+   "lan": true,
+   "site": "server"
+  },
+  "0015": {
+   "name": "C.14",
+   "role": "member",
+   "community": "C",
+   "sphere": "C",
+   "location": "near",
+   "host": false,
+   "lan": true,
+   "site": "server"
+  },
+  "0016": {
+   "name": "C.15",
+   "role": "member",
+   "community": "C",
+   "sphere": "C",
+   "location": "near",
+   "host": false,
+   "lan": true,
+   "site": "server"
+  },
+  "0017": {
+   "name": "C.16",
+   "role": "member",
+   "community": "C",
+   "sphere": "C",
+   "location": "near",
+   "host": false,
+   "lan": true,
+   "site": "server"
+  },
+  "0018": {
+   "name": "C.17",
+   "role": "member",
+   "community": "C",
+   "sphere": "C",
+   "location": "near",
+   "host": false,
+   "lan": true,
+   "site": "server"
+  },
+  "0019": {
+   "name": "C.18",
+   "role": "member",
+   "community": "C",
+   "sphere": "C",
+   "location": "near",
+   "host": false,
+   "lan": true,
+   "site": "server"
+  },
+  "001a": {
+   "name": "V.01",
+   "role": "member",
+   "community": "V",
+   "sphere": "V+W",
+   "location": "near",
+   "host": false,
+   "lan": true,
+   "site": "home"
+  },
+  "001b": {
+   "name": "V.02",
+   "role": "member",
+   "community": "V",
+   "sphere": "V+W",
+   "location": "near",
+   "host": false,
+   "lan": true,
+   "site": "home"
+  },
+  "001c": {
+   "name": "V.03",
+   "role": "member",
+   "community": "V",
+   "sphere": "V+W",
+   "location": "near",
+   "host": false,
+   "lan": true,
+   "site": "home"
+  },
+  "001d": {
+   "name": "V.04",
+   "role": "member",
+   "community": "V",
+   "sphere": "V+W",
+   "location": "near",
+   "host": false,
+   "lan": true,
+   "site": "home"
+  },
+  "001e": {
+   "name": "V.05",
+   "role": "member",
+   "community": "V",
+   "sphere": "V+W",
+   "location": "near",
+   "host": false,
+   "lan": true,
+   "site": "home"
+  },
+  "001f": {
+   "name": "V.06",
+   "role": "member",
+   "community": "V",
+   "sphere": "V+W",
+   "location": "near",
+   "host": false,
+   "lan": true,
+   "site": "home"
+  },
+  "0020": {
+   "name": "V.07",
+   "role": "member",
+   "community": "V",
+   "sphere": "V+W",
+   "location": "near",
+   "host": false,
+   "lan": true,
+   "site": "home"
+  },
+  "0021": {
+   "name": "V.08",
+   "role": "member",
+   "community": "V",
+   "sphere": "V+W",
+   "location": "near",
+   "host": false,
+   "lan": true,
+   "site": "home"
+  },
+  "0022": {
+   "name": "V.09",
+   "role": "member",
+   "community": "V",
+   "sphere": "V+W",
+   "location": "near",
+   "host": false,
+   "lan": true,
+   "site": "home"
+  },
+  "0023": {
+   "name": "V.10",
+   "role": "member",
+   "community": "V",
+   "sphere": "V+W",
+   "location": "near",
+   "host": false,
+   "lan": true,
+   "site": "home"
+  },
+  "0024": {
+   "name": "V1",
+   "role": "gateway",
+   "community": "V",
+   "sphere": "V+W",
+   "location": "near",
+   "host": false,
+   "lan": true,
+   "site": "home"
+  },
+  "0025": {
+   "name": "V.12",
+   "role": "member",
+   "community": "V",
+   "sphere": "V+W",
+   "location": "near",
+   "host": false,
+   "lan": true,
+   "site": "home"
+  },
+  "0026": {
+   "name": "W.01",
+   "role": "member",
+   "community": "W",
+   "sphere": "V+W",
+   "location": "near",
+   "host": false,
+   "lan": true,
+   "site": "home"
+  },
+  "0027": {
+   "name": "W.02",
+   "role": "member",
+   "community": "W",
+   "sphere": "V+W",
+   "location": "near",
+   "host": false,
+   "lan": true,
+   "site": "home"
+  },
+  "0028": {
+   "name": "W.03",
+   "role": "member",
+   "community": "W",
+   "sphere": "V+W",
+   "location": "near",
+   "host": false,
+   "lan": true,
+   "site": "home"
+  },
+  "0029": {
+   "name": "W.04",
+   "role": "member",
+   "community": "W",
+   "sphere": "V+W",
+   "location": "near",
+   "host": false,
+   "lan": true,
+   "site": "home"
+  },
+  "002a": {
+   "name": "W.05",
+   "role": "member",
+   "community": "W",
+   "sphere": "V+W",
+   "location": "near",
+   "host": false,
+   "lan": true,
+   "site": "home"
+  },
+  "002b": {
+   "name": "W.06",
+   "role": "member",
+   "community": "W",
+   "sphere": "V+W",
+   "location": "near",
+   "host": false,
+   "lan": true,
+   "site": "home"
+  },
+  "002c": {
+   "name": "T.01",
+   "role": "member",
+   "community": "T",
+   "sphere": "T",
+   "location": "near",
+   "host": false,
+   "lan": true,
+   "site": "chaika"
+  },
+  "002d": {
+   "name": "T.02",
+   "role": "member",
+   "community": "T",
+   "sphere": "T",
+   "location": "near",
+   "host": false,
+   "lan": true,
+   "site": "chaika"
+  },
+  "002e": {
+   "name": "T.03",
+   "role": "member",
+   "community": "T",
+   "sphere": "T",
+   "location": "near",
+   "host": false,
+   "lan": true,
+   "site": "chaika"
+  },
+  "002f": {
+   "name": "T1",
+   "role": "gateway",
+   "community": "T",
+   "sphere": "T",
+   "location": "near",
+   "host": false,
+   "lan": true,
+   "site": "chaika"
+  },
+  "0030": {
+   "name": "T.05",
+   "role": "member",
+   "community": "T",
+   "sphere": "T",
+   "location": "near",
+   "host": false,
+   "lan": true,
+   "site": "chaika"
+  },
+  "0031": {
+   "name": "T.06",
+   "role": "member",
+   "community": "T",
+   "sphere": "T",
+   "location": "near",
+   "host": false,
+   "lan": true,
+   "site": "chaika"
+  },
+  "0032": {
+   "name": "T.07",
+   "role": "member",
+   "community": "T",
+   "sphere": "T",
+   "location": "near",
+   "host": false,
+   "lan": true,
+   "site": "chaika"
+  },
+  "0033": {
+   "name": "T.08",
+   "role": "member",
+   "community": "T",
+   "sphere": "T",
+   "location": "near",
+   "host": false,
+   "lan": true,
+   "site": "chaika"
+  },
+  "0034": {
+   "name": "T.09",
+   "role": "member",
+   "community": "T",
+   "sphere": "T",
+   "location": "near",
+   "host": false,
+   "lan": true,
+   "site": "chaika"
+  },
+  "0035": {
+   "name": "T.10",
+   "role": "member",
+   "community": "T",
+   "sphere": "T",
+   "location": "near",
+   "host": false,
+   "lan": true,
+   "site": "chaika"
+  },
+  "0036": {
+   "name": "T.11",
+   "role": "member",
+   "community": "T",
+   "sphere": "T",
+   "location": "near",
+   "host": false,
+   "lan": true,
+   "site": "chaika"
+  },
+  "0037": {
+   "name": "T.12",
+   "role": "member",
+   "community": "T",
+   "sphere": "T",
+   "location": "near",
+   "host": false,
+   "lan": true,
+   "site": "chaika"
+  },
+  "0038": {
+   "name": "T2",
+   "role": "gateway",
+   "community": "T",
+   "sphere": "T",
+   "location": "near",
+   "host": false,
+   "lan": true,
+   "site": "chaika"
+  },
+  "0039": {
+   "name": "T.14",
+   "role": "member",
+   "community": "T",
+   "sphere": "T",
+   "location": "near",
+   "host": false,
+   "lan": true,
+   "site": "chaika"
+  },
+  "003a": {
+   "name": "T.15",
+   "role": "member",
+   "community": "T",
+   "sphere": "T",
+   "location": "near",
+   "host": false,
+   "lan": true,
+   "site": "chaika"
+  },
+  "003b": {
+   "name": "T.16",
+   "role": "member",
+   "community": "T",
+   "sphere": "T",
+   "location": "near",
+   "host": false,
+   "lan": true,
+   "site": "chaika"
+  },
+  "003c": {
+   "name": "T.17",
+   "role": "member",
+   "community": "T",
+   "sphere": "T",
+   "location": "near",
+   "host": false,
+   "lan": true,
+   "site": "chaika"
+  },
+  "003d": {
+   "name": "T.18",
+   "role": "member",
+   "community": "T",
+   "sphere": "T",
+   "location": "near",
+   "host": false,
+   "lan": true,
+   "site": "chaika"
+  },
+  "003e": {
+   "name": "A.01",
+   "role": "member",
+   "community": "A",
+   "sphere": "A",
+   "location": "near",
+   "host": false,
+   "lan": true,
+   "site": "argon"
+  },
+  "003f": {
+   "name": "A.02",
+   "role": "member",
+   "community": "A",
+   "sphere": "A",
+   "location": "near",
+   "host": false,
+   "lan": true,
+   "site": "argon"
+  },
+  "0040": {
+   "name": "A2",
+   "role": "gateway",
+   "community": "A",
+   "sphere": "A",
+   "location": "near",
+   "host": false,
+   "lan": true,
+   "site": "argon"
+  },
+  "0041": {
+   "name": "A.04",
+   "role": "member",
+   "community": "A",
+   "sphere": "A",
+   "location": "near",
+   "host": false,
+   "lan": true,
+   "site": "argon"
+  },
+  "0042": {
+   "name": "A.05",
+   "role": "member",
+   "community": "A",
+   "sphere": "A",
+   "location": "near",
+   "host": false,
+   "lan": true,
+   "site": "argon"
+  },
+  "0043": {
+   "name": "A.06",
+   "role": "member",
+   "community": "A",
+   "sphere": "A",
+   "location": "near",
+   "host": false,
+   "lan": true,
+   "site": "argon"
+  },
+  "0044": {
+   "name": "A.07",
+   "role": "member",
+   "community": "A",
+   "sphere": "A",
+   "location": "near",
+   "host": false,
+   "lan": true,
+   "site": "argon"
+  },
+  "0045": {
+   "name": "A.08",
+   "role": "member",
+   "community": "A",
+   "sphere": "A",
+   "location": "near",
+   "host": false,
+   "lan": true,
+   "site": "argon"
+  },
+  "0046": {
+   "name": "A.09",
+   "role": "member",
+   "community": "A",
+   "sphere": "A",
+   "location": "near",
+   "host": false,
+   "lan": true,
+   "site": "argon"
+  },
+  "0047": {
+   "name": "A.10",
+   "role": "member",
+   "community": "A",
+   "sphere": "A",
+   "location": "near",
+   "host": false,
+   "lan": true,
+   "site": "argon"
+  },
+  "0048": {
+   "name": "A1",
+   "role": "gateway",
+   "community": "A",
+   "sphere": "A",
+   "location": "near",
+   "host": false,
+   "lan": true,
+   "site": "argon"
+  },
+  "0049": {
+   "name": "A.12",
+   "role": "member",
+   "community": "A",
+   "sphere": "A",
+   "location": "near",
+   "host": false,
+   "lan": true,
+   "site": "argon"
+  },
+  "004a": {
+   "name": "A.13",
+   "role": "member",
+   "community": "A",
+   "sphere": "A",
+   "location": "near",
+   "host": false,
+   "lan": true,
+   "site": "argon"
+  },
+  "004b": {
+   "name": "A.14",
+   "role": "member",
+   "community": "A",
+   "sphere": "A",
+   "location": "near",
+   "host": false,
+   "lan": true,
+   "site": "argon"
+  },
+  "004c": {
+   "name": "A.15",
+   "role": "member",
+   "community": "A",
+   "sphere": "A",
+   "location": "near",
+   "host": false,
+   "lan": true,
+   "site": "argon"
+  },
+  "004d": {
+   "name": "A.16",
+   "role": "member",
+   "community": "A",
+   "sphere": "A",
+   "location": "near",
+   "host": false,
+   "lan": true,
+   "site": "argon"
+  },
+  "004e": {
+   "name": "A.17",
+   "role": "member",
+   "community": "A",
+   "sphere": "A",
+   "location": "near",
+   "host": false,
+   "lan": true,
+   "site": "argon"
+  },
+  "004f": {
+   "name": "A.18",
+   "role": "member",
+   "community": "A",
+   "sphere": "A",
+   "location": "near",
+   "host": false,
+   "lan": true,
+   "site": "argon"
+  }
+ },
+ "by_name": {
+  "S1": "0000",
+  "S2": "0001",
+  "r1": "0002",
+  "r2": "0003",
+  "r3": "0004",
+  "r4": "0005",
+  "r5": "0006",
+  "r6": "0007",
+  "C.01": "0008",
+  "C.02": "0009",
+  "C.03": "000a",
+  "C.04": "000b",
+  "C.05": "000c",
+  "C.06": "000d",
+  "C.07": "000e",
+  "C.08": "000f",
+  "C1": "0010",
+  "C.10": "0011",
+  "C2": "0012",
+  "C.12": "0013",
+  "C.13": "0014",
+  "C.14": "0015",
+  "C.15": "0016",
+  "C.16": "0017",
+  "C.17": "0018",
+  "C.18": "0019",
+  "V.01": "001a",
+  "V.02": "001b",
+  "V.03": "001c",
+  "V.04": "001d",
+  "V.05": "001e",
+  "V.06": "001f",
+  "V.07": "0020",
+  "V.08": "0021",
+  "V.09": "0022",
+  "V.10": "0023",
+  "V1": "0024",
+  "V.12": "0025",
+  "W.01": "0026",
+  "W.02": "0027",
+  "W.03": "0028",
+  "W.04": "0029",
+  "W.05": "002a",
+  "W.06": "002b",
+  "T.01": "002c",
+  "T.02": "002d",
+  "T.03": "002e",
+  "T1": "002f",
+  "T.05": "0030",
+  "T.06": "0031",
+  "T.07": "0032",
+  "T.08": "0033",
+  "T.09": "0034",
+  "T.10": "0035",
+  "T.11": "0036",
+  "T.12": "0037",
+  "T2": "0038",
+  "T.14": "0039",
+  "T.15": "003a",
+  "T.16": "003b",
+  "T.17": "003c",
+  "T.18": "003d",
+  "A.01": "003e",
+  "A.02": "003f",
+  "A2": "0040",
+  "A.04": "0041",
+  "A.05": "0042",
+  "A.06": "0043",
+  "A.07": "0044",
+  "A.08": "0045",
+  "A.09": "0046",
+  "A.10": "0047",
+  "A1": "0048",
+  "A.12": "0049",
+  "A.13": "004a",
+  "A.14": "004b",
+  "A.15": "004c",
+  "A.16": "004d",
+  "A.17": "004e",
+  "A.18": "004f"
+ },
+ "servers": [
+  "0000",
+  "0001"
+ ],
+ "remote_users": [
+  "0002",
+  "0003",
+  "0004",
+  "0005",
+  "0006",
+  "0007"
+ ],
+ "communities": [
+  {
+   "name": "C",
+   "site": "server",
+   "situation": "a city district",
+   "members": [
+    "0008",
+    "0009",
+    "000a",
+    "000b",
+    "000c",
+    "000d",
+    "000e",
+    "000f",
+    "0010",
+    "0011",
+    "0012",
+    "0013",
+    "0014",
+    "0015",
+    "0016",
+    "0017",
+    "0018",
+    "0019"
+   ],
+   "gateways": [
+    "0010",
+    "0012"
+   ],
+   "radio_links": 27,
+   "max_degree": 4,
+   "mean_degree": 3.0,
+   "diameter": 8
+  },
+  {
+   "name": "V",
+   "site": "home",
+   "situation": "a village",
+   "members": [
+    "001a",
+    "001b",
+    "001c",
+    "001d",
+    "001e",
+    "001f",
+    "0020",
+    "0021",
+    "0022",
+    "0023",
+    "0024",
+    "0025"
+   ],
+   "gateways": [
+    "0024"
+   ],
+   "radio_links": 17,
+   "max_degree": 4,
+   "mean_degree": 2.83,
+   "diameter": 7
+  },
+  {
+   "name": "W",
+   "site": "home",
+   "situation": "a hamlet in radio range of V, with no Internet of its own",
+   "members": [
+    "0026",
+    "0027",
+    "0028",
+    "0029",
+    "002a",
+    "002b"
+   ],
+   "gateways": [],
+   "radio_links": 8,
+   "max_degree": 4,
+   "mean_degree": 2.67,
+   "diameter": 3
+  },
+  {
+   "name": "T",
+   "site": "chaika",
+   "situation": "a town",
+   "members": [
+    "002c",
+    "002d",
+    "002e",
+    "002f",
+    "0030",
+    "0031",
+    "0032",
+    "0033",
+    "0034",
+    "0035",
+    "0036",
+    "0037",
+    "0038",
+    "0039",
+    "003a",
+    "003b",
+    "003c",
+    "003d"
+   ],
+   "gateways": [
+    "002f",
+    "0038"
+   ],
+   "radio_links": 28,
+   "max_degree": 4,
+   "mean_degree": 3.11,
+   "diameter": 9
+  },
+  {
+   "name": "A",
+   "site": "argon",
+   "situation": "a camp",
+   "members": [
+    "003e",
+    "003f",
+    "0040",
+    "0041",
+    "0042",
+    "0043",
+    "0044",
+    "0045",
+    "0046",
+    "0047",
+    "0048",
+    "0049",
+    "004a",
+    "004b",
+    "004c",
+    "004d",
+    "004e",
+    "004f"
+   ],
+   "gateways": [
+    "0048",
+    "0040"
+   ],
+   "radio_links": 28,
+   "max_degree": 4,
+   "mean_degree": 3.11,
+   "diameter": 6
+  }
+ ],
+ "spheres": [
+  {
+   "name": "C",
+   "communities": [
+    "C"
+   ],
+   "members": [
+    "0008",
+    "0009",
+    "000a",
+    "000b",
+    "000c",
+    "000d",
+    "000e",
+    "000f",
+    "0010",
+    "0011",
+    "0012",
+    "0013",
+    "0014",
+    "0015",
+    "0016",
+    "0017",
+    "0018",
+    "0019"
+   ],
+   "gateways": [
+    "0010",
+    "0012"
+   ]
+  },
+  {
+   "name": "V+W",
+   "communities": [
+    "V",
+    "W"
+   ],
+   "members": [
+    "001a",
+    "001b",
+    "001c",
+    "001d",
+    "001e",
+    "001f",
+    "0020",
+    "0021",
+    "0022",
+    "0023",
+    "0024",
+    "0025",
+    "0026",
+    "0027",
+    "0028",
+    "0029",
+    "002a",
+    "002b"
+   ],
+   "gateways": [
+    "0024"
+   ]
+  },
+  {
+   "name": "T",
+   "communities": [
+    "T"
+   ],
+   "members": [
+    "002c",
+    "002d",
+    "002e",
+    "002f",
+    "0030",
+    "0031",
+    "0032",
+    "0033",
+    "0034",
+    "0035",
+    "0036",
+    "0037",
+    "0038",
+    "0039",
+    "003a",
+    "003b",
+    "003c",
+    "003d"
+   ],
+   "gateways": [
+    "002f",
+    "0038"
+   ]
+  },
+  {
+   "name": "A",
+   "communities": [
+    "A"
+   ],
+   "members": [
+    "003e",
+    "003f",
+    "0040",
+    "0041",
+    "0042",
+    "0043",
+    "0044",
+    "0045",
+    "0046",
+    "0047",
+    "0048",
+    "0049",
+    "004a",
+    "004b",
+    "004c",
+    "004d",
+    "004e",
+    "004f"
+   ],
+   "gateways": [
+    "0048",
+    "0040"
+   ]
+  }
+ ],
+ "radio_bridges": [
+  {
+   "between": [
+    "V",
+    "W"
+   ],
+   "a": "0024",
+   "b": "0028"
+  }
+ ],
+ "internet_links": [
+  {
+   "dialer": "0010",
+   "target": "0000",
+   "far": false
+  },
+  {
+   "dialer": "0012",
+   "target": "0001",
+   "far": false
+  },
+  {
+   "dialer": "0024",
+   "target": "0000",
+   "far": true
+  },
+  {
+   "dialer": "002f",
+   "target": "0001",
+   "far": true
+  },
+  {
+   "dialer": "0038",
+   "target": "0000",
+   "far": true
+  },
+  {
+   "dialer": "0048",
+   "target": "0001",
+   "far": true
+  },
+  {
+   "dialer": "0040",
+   "target": "0000",
+   "far": true
+  },
+  {
+   "dialer": "0002",
+   "target": "0001",
+   "far": true
+  },
+  {
+   "dialer": "0003",
+   "target": "0000",
+   "far": true
+  },
+  {
+   "dialer": "0004",
+   "target": "0001",
+   "far": true
+  },
+  {
+   "dialer": "0005",
+   "target": "0000",
+   "far": true
+  },
+  {
+   "dialer": "0006",
+   "target": "0001",
+   "far": true
+  },
+  {
+   "dialer": "0007",
+   "target": "0000",
+   "far": true
+  },
+  {
+   "dialer": "0000",
+   "target": "0001",
+   "far": false
+  }
+ ],
+ "expected": {
+  "gateway_role": [
+   "0000",
+   "0001",
+   "0002",
+   "0003",
+   "0004",
+   "0005",
+   "0006",
+   "0007",
+   "0010",
+   "0012",
+   "0024",
+   "002f",
+   "0038",
+   "0040",
+   "0048"
+  ],
+  "internet_components": 1,
+  "globally_reachable": [
+   "0000",
+   "0001",
+   "0002",
+   "0003",
+   "0004",
+   "0005",
+   "0006",
+   "0007",
+   "0008",
+   "0009",
+   "000a",
+   "000b",
+   "000c",
+   "000d",
+   "000e",
+   "000f",
+   "0010",
+   "0011",
+   "0012",
+   "0013",
+   "0014",
+   "0015",
+   "0016",
+   "0017",
+   "0018",
+   "0019",
+   "001a",
+   "001b",
+   "001c",
+   "001d",
+   "001e",
+   "001f",
+   "0020",
+   "0021",
+   "0022",
+   "0023",
+   "0024",
+   "0025",
+   "0026",
+   "0027",
+   "0028",
+   "0029",
+   "002a",
+   "002b",
+   "002c",
+   "002d",
+   "002e",
+   "002f",
+   "0030",
+   "0031",
+   "0032",
+   "0033",
+   "0034",
+   "0035",
+   "0036",
+   "0037",
+   "0038",
+   "0039",
+   "003a",
+   "003b",
+   "003c",
+   "003d",
+   "003e",
+   "003f",
+   "0040",
+   "0041",
+   "0042",
+   "0043",
+   "0044",
+   "0045",
+   "0046",
+   "0047",
+   "0048",
+   "0049",
+   "004a",
+   "004b",
+   "004c",
+   "004d",
+   "004e",
+   "004f"
+  ],
+  "local_only": []
+ },
+ "totals": {
+  "nodes": 80,
+  "lab_nodes": 80,
+  "far_nodes": 0,
+  "radio_links": 109,
+  "internet_links": 14,
+  "far_internet_links": 11,
+  "server_lab_nodes": 0
+ }
+}

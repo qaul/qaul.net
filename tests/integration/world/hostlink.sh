@@ -17,8 +17,10 @@
 # - 198.19.0.0/24 is in the RFC 2544 test range, apart from egress.sh's
 #   198.18.0.0/24 and the lab's 10.0.0.0/8.
 #
-# Port forwarding (ring-2: laptop gateways dial server-lab gateways): each
-# forwarded public UDP port, from the home address only, is rewritten to
+# Port forwarding (ring-2: laptop gateways dial server-lab gateways; the
+# scale worlds: home computers dial the servers): each forwarded public UDP
+# port, from the home addresses only (one, or several split by commas), is
+# rewritten to
 # the node's hostlink address and its own QUIC port, and leaves the host as
 # 198.19.0.1, so the node answers over its hostlink. Nothing else is
 # forwarded into or out of a qh-* link. ip_forward is switched on for it and
@@ -26,7 +28,8 @@
 #
 # Usage, as root on the server:
 #   hostlink.sh up ID...                         a link per server-lab node id
-#   hostlink.sh forward HOME_IP PUB:ID:PORT...   forward public UDP PUB to node ID's PORT
+#   hostlink.sh forward HOME_IP[,IP...] PUB:ID:PORT...
+#                                                forward public UDP PUB to node ID's PORT
 #   hostlink.sh down                             remove every link, forward and table
 #   hostlink.sh status
 set -eu
@@ -92,9 +95,13 @@ EOF
 }
 
 forward() {
-  [ $# -ge 2 ] || die "usage: hostlink.sh forward HOME_IP PUB:ID:PORT..."
+  [ $# -ge 2 ] || die "usage: hostlink.sh forward HOME_IP[,IP...] PUB:ID:PORT..."
   home="$1"; shift
-  case "$home" in *[!0-9.]* | "") die "HOME_IP must be an IPv4 address, got '$home'" ;; esac
+  case "$home" in *[!0-9.,]* | "" | ,* | *, | *,,*)
+    die "HOME_IP must be IPv4 addresses split by commas, got '$home'" ;;
+  esac
+  # nft takes a set of addresses in braces; one address works either way.
+  homes="{ $(echo "$home" | sed 's/,/, /g') }"
   wan="$(ip -4 route show default | awk '{for (i = 1; i < NF; i++) if ($i == "dev") { print $(i + 1); exit }}')"
   [ -n "$wan" ] || die "no IPv4 default route"
   [ -e "$STATE" ] && die "forwarding is up already ($STATE); run 'hostlink.sh down' first"
@@ -104,7 +111,7 @@ forward() {
     nip="$(ip -n "ns-$id" -4 -o addr show dev hostlink 2>/dev/null | awk '{print $4}' | cut -d/ -f1)"
     [ -n "$nip" ] || die "ns-$id has no hostlink; run 'hostlink.sh up' for it first"
     rules="$rules
-    iifname \"$wan\" ip saddr $home udp dport $pub counter dnat to $nip:$port comment \"$id\""
+    iifname \"$wan\" ip saddr $homes udp dport $pub counter dnat to $nip:$port comment \"$id\""
     echo "  :$pub -> ns-$id $nip:$port"
   done
   echo "FORWARD_BEFORE=$(cat /proc/sys/net/ipv4/ip_forward)" > "$STATE"
@@ -158,5 +165,5 @@ case "$cmd" in
   forward) forward "$@" ;;
   down) down ;;
   status) status ;;
-  *) die "usage: hostlink.sh up ID... | forward HOME_IP PUB:ID:PORT... | down | status" ;;
+  *) die "usage: hostlink.sh up ID... | forward HOME_IP[,IP...] PUB:ID:PORT... | down | status" ;;
 esac

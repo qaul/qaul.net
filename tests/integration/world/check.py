@@ -196,12 +196,13 @@ def main() -> None:
                     help="the far nodes run on test.qaul.net: check from the lab side only")
     ap.add_argument("--far", action="append", metavar="NAME=MULTIADDR",
                     help="hybrid: where a far node listens (as given to wire.py)")
-    ap.add_argument("--side", choices=("laptop", "server"), default="laptop",
-                    help="hybrid: which machine's lab to check (default laptop). Each "
+    ap.add_argument("--side", default="laptop",
+                    help="hybrid: which machine's lab to check: laptop (default) or "
+                         "server, or in a world with sites, the site's name. Each "
                          "side's gateways are held against the whole world's directory.")
     args = ap.parse_args()
-    if args.side == "server" and not args.hybrid:
-        raise SystemExit("--side server is part of a hybrid run: add --hybrid")
+    if args.side != "laptop" and not args.hybrid:
+        raise SystemExit(f"--side {args.side} is part of a hybrid run: add --hybrid")
 
     roles = load_roles(args.roles)
     if args.hybrid:

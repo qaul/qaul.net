@@ -93,7 +93,7 @@ LAB="${LAB:-${MESHNET_LAB:-$HOME/meshnet-lab}}"
 TOP="$SUITE/topologies"
 ROLES="$TOP/$WORLD.roles.json"
 RESULTS="$INT/results"
-LINK_CMD="$SUITE/link_filter.sh {action} {ifname} {internet_only}"
+LINK_CMD="$SUITE/link_filter.sh {action} {ifname} {internet_only} {delay}"
 
 [[ -d "$LAB" ]]   || { echo "no meshnet-lab at $LAB (set LAB= or MESHNET_LAB=)"; exit 1; }
 [[ -f "$ROLES" ]] || { echo "no roles file at $ROLES; run ./gen_world.py worlds/$WORLD.json"; exit 1; }

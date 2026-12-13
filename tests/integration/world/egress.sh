@@ -6,7 +6,9 @@
 # Internet. Each of those nodes gets its own point-to-point link to the WSL
 # host, and the host NATs it out through its default interface:
 #
-#   ns-<id> "egress" 198.18.0.(4k+2)/30  <-veth->  host "qe-<id>" 198.18.0.(4k+1)/30
+#   ns-<id> "egress" 198.18.x.(y+2)/30  <-veth->  host "qe-<id>" 198.18.x.(y+1)/30
+#
+# where 256x + y = 4k for the k-th node (198.18.0.1 and .2 for the first).
 #
 # - Inside the node, the only route over that link is to the server (/32), so
 #   all other traffic stays in the lab. Members get no link at all.
@@ -16,7 +18,8 @@
 #   drops anything between them, anything new coming in from outside, and
 #   anything addressed to the host itself.
 # - 198.18.0.0/15 is reserved for testing (RFC 2544), clear of WSL's 172.x
-#   network and the lab's 10.0.0.0/8.
+#   network and the lab's 10.0.0.0/8. The links use 198.18.0.0/16, room
+#   for 16,384; hostlink.sh uses 198.19.0.0/24.
 #
 # Usage, as root:
 #   egress.sh up SERVER_IP ID...   add a link per node id, the NAT and the filter
@@ -30,7 +33,8 @@ set -eu
 
 STATE="${EGRESS_STATE:-/tmp/qaul_egress.state}"
 TABLE=qaul_egress
-NET=198.18.0
+NET=198.18.0.0/16
+MAX_LINKS=16384
 
 die() { echo "egress.sh: $*" >&2; exit 1; }
 
@@ -44,7 +48,7 @@ up() {
   case "$server" in
     *[!0-9.]* | "") die "SERVER_IP must be an IPv4 address, got '$server'" ;;
   esac
-  [ $# -le 63 ] || die "at most 63 nodes fit in ${NET}.0/24"
+  [ $# -le $MAX_LINKS ] || die "at most $MAX_LINKS nodes fit in $NET"
   [ -e "$STATE" ] && die "already up ($STATE exists); run 'egress.sh down' first"
   wan="$(wan_if)"
   [ -n "$wan" ] || die "no IPv4 default route, so no way out"
@@ -62,8 +66,9 @@ up() {
 
   k=0
   for id in "$@"; do
-    h="$NET.$((4 * k + 1))"
-    n="$NET.$((4 * k + 2))"
+    base=$((4 * k))
+    h="198.18.$((base / 256)).$((base % 256 + 1))"
+    n="198.18.$((base / 256)).$((base % 256 + 2))"
     ip link add "qe-$id" type veth peer name egress netns "ns-$id"
     ip addr add "$h/30" dev "qe-$id"
     ip link set "qe-$id" up
@@ -78,7 +83,7 @@ up() {
 table ip $TABLE {
   chain post {
     type nat hook postrouting priority srcnat; policy accept;
-    ip saddr $NET.0/24 oifname "$wan" masquerade
+    ip saddr $NET oifname "$wan" masquerade
   }
   chain forward_q {
     type filter hook forward priority filter; policy accept;

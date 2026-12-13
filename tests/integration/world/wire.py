@@ -84,7 +84,11 @@ def phase1(roles: dict, v1: bool, hybrid: bool = False, side: str = "laptop") ->
     lab = set(lab_nodes(roles, hybrid, side))
     for sid in roles["servers"]:
         if sid not in lab:
-            print(f"server {name(roles, sid)}: on test.qaul.net, its LAN is the user's to switch off")
+            if roles.get("sites"):
+                print(f"server {name(roles, sid)}: on {roles['nodes'][sid]['site']}, "
+                      "switched off there")
+            else:
+                print(f"server {name(roles, sid)}: on test.qaul.net, its LAN is the user's to switch off")
             continue
         server = Node(sid)
         print(f"server {name(roles, sid)} ({sid}): disabling LAN")
@@ -227,11 +231,19 @@ def dial(roles: dict, links: list[dict], lab: set[str], far: dict[str, str],
          addresses: dict[str, str]) -> None:
     """Run `connections nodes add` on each link's dialer. A dialer that isn't
     in the lab (r1, on the server) is the user's to dial."""
+    sites = bool(roles.get("sites"))
     for link in links:
         dialer, target = link["dialer"], link["target"]
         if dialer not in lab:
-            print(f"  {name(roles, dialer):>4} -> {name(roles, target):<4} "
-                  "on test.qaul.net, dialled by the user")
+            if sites:
+                # The other computer's own site.sh dials it; only links that
+                # end here are worth a line.
+                if target in lab:
+                    print(f"  {name(roles, dialer):>4} -> {name(roles, target):<4} "
+                          f"dialled from {roles['nodes'][dialer]['site']}")
+            else:
+                print(f"  {name(roles, dialer):>4} -> {name(roles, target):<4} "
+                      "on test.qaul.net, dialled by the user")
             continue
         address = address_of(roles, target, far, addresses)
         Node(dialer).add_internet_peer(address, name(roles, target))
@@ -240,7 +252,8 @@ def dial(roles: dict, links: list[dict], lab: set[str], far: dict[str, str],
 
 
 def phase2(roles: dict, settle: int, v1: bool, hybrid: bool = False,
-           far: dict[str, str] | None = None, side: str = "laptop") -> bool:
+           far: dict[str, str] | None = None, side: str = "laptop",
+           wait_links: int = 0) -> bool:
     far = far or {}
     lab = set(lab_nodes(roles, hybrid, side))
     assert_servers_off_lan(roles, lab)
@@ -248,6 +261,17 @@ def phase2(roles: dict, settle: int, v1: bool, hybrid: bool = False,
 
     print(f"waiting {settle}s for the dials to connect")
     time.sleep(settle)
+    # Another computer may dial a little later, or reach a server here before
+    # its own end is up: qaul redials a lost or failed Internet peer every
+    # 10 s (connections/internet.rs), so give it time before judging.
+    deadline = time.time() + wait_links
+    while wait_links and time.time() < deadline:
+        r = verify(roles, v1, quiet=True, hybrid=hybrid, side=side)
+        if r["ok"]:
+            break
+        print(f"  {r['links_up']}/{r['links_planned']} links up; "
+              f"checking again for {deadline - time.time():.0f}s more")
+        time.sleep(10)
     print("verifying:")
     return verify(roles, v1, hybrid=hybrid, side=side)["ok"]
 
@@ -266,11 +290,15 @@ def main() -> None:
     ap.add_argument("--far", action="append", metavar="NAME=MULTIADDR",
                     help="hybrid: where a far node listens, e.g. "
                          "S1=/ip4/37.27.63.85/udp/9229/quic-v1 (repeat per far target)")
-    ap.add_argument("--side", choices=("laptop", "server"), default="laptop",
-                    help="hybrid: which machine's lab this is (default laptop)")
+    ap.add_argument("--side", default="laptop",
+                    help="hybrid: which machine's lab this is: laptop (default) or "
+                         "server, or in a world with sites, the site's name")
+    ap.add_argument("--wait-links", type=int, default=0, metavar="SECS",
+                    help="phase2: if links are missing after the settle, check again "
+                         "every 10 s for up to SECS (another computer may dial later)")
     args = ap.parse_args()
-    if args.side == "server" and not args.hybrid:
-        raise SystemExit("--side server is part of a hybrid run: add --hybrid")
+    if args.side != "laptop" and not args.hybrid:
+        raise SystemExit(f"--side {args.side} is part of a hybrid run: add --hybrid")
 
     roles = load_roles(args.roles)
     far = parse_far(roles, args.far, args.side) if args.hybrid else {}
@@ -279,7 +307,8 @@ def main() -> None:
     elif args.step == "phase1":
         ok = phase1(roles, args.v1, args.hybrid, args.side)
     elif args.step == "phase2":
-        ok = phase2(roles, args.settle, args.v1, args.hybrid, far, args.side)
+        ok = phase2(roles, args.settle, args.v1, args.hybrid, far, args.side,
+                    args.wait_links)
     else:
         print("verifying:")
         result = verify(roles, args.v1, hybrid=args.hybrid, side=args.side)

@@ -1,0 +1,660 @@
+{
+ "name": "scale-half",
+ "seed": 11,
+ "description": "Scale world (half): one region per computer, joined over the real Internet through the servers on test.qaul.net. Written by make_scale.py; see SCALE.md.",
+ "sites": [
+  {
+   "name": "server",
+   "public": true,
+   "address": "test.qaul.net",
+   "devices": 300
+  },
+  {
+   "name": "home",
+   "devices": 200
+  },
+  {
+   "name": "chaika",
+   "devices": 400
+  },
+  {
+   "name": "argon",
+   "devices": 300
+  }
+ ],
+ "internet_delay_ms": 15,
+ "servers": [
+  {
+   "name": "S1",
+   "site": "server",
+   "stands_in_for": "a community server in a data centre"
+  },
+  {
+   "name": "S2",
+   "site": "server",
+   "stands_in_for": "a community server in a data centre"
+  },
+  {
+   "name": "S3",
+   "site": "server",
+   "stands_in_for": "a community server in a data centre"
+  },
+  {
+   "name": "S4",
+   "site": "server",
+   "stands_in_for": "a community server in a data centre"
+  }
+ ],
+ "server_links": [
+  {
+   "dialer": "S1",
+   "target": "S2"
+  },
+  {
+   "dialer": "S1",
+   "target": "S3"
+  },
+  {
+   "dialer": "S1",
+   "target": "S4"
+  },
+  {
+   "dialer": "S2",
+   "target": "S3"
+  },
+  {
+   "dialer": "S2",
+   "target": "S4"
+  },
+  {
+   "dialer": "S3",
+   "target": "S4"
+  }
+ ],
+ "communities": [
+  {
+   "name": "C",
+   "site": "server",
+   "members": 110,
+   "situation": "a city district during a blackout",
+   "gateways": [
+    {
+     "name": "C1",
+     "place": "edge",
+     "peers": [
+      "S1"
+     ]
+    },
+    {
+     "name": "C2",
+     "place": "edge",
+     "peers": [
+      "S2"
+     ]
+    },
+    {
+     "name": "C3",
+     "place": "edge",
+     "peers": [
+      "S3"
+     ]
+    },
+    {
+     "name": "C4",
+     "place": "edge",
+     "peers": [
+      "S4"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "V",
+   "site": "home",
+   "members": 30,
+   "situation": "a farming village",
+   "gateways": [
+    {
+     "name": "V1",
+     "place": "edge",
+     "peers": [
+      "S1"
+     ]
+    },
+    {
+     "name": "V2",
+     "place": "edge",
+     "peers": [
+      "S2"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "W",
+   "site": "home",
+   "members": 20,
+   "situation": "a village in radio range of V, with no Internet of its own",
+   "gateways": []
+  },
+  {
+   "name": "X",
+   "site": "home",
+   "members": 15,
+   "situation": "a farming village",
+   "gateways": [
+    {
+     "name": "X1",
+     "place": "edge",
+     "peers": [
+      "S3"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "I",
+   "site": "home",
+   "members": 5,
+   "situation": "an island with no Internet and no radio link out",
+   "gateways": []
+  },
+  {
+   "name": "T",
+   "site": "chaika",
+   "members": 75,
+   "situation": "a town",
+   "gateways": [
+    {
+     "name": "T1",
+     "place": "edge",
+     "peers": [
+      "S4"
+     ]
+    },
+    {
+     "name": "T2",
+     "place": "edge",
+     "peers": [
+      "S1"
+     ]
+    },
+    {
+     "name": "T3",
+     "place": "edge",
+     "peers": [
+      "S2"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "U",
+   "site": "chaika",
+   "members": 75,
+   "situation": "a town",
+   "gateways": [
+    {
+     "name": "U1",
+     "place": "edge",
+     "peers": [
+      "S3"
+     ]
+    },
+    {
+     "name": "U2",
+     "place": "edge",
+     "peers": [
+      "S4"
+     ]
+    },
+    {
+     "name": "U3",
+     "place": "edge",
+     "peers": [
+      "S1"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "A",
+   "site": "argon",
+   "members": 115,
+   "situation": "a camp",
+   "gateways": [
+    {
+     "name": "A1",
+     "place": "edge",
+     "peers": [
+      "S2"
+     ]
+    },
+    {
+     "name": "A2",
+     "place": "edge",
+     "peers": [
+      "S3"
+     ]
+    },
+    {
+     "name": "A3",
+     "place": "edge",
+     "peers": [
+      "S4"
+     ]
+    }
+   ]
+  }
+ ],
+ "radio_bridges": [
+  {
+   "between": [
+    "V",
+    "W"
+   ]
+  }
+ ],
+ "remote_users": [
+  {
+   "name": "r1",
+   "site": "home",
+   "situation": "a person abroad, alone on mobile data",
+   "peers": [
+    "S1"
+   ]
+  },
+  {
+   "name": "r2",
+   "site": "home",
+   "situation": "a person abroad, alone on mobile data",
+   "peers": [
+    "S2"
+   ]
+  },
+  {
+   "name": "r3",
+   "site": "home",
+   "situation": "a person abroad, alone on mobile data",
+   "peers": [
+    "S3"
+   ]
+  },
+  {
+   "name": "r4",
+   "site": "home",
+   "situation": "a person abroad, alone on mobile data",
+   "peers": [
+    "S4"
+   ]
+  },
+  {
+   "name": "r5",
+   "site": "home",
+   "situation": "a person abroad, alone on mobile data",
+   "peers": [
+    "S1"
+   ]
+  },
+  {
+   "name": "r6",
+   "site": "home",
+   "situation": "a person abroad, alone on mobile data",
+   "peers": [
+    "S2"
+   ]
+  },
+  {
+   "name": "r7",
+   "site": "home",
+   "situation": "a person abroad, alone on mobile data",
+   "peers": [
+    "S3"
+   ]
+  },
+  {
+   "name": "r8",
+   "site": "home",
+   "situation": "a person abroad, alone on mobile data",
+   "peers": [
+    "S4"
+   ]
+  },
+  {
+   "name": "r9",
+   "site": "home",
+   "situation": "a person abroad, alone on mobile data",
+   "peers": [
+    "S1"
+   ]
+  },
+  {
+   "name": "r10",
+   "site": "home",
+   "situation": "a person abroad, alone on mobile data",
+   "peers": [
+    "S2"
+   ]
+  },
+  {
+   "name": "r11",
+   "site": "chaika",
+   "situation": "a person abroad, alone on mobile data",
+   "peers": [
+    "S3"
+   ]
+  },
+  {
+   "name": "r12",
+   "site": "chaika",
+   "situation": "a person abroad, alone on mobile data",
+   "peers": [
+    "S4"
+   ]
+  },
+  {
+   "name": "r13",
+   "site": "chaika",
+   "situation": "a person abroad, alone on mobile data",
+   "peers": [
+    "S1"
+   ]
+  },
+  {
+   "name": "r14",
+   "site": "chaika",
+   "situation": "a person abroad, alone on mobile data",
+   "peers": [
+    "S2"
+   ]
+  },
+  {
+   "name": "r15",
+   "site": "chaika",
+   "situation": "a person abroad, alone on mobile data",
+   "peers": [
+    "S3"
+   ]
+  },
+  {
+   "name": "r16",
+   "site": "chaika",
+   "situation": "a person abroad, alone on mobile data",
+   "peers": [
+    "S4"
+   ]
+  },
+  {
+   "name": "r17",
+   "site": "chaika",
+   "situation": "a person abroad, alone on mobile data",
+   "peers": [
+    "S1"
+   ]
+  },
+  {
+   "name": "r18",
+   "site": "chaika",
+   "situation": "a person abroad, alone on mobile data",
+   "peers": [
+    "S2"
+   ]
+  },
+  {
+   "name": "r19",
+   "site": "chaika",
+   "situation": "a person abroad, alone on mobile data",
+   "peers": [
+    "S3"
+   ]
+  },
+  {
+   "name": "r20",
+   "site": "chaika",
+   "situation": "a person abroad, alone on mobile data",
+   "peers": [
+    "S4"
+   ]
+  },
+  {
+   "name": "r21",
+   "site": "chaika",
+   "situation": "a person abroad, alone on mobile data",
+   "peers": [
+    "S1"
+   ]
+  },
+  {
+   "name": "r22",
+   "site": "chaika",
+   "situation": "a person abroad, alone on mobile data",
+   "peers": [
+    "S2"
+   ]
+  },
+  {
+   "name": "r23",
+   "site": "chaika",
+   "situation": "a person abroad, alone on mobile data",
+   "peers": [
+    "S3"
+   ]
+  },
+  {
+   "name": "r24",
+   "site": "chaika",
+   "situation": "a person abroad, alone on mobile data",
+   "peers": [
+    "S4"
+   ]
+  },
+  {
+   "name": "r25",
+   "site": "chaika",
+   "situation": "a person abroad, alone on mobile data",
+   "peers": [
+    "S1"
+   ]
+  },
+  {
+   "name": "r26",
+   "site": "chaika",
+   "situation": "a person abroad, alone on mobile data",
+   "peers": [
+    "S2"
+   ]
+  },
+  {
+   "name": "r27",
+   "site": "chaika",
+   "situation": "a person abroad, alone on mobile data",
+   "peers": [
+    "S3"
+   ]
+  },
+  {
+   "name": "r28",
+   "site": "chaika",
+   "situation": "a person abroad, alone on mobile data",
+   "peers": [
+    "S4"
+   ]
+  },
+  {
+   "name": "r29",
+   "site": "chaika",
+   "situation": "a person abroad, alone on mobile data",
+   "peers": [
+    "S1"
+   ]
+  },
+  {
+   "name": "r30",
+   "site": "chaika",
+   "situation": "a person abroad, alone on mobile data",
+   "peers": [
+    "S2"
+   ]
+  },
+  {
+   "name": "r31",
+   "site": "argon",
+   "situation": "a person abroad, alone on mobile data",
+   "peers": [
+    "S3"
+   ]
+  },
+  {
+   "name": "r32",
+   "site": "argon",
+   "situation": "a person abroad, alone on mobile data",
+   "peers": [
+    "S4"
+   ]
+  },
+  {
+   "name": "r33",
+   "site": "argon",
+   "situation": "a person abroad, alone on mobile data",
+   "peers": [
+    "S1"
+   ]
+  },
+  {
+   "name": "r34",
+   "site": "argon",
+   "situation": "a person abroad, alone on mobile data",
+   "peers": [
+    "S2"
+   ]
+  },
+  {
+   "name": "r35",
+   "site": "argon",
+   "situation": "a person abroad, alone on mobile data",
+   "peers": [
+    "S3"
+   ]
+  },
+  {
+   "name": "r36",
+   "site": "argon",
+   "situation": "a person abroad, alone on mobile data",
+   "peers": [
+    "S4"
+   ]
+  },
+  {
+   "name": "r37",
+   "site": "argon",
+   "situation": "a person abroad, alone on mobile data",
+   "peers": [
+    "S1"
+   ]
+  },
+  {
+   "name": "r38",
+   "site": "argon",
+   "situation": "a person abroad, alone on mobile data",
+   "peers": [
+    "S2"
+   ]
+  },
+  {
+   "name": "r39",
+   "site": "argon",
+   "situation": "a person abroad, alone on mobile data",
+   "peers": [
+    "S3"
+   ]
+  },
+  {
+   "name": "r40",
+   "site": "argon",
+   "situation": "a person abroad, alone on mobile data",
+   "peers": [
+    "S4"
+   ]
+  },
+  {
+   "name": "r41",
+   "site": "argon",
+   "situation": "a person abroad, alone on mobile data",
+   "peers": [
+    "S1"
+   ]
+  },
+  {
+   "name": "r42",
+   "site": "argon",
+   "situation": "a person abroad, alone on mobile data",
+   "peers": [
+    "S2"
+   ]
+  },
+  {
+   "name": "r43",
+   "site": "argon",
+   "situation": "a person abroad, alone on mobile data",
+   "peers": [
+    "S3"
+   ]
+  },
+  {
+   "name": "r44",
+   "site": "argon",
+   "situation": "a person abroad, alone on mobile data",
+   "peers": [
+    "S4"
+   ]
+  },
+  {
+   "name": "r45",
+   "site": "argon",
+   "situation": "a person abroad, alone on mobile data",
+   "peers": [
+    "S1"
+   ]
+  },
+  {
+   "name": "r46",
+   "site": "argon",
+   "situation": "a person abroad, alone on mobile data",
+   "peers": [
+    "S2"
+   ]
+  },
+  {
+   "name": "r47",
+   "site": "argon",
+   "situation": "a person abroad, alone on mobile data",
+   "peers": [
+    "S3"
+   ]
+  },
+  {
+   "name": "r48",
+   "site": "argon",
+   "situation": "a person abroad, alone on mobile data",
+   "peers": [
+    "S4"
+   ]
+  },
+  {
+   "name": "r49",
+   "site": "argon",
+   "situation": "a person abroad, alone on mobile data",
+   "peers": [
+    "S1"
+   ]
+  },
+  {
+   "name": "r50",
+   "site": "argon",
+   "situation": "a person abroad, alone on mobile data",
+   "peers": [
+    "S2"
+   ]
+  }
+ ]
+}

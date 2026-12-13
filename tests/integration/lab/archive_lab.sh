@@ -29,7 +29,7 @@ set -uo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 INT="$(dirname "$HERE")"
 RUNS="${RUNS:-$INT/runs}"
-RESULTS="$INT/results"
+RESULTS="${RESULTS:-$INT/results}"
 MARKER="${MARKER:-/tmp/qaul_lab_run.env}"
 
 shopt -s nullglob
