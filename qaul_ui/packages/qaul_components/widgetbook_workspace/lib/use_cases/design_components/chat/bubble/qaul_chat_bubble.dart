@@ -240,8 +240,8 @@ Widget buildMediaSeparatedBubblesUseCase(BuildContext context) {
         QaulChatBubble.media(
           message: QaulChatBubbleMessage(
             content:
-                'A longer image caption that wraps onto more than one line to '
-                'show the timestamp below the caption.',
+                'A longer image caption that wraps onto more than one line, '
+                'with the timestamp in a pill over the image.',
             sentAt: _clock.subtract(const Duration(minutes: 1)),
             receivedAt: _clock.subtract(const Duration(minutes: 1)),
             status: MessageStatus.sent,
@@ -250,6 +250,7 @@ Widget buildMediaSeparatedBubblesUseCase(BuildContext context) {
             senderIdBase58: 'me',
           ),
           clock: _clock,
+          overlayTimestampOnImage: true,
           child: Container(
             height: 160,
             color: Colors.white.withValues(alpha: 0.12),
@@ -258,6 +259,85 @@ Widget buildMediaSeparatedBubblesUseCase(BuildContext context) {
           ),
         ),
       ],
+    ),
+  );
+}
+
+@widgetbook.UseCase(name: 'Media — image timestamp pill', type: QaulChatBubble)
+Widget buildMediaImageTimestampPillUseCase(BuildContext context) {
+  QaulChatBubbleMessage message(MessageType type, {String caption = ''}) {
+    final isOutgoing = type == MessageType.primary;
+    return QaulChatBubbleMessage(
+      content: caption,
+      sentAt: _clock.subtract(const Duration(hours: 2)),
+      receivedAt: _clock.subtract(const Duration(hours: 2)),
+      status: MessageStatus.read,
+      messageType: type,
+      edges: [isOutgoing ? TailEdge.bottomEnd : TailEdge.bottomStart],
+      senderIdBase58: isOutgoing ? 'me' : 'chat-partner',
+    );
+  }
+
+  Widget photo(List<Color> colors) => SizedBox(
+    width: 228,
+    height: 152,
+    child: DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: colors,
+        ),
+      ),
+    ),
+  );
+
+  const lightPhoto = [Color(0xFFFFF3E0), Color(0xFFFFFFFF)];
+  const darkPhoto = [Color(0xFF4FC3F7), Color(0xFF1A237E)];
+
+  return widgetbookChatComponentFrame(
+    context,
+    alignment: Alignment.centerLeft,
+    child: SingleChildScrollView(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          QaulChatBubble.media(
+            message: message(MessageType.secondary),
+            clock: _clock,
+            overlayTimestampOnImage: true,
+            child: photo(lightPhoto),
+          ),
+          const SizedBox(height: kChatBubbleSeparatedGap),
+          QaulChatBubble.media(
+            message: message(MessageType.primary),
+            clock: _clock,
+            overlayTimestampOnImage: true,
+            child: photo(darkPhoto),
+          ),
+          const SizedBox(height: kChatBubbleSeparatedGap),
+          QaulChatBubble.media(
+            message: message(
+              MessageType.secondary,
+              caption: 'Sunset over the lake yesterday',
+            ),
+            clock: _clock,
+            overlayTimestampOnImage: true,
+            child: photo(darkPhoto),
+          ),
+          const SizedBox(height: kChatBubbleSeparatedGap),
+          QaulChatBubble.media(
+            message: message(
+              MessageType.primary,
+              caption: 'Sunset over the lake yesterday',
+            ),
+            clock: _clock,
+            overlayTimestampOnImage: true,
+            child: photo(lightPhoto),
+          ),
+        ],
+      ),
     ),
   );
 }

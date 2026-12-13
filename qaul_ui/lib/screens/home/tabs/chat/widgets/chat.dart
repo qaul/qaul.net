@@ -10,6 +10,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart'
     show kPrimaryButton, kSecondaryMouseButton, kTouchSlop;
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_chat_types/flutter_chat_types.dart' as types;
 import 'package:flutter_chat_ui/flutter_chat_ui.dart'
@@ -1582,19 +1583,27 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
                 );
               }
 
-              return ChatMessageRenderer.renderMedia(
-                child: child,
-                presentation: presentation,
-                mode: _chatRenderMode,
-                clock: DateTime.now(),
-                isSelected: isSelected,
-                mentionLabels: _chatRenderMode == ChatRenderMode.group
-                    ? ['all', ...room.members.map((member) => member.name)]
-                    : const [],
-                topSpacingOverride: followsDateHeader ? 0 : null,
-                selectionInset: selectionInset,
-                selectionOutlineOpacity: outlineOpacity,
-                selectionKey: selectionKey,
+              // An image's timestamp moves into a pill over it once the image
+              // is known to render edge to edge, often only after decoding.
+              return ListenableBuilder(
+                listenable: ImageMessageWidget.measuredSizeChanges,
+                builder: (context, _) => ChatMessageRenderer.renderMedia(
+                  child: child,
+                  overlayTimestampOnImage:
+                      message is types.ImageMessage &&
+                      ImageMessageWidget.rendersFullBleed(message),
+                  presentation: presentation,
+                  mode: _chatRenderMode,
+                  clock: DateTime.now(),
+                  isSelected: isSelected,
+                  mentionLabels: _chatRenderMode == ChatRenderMode.group
+                      ? ['all', ...room.members.map((member) => member.name)]
+                      : const [],
+                  topSpacingOverride: followsDateHeader ? 0 : null,
+                  selectionInset: selectionInset,
+                  selectionOutlineOpacity: outlineOpacity,
+                  selectionKey: selectionKey,
+                ),
               );
             },
           ),

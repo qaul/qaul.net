@@ -1054,6 +1054,8 @@ void main() {
       String content = '',
       List<String> mentionLabels = const [],
       Brightness brightness = Brightness.light,
+      bool overlayTimestampOnImage = false,
+      bool showTimestamp = true,
     }) {
       final clock = DateTime(2026, 1, 1, 12);
       final message = QaulChatBubbleMessage(
@@ -1075,6 +1077,8 @@ void main() {
               child: QaulChatBubble.media(
                 message: message,
                 clock: clock,
+                overlayTimestampOnImage: overlayTimestampOnImage,
+                showTimestamp: showTimestamp,
                 child: SizedBox(
                   key: const ValueKey('portrait-media'),
                   width: mediaSize.width,
@@ -1086,6 +1090,84 @@ void main() {
         ),
       );
     }
+
+    testWidgets('overlays a translucent timestamp pill on image messages', (
+      tester,
+    ) async {
+      final pill = find.byKey(const ValueKey('chat-image-timestamp-pill'));
+      final pillHeights = <double>{};
+      for (final type in MessageType.values) {
+        for (final caption in ['', 'Image caption']) {
+          await pumpMedia(
+            tester,
+            messageType: type,
+            viewport: const Size(390, 844),
+            mediaSize: const Size(228, 152),
+            content: caption,
+            overlayTimestampOnImage: true,
+          );
+          expect(pill, findsOneWidget);
+          final decoration =
+              tester.widget<DecoratedBox>(pill).decoration as BoxDecoration;
+          expect(decoration.color!.a, closeTo(0.5, 0.01));
+          final imageRect = tester.getRect(
+            find.byKey(const ValueKey('portrait-media')),
+          );
+          final pillRect = tester.getRect(pill);
+          // Sits inside the image, tucked into its bottom-end corner.
+          expect(imageRect.contains(pillRect.topLeft), isTrue);
+          expect(imageRect.contains(pillRect.bottomRight), isTrue);
+          expect(imageRect.right - pillRect.right, inInclusiveRange(4, 10));
+          expect(imageRect.bottom - pillRect.bottom, inInclusiveRange(4, 10));
+          pillHeights.add(pillRect.height);
+
+          // The time is shown once, centred in the pill; there is no footer.
+          final time = find.text('Now');
+          expect(time, findsOneWidget);
+          expect(find.descendant(of: pill, matching: time), findsOneWidget);
+          expect(tester.getCenter(time).dy, closeTo(pillRect.center.dy, 0.5));
+          final hasTick = find
+              .descendant(of: pill, matching: find.byType(Icon))
+              .evaluate()
+              .isNotEmpty;
+          expect(hasTick, type == MessageType.primary);
+
+          final bubbleRect = tester.getRect(
+            find.byKey(const ValueKey('chat-bubble-surface')),
+          );
+          if (caption.isEmpty) {
+            expect(bubbleRect.height, imageRect.height);
+          } else {
+            final captionRect = tester.getRect(
+              find.byKey(const ValueKey('chat-media-caption-padding')),
+            );
+            final captionText = tester.getRect(_findMessageRichText(caption));
+            // The caption row only holds the caption: no space is reserved
+            // for a timestamp next to or below it.
+            expect(captionRect.top, imageRect.bottom);
+            expect(captionRect.bottom, bubbleRect.bottom);
+            expect(
+              captionRect.height - captionText.height,
+              2 * ChatBubbleStyle.verticalPadding,
+            );
+          }
+        }
+      }
+      // Incoming and outgoing pills share one height whether or not they
+      // carry a delivery tick.
+      expect(pillHeights, hasLength(1));
+
+      await pumpMedia(
+        tester,
+        messageType: MessageType.primary,
+        viewport: const Size(390, 844),
+        mediaSize: const Size(228, 152),
+        overlayTimestampOnImage: true,
+        showTimestamp: false,
+      );
+      expect(pill, findsNothing);
+      expect(find.text('Now'), findsNothing);
+    });
 
     testWidgets('sizes media bubbles to the painted image width', (
       tester,
