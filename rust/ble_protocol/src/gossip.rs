@@ -4,9 +4,8 @@
 //! Neighbour gossip (`SEND_NEIGHBOURS`): each node floods its own neighbour list up to
 //! `NEIGHBOUR_TTL` hops, and relays everyone else's. 
 //!
-//! Only the gossip, none of the topology decisions YET: for now we report
-//! `sealed = false`, so Androidss Stage 2 election never waits on us to drop a link, and the
-//! table here is only kept to drop duplicates, not to decide anything.
+//! The latest list per origin is kept in `link_state`, which the topology rules
+//! (Stage 1 fill gate, Stage 2 drop) read.
 
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
@@ -58,12 +57,15 @@ fn seq_fresher(new: u16, old: u16) -> bool {
     (1..0x8000).contains(&new.wrapping_sub(old))
 }
 
+pub type LinkState = HashMap<Prefix, (NeighbourList, Instant)>;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Gossip {
     our_prefix: Prefix,
     /// The seq of our last own list. 
     seq: u16,
-    /// The newest seq seen per origin, and when, to drop duplicates and stale lists.
-    seen: HashMap<Prefix, (u16, Instant)>,
+    /// The current link_state: map of the most recent `NeighbourLists` from the whole neighbourhood.
+    link_state: LinkState,
     /// When we last sent our own list, for the keepalive.
     last_sent: Option<Instant>,
 }
@@ -71,14 +73,16 @@ pub struct Gossip {
 impl Gossip {
     /// `seq` should move ahead across restarts (see Engine::new)
     pub fn new(our_prefix: Prefix, seq: u16) -> Self {
-        Self { our_prefix, seq, seen: HashMap::new(), last_sent: None }
+        Self { our_prefix, seq, link_state: HashMap::new(), last_sent: None }
     }
 
+    pub fn link_state(&self) -> &LinkState { &self.link_state }
+
     /// Our own neighbour list, with the next seq and full TTL.
-    pub fn ours(&mut self, neighbours: Vec<Prefix>, now: Instant) -> NeighbourList {
+    pub fn ours(&mut self, neighbours: Vec<Prefix>, sealed: bool, now: Instant) -> NeighbourList {
         self.seq = self.seq.wrapping_add(1);
         self.last_sent = Some(now);
-        NeighbourList { origin: self.our_prefix, seq: self.seq, ttl: NEIGHBOUR_TTL, sealed: false, neighbours }
+        NeighbourList { origin: self.our_prefix, seq: self.seq, ttl: NEIGHBOUR_TTL, sealed, neighbours }
     }
 
     /// Check for the keepalive: our list goes out at least this often even if unchanged.
@@ -92,10 +96,10 @@ impl Gossip {
         if list.ttl < 1 || list.ttl > NEIGHBOUR_TTL || list.origin == self.our_prefix {
             return None;
         }
-        if self.seen.get(&list.origin).is_some_and(|&(seen, _)| !seq_fresher(list.seq, seen)) {
+        if self.link_state.get(&list.origin).is_some_and(|(link, _)| !seq_fresher(list.seq, link.seq)) {
             return None;
         }
-        self.seen.insert(list.origin, (list.seq, now));
+        self.link_state.insert(list.origin, (list.clone(), now));
         if list.ttl <= 1 {
             return None;
         }
@@ -105,7 +109,7 @@ impl Gossip {
     /// Forget origins not heard from in LINK_STATE_TIMEOUT_MS.
     pub fn expire(&mut self, now: Instant) {
         let timeout = Duration::from_millis(LINK_STATE_TIMEOUT_MS);
-        self.seen.retain(|_, &mut (_, seen_at)| now.duration_since(seen_at) < timeout);
+        self.link_state.retain(|_, &mut (_, seen_at)| now.duration_since(seen_at) < timeout);
     }
 }
 
@@ -131,11 +135,11 @@ mod tests {
     }
 
     #[test]
-    fn our_lists_count_up_with_full_ttl_and_never_sealed() {
+    fn our_lists_count_up_with_full_ttl() {
         let mut g = Gossip::new(US, 0xffff);
-        let first = g.ours(vec![B], Instant::now());
+        let first = g.ours(vec![B], false, Instant::now());
         assert_eq!((first.origin, first.seq, first.ttl, first.sealed), (US, 0, NEIGHBOUR_TTL, false));
-        assert_eq!(g.ours(vec![], Instant::now()).seq, 1);
+        assert_eq!(g.ours(vec![], false, Instant::now()).seq, 1);
     }
 
     #[test]
@@ -178,7 +182,7 @@ mod tests {
         let t0 = Instant::now();
         let mut g = Gossip::new(US, 0);
         assert!(g.keepalive_due(t0));
-        g.ours(vec![], t0);
+        g.ours(vec![], false, t0);
         assert!(!g.keepalive_due(t0 + Duration::from_millis(NEIGHBOUR_KEEPALIVE_MS - 1)));
         assert!(g.keepalive_due(t0 + Duration::from_millis(NEIGHBOUR_KEEPALIVE_MS)));
     }

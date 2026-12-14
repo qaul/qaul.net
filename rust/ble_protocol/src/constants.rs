@@ -164,6 +164,11 @@ pub const RECONNECT_DELAY_MAX_MS: u64 = 60_000;
 /// **[android]** 
 pub const L2CAP_MAX_MESSAGE_BYTES: usize = 16 * 1024 * 1024;
 
+/// How long the neighborhood needs to stay full before we elect a node to drop.
+///
+/// **[android]** 
+pub const T_STABLE_MS: u64 = 35_000;
+
 #[cfg(test)]
 mod tests {
     use super::*;
