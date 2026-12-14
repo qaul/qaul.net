@@ -56,6 +56,8 @@ import 'package:qaul_components_widgetbook/use_cases/design_components/shell/qau
     as _qaul_components_widgetbook_use_cases_design_components_shell_qaul_navbar;
 import 'package:qaul_components_widgetbook/use_cases/design_components/users/qaul_avatar.dart'
     as _qaul_components_widgetbook_use_cases_design_components_users_qaul_avatar;
+import 'package:qaul_components_widgetbook/use_cases/design_components/users/qaul_user_list_tile.dart'
+    as _qaul_components_widgetbook_use_cases_design_components_users_qaul_user_list_tile;
 import 'package:widgetbook/widgetbook.dart' as _widgetbook;
 
 final directories = <_widgetbook.WidgetbookNode>[
@@ -660,6 +662,35 @@ final directories = <_widgetbook.WidgetbookNode>[
                 builder:
                     _qaul_components_widgetbook_use_cases_design_components_users_qaul_avatar
                         .buildQaulAvatarUseCase,
+              ),
+            ],
+          ),
+          _widgetbook.WidgetbookComponent(
+            name: 'QaulUserListTile',
+            useCases: [
+              _widgetbook.WidgetbookUseCase(
+                name: 'Delivery states',
+                builder:
+                    _qaul_components_widgetbook_use_cases_design_components_users_qaul_user_list_tile
+                        .buildUserListDeliveryUseCase,
+              ),
+              _widgetbook.WidgetbookUseCase(
+                name: 'Long text and counts',
+                builder:
+                    _qaul_components_widgetbook_use_cases_design_components_users_qaul_user_list_tile
+                        .buildUserListOverflowUseCase,
+              ),
+              _widgetbook.WidgetbookUseCase(
+                name: 'Selected',
+                builder:
+                    _qaul_components_widgetbook_use_cases_design_components_users_qaul_user_list_tile
+                        .buildUserListSelectedUseCase,
+              ),
+              _widgetbook.WidgetbookUseCase(
+                name: 'Text messages',
+                builder:
+                    _qaul_components_widgetbook_use_cases_design_components_users_qaul_user_list_tile
+                        .buildUserListTextUseCase,
               ),
             ],
           ),
