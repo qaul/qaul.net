@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:utils/utils.dart';
 
+import '../../../styles/qaul_typography.dart';
 import '../../shell/qaul_close_cross.dart';
 
 /// Display-only data rendered above the chat composer.
@@ -95,7 +96,7 @@ class ChatFooterPreview extends StatelessWidget {
                         title: data.title.trim(),
                         isFileName: data.titleIsFileName,
                         style: TextStyle(
-                          fontFamily: 'Roboto',
+                          fontFamily: kQaulFontFamily,
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
                           height: 1.2,
@@ -108,7 +109,7 @@ class ChatFooterPreview extends StatelessWidget {
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontFamily: 'Roboto',
+                          fontFamily: kQaulFontFamily,
                           fontSize: 14,
                           fontWeight: FontWeight.w400,
                           height: 1.2,

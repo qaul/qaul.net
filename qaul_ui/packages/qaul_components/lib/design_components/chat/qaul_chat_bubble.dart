@@ -6,9 +6,9 @@ import 'package:flutter/rendering.dart';
 import '../../styles/chat_bubble_content_colors.dart';
 import '../../styles/chat_bubble_selection_style.dart';
 import '../../styles/qaul_color_sheet.dart';
-import '../../styles/qaul_emoji.dart';
 import '../../styles/qaul_spacing.dart';
 import '../../styles/qaul_text_scaler.dart';
+import '../../styles/qaul_typography.dart';
 import 'chat_inline_text.dart';
 import 'chat_message.dart';
 import 'chat_reply_bubble_preview.dart';
@@ -93,12 +93,7 @@ class ChatBubbleStyle {
   static const primaryTimeColor = Color(0xCCFFFFFF);
   static const secondaryColor = Color(0xFF424242);
 
-  static const textStyle = TextStyle(
-    fontFamilyFallback: kQaulEmojiFontFamilyFallback,
-    fontSize: 16,
-    fontWeight: FontWeight.w300,
-    height: 1.2,
-    letterSpacing: 0.1,
+  static final textStyle = QaulTypography.messageBody.copyWith(
     color: Colors.white,
   );
 
@@ -109,11 +104,7 @@ class ChatBubbleStyle {
   static TextStyle emojiOnlyTextStyle(int emojiCount) =>
       textStyle.copyWith(fontSize: emojiCount == 1 ? 64 : 48, letterSpacing: 0);
 
-  static const timeStyle = TextStyle(
-    fontSize: 11,
-    fontWeight: FontWeight.w400,
-    height: 1.2,
-    letterSpacing: 0,
+  static final timeStyle = QaulTypography.messageTimestamp.copyWith(
     color: primaryTimeColor,
   );
 
@@ -1024,13 +1015,7 @@ const double kChatBubbleSeparatedGap = 12.0;
 
 const double kChatMediaTextGap = 8.0;
 
-const TextStyle kGroupSenderNameTextStyle = TextStyle(
-  fontFamily: 'Roboto',
-  fontSize: 11,
-  fontWeight: FontWeight.w400,
-  height: 1.25,
-  letterSpacing: 0.5,
-);
+const TextStyle kGroupSenderNameTextStyle = QaulTypography.groupSenderName;
 
 /// Renders an attachment caption with the same typography, mention treatment,
 /// text-scaling cap, and timestamp layout as an ordinary text bubble.

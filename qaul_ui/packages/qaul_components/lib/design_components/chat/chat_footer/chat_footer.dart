@@ -3,7 +3,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../../styles/chat_surface_shadows.dart';
 import '../../../styles/qaul_color_sheet.dart';
-import '../../../styles/qaul_emoji.dart';
+import '../../../styles/qaul_typography.dart';
 import 'chat_footer_preview.dart';
 import 'chat_footer_reply_preview.dart';
 
@@ -23,7 +23,6 @@ const double _kTopPadding = 4;
 const double _kBottomPadding = 24;
 const double _kFieldInputHorizontal = 16;
 const double _kFieldInputVertical = 12;
-const double _kFieldFontSize = 17;
 const double _kMicrophoneWidth = 14;
 const double _kMicrophoneHeight = 24;
 const double _kCameraWidth = 22;
@@ -112,13 +111,7 @@ Color _inputBorderColor(Brightness brightness, bool isFocused) {
 
 /// Shared typography for the composer field (colors differ for hint vs value).
 TextStyle _fieldBaseTextStyle() {
-  return const TextStyle(
-    fontFamily: 'Roboto',
-    fontFamilyFallback: kQaulEmojiFontFamilyFallback,
-    fontSize: _kFieldFontSize,
-    fontWeight: FontWeight.w400,
-    height: 1.25,
-  );
+  return QaulTypography.composer;
 }
 
 TextStyle _fieldValueStyle(ThemeData theme) {

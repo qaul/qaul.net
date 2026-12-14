@@ -16,7 +16,7 @@ void main() {
       kChatHeaderToolbarHeight,
     );
     final title = tester.widget<Text>(find.text('Settings'));
-    expect(title.style?.fontFamily, 'Roboto');
+    expect(title.style?.fontFamily, kQaulFontFamily);
     expect(title.style?.letterSpacing, 0.5);
     expect(tester.getSize(find.byType(IconButton)).width, 40);
   });

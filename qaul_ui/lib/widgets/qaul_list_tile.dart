@@ -123,8 +123,7 @@ class QaulListTile extends StatelessWidget {
       user?.name ?? room?.name ?? 'Undefined Name',
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
-      style: theme.bodyLarge!.copyWith(
-        fontWeight: FontWeight.bold,
+      style: qc.QaulTypography.listTitle.copyWith(
         color: useUserColorOnName ? _userColor : theme.bodyLarge!.color,
       ),
     );
@@ -136,7 +135,10 @@ class QaulListTile extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.baseline,
             children: [
               Expanded(child: username),
-              if (trailingMetadata != null) trailingMetadata!,
+              if (trailingMetadata != null) ...[
+                const SizedBox(width: 8),
+                trailingMetadata!,
+              ],
             ],
           );
 
@@ -171,11 +173,7 @@ class QaulListTile extends StatelessWidget {
         ),
         badgeContent: Text(
           label,
-          style: const TextStyle(
-            fontSize: 10,
-            color: Colors.white,
-            fontWeight: FontWeight.w800,
-          ),
+          style: qc.QaulTypography.badgeCount.copyWith(color: Colors.white),
         ),
         position: BadgePosition.topEnd(top: -4, end: -4),
         child: leading,

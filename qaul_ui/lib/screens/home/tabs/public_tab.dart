@@ -196,10 +196,17 @@ class _PublicTabViewState extends ConsumerState<_PublicTabView> {
                     msg.author,
                     useUserColorOnName: true,
                     isContentSelectable: true,
-                    content: Text(msg.content ?? '', style: theme.bodyLarge),
+                    content: Text(
+                      msg.content ?? '',
+                      style: QaulTypography.feedBody.copyWith(
+                        color: theme.bodyLarge!.color,
+                      ),
+                    ),
                     trailingMetadata: Text(
                       msg.sentTimestamp,
-                      style: theme.bodySmall,
+                      style: QaulTypography.listMeta.copyWith(
+                        color: theme.bodySmall!.color,
+                      ),
                     ),
                     nameTapRoutesToDetailsScreen: true,
                   );

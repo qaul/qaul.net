@@ -72,3 +72,4 @@ export 'styles/qaul_color_sheet.dart';
 export 'styles/qaul_emoji.dart';
 export 'styles/qaul_spacing.dart';
 export 'styles/qaul_text_scaler.dart';
+export 'styles/qaul_typography.dart';

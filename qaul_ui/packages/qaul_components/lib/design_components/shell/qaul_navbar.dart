@@ -5,6 +5,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../../l10n/qaul_components_l10n_ext.dart';
 import '../../styles/qaul_color_sheet.dart';
 import '../../styles/qaul_spacing.dart';
+import '../../styles/qaul_typography.dart';
 import '../users/qaul_avatar.dart';
 import 'qaul_popup_menu.dart';
 
@@ -98,7 +99,6 @@ const double _kNavBarMenuVisualSplashRadius = 8.0;
 
 /// Circular tap/hover target for the overflow menu ([InkWell] inside [SizedBox]).
 const double _kNavBarMenuHitDiameter = 40.0;
-const double _kNavBarBadgeFontSize = 10.0;
 const double _kNavBarBadgeSize = 16.0;
 const double _kNavBarBadgePositionOffset = 4.0;
 
@@ -123,11 +123,7 @@ const Size _kNavBarMenuIconSize = Size(6, 24);
 @visibleForTesting
 const Color kNavBarIconColorLight = Color(0xFF000000);
 
-const TextStyle _kNavBarLabelStyle = TextStyle(
-  fontFamily: 'Roboto',
-  fontSize: 8,
-  fontWeight: FontWeight.w600,
-);
+const TextStyle _kNavBarLabelStyle = QaulTypography.navLabel;
 
 typedef _NavBarVerticalMetrics = ({
   double topPadding,
@@ -765,11 +761,7 @@ class _NavBarItem extends StatelessWidget {
           child: Center(
             child: Text(
               '$badgeCount',
-              style: const TextStyle(
-                fontSize: _kNavBarBadgeFontSize,
-                color: Colors.white,
-                fontWeight: FontWeight.w800,
-              ),
+              style: QaulTypography.badgeCount.copyWith(color: Colors.white),
             ),
           ),
         ),

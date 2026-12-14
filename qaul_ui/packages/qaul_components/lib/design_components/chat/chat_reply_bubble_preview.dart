@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../styles/qaul_typography.dart';
+
 /// Display-only data for a replied-message excerpt inside a chat bubble.
 @immutable
 class ChatReplyPreviewData {
@@ -27,6 +29,7 @@ class ChatReplyBubblePreview extends StatelessWidget {
   static const _radius = Radius.circular(3);
 
   static const _authorStyle = TextStyle(
+    fontFamily: kQaulFontFamily,
     fontSize: 14,
     fontWeight: FontWeight.w600,
     height: 1.2,
@@ -35,6 +38,7 @@ class ChatReplyBubblePreview extends StatelessWidget {
   );
 
   static const _contentStyle = TextStyle(
+    fontFamily: kQaulFontFamily,
     fontSize: 14,
     fontWeight: FontWeight.w300,
     height: 1.2,
