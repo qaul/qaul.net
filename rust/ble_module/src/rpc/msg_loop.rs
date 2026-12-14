@@ -308,6 +308,9 @@ fn execute(r: &mut Running, actions: Vec<EngineAction<PeerKey>>, sender: &mut Bl
             }
             EngineAction::L2capTransmit { peer, bytes } => r.l2cap_transmit(peer, bytes),
             EngineAction::Disconnect { peer } => r.disconnect(peer),
+            EngineAction::TopologyDrop { victim } => {
+                log::info!("stage 2: dropping {}, sealed and triangle safe", id_prefix(&victim));
+            }
             EngineAction::Connect { peer } => {
                 log::info!("{} connecting as central", peer.address);
                 r.connect(peer);

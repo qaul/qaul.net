@@ -1,7 +1,7 @@
 use std::{collections::HashMap, time::{Duration, Instant}};
 use std::hash::Hash;
 
-use crate::{QAUL_ID_ADVERT_BYTES, constants::{WRONG_ROLE_DEFER_MS, RECONNECT_FREE_RETRIES, RECONNECT_DELAY_MIN_MS, RECONNECT_DELAY_MAX_MS}};
+use crate::{QAUL_ID_ADVERT_BYTES, constants::{RECONNECT_DELAY_MAX_MS, RECONNECT_DELAY_MIN_MS, RECONNECT_FREE_RETRIES, T_STABLE_MS, WRONG_ROLE_DEFER_MS}, topology::{degree_of, is_elected, is_reachable, is_triangle, open_slots}};
 use crate::constants::MAX_CONNECTIONS;
 use crate::gossip::{Gossip, NeighbourList, Prefix};
 use crate::link::{LinkAction, LinkEvent};
@@ -64,6 +64,8 @@ pub enum EngineAction<P> {
     Connect    { peer: P },                   // → start a central connection
     Deliver    { from: [u8; QAUL_ID_BYTES], message: Vec<u8> },
     SendResult { message_id: Vec<u8>, result: Result<(), SendFailure> },
+    /// Stage 2 is dropping this node to free slots, information for logging.
+    TopologyDrop { victim: [u8; QAUL_ID_ADVERT_BYTES] },
 }
 
 /// One link as the engine sees it, for status logs and debug views.
@@ -104,6 +106,8 @@ pub struct Engine<P> {
     neighbours_changed: bool,
     /// Lists that arrived during this event, to relay after it.
     gossip_in: Vec<(P, NeighbourList)>,
+    /// How long our neighborhood has been sealed if it has been.
+    sealed_since: Option<Instant>,
 }
 
 impl<P: Peer> Engine<P> {
@@ -121,6 +125,7 @@ impl<P: Peer> Engine<P> {
             gossip: Gossip::new(prefix(&qaul_id), gossip_seq),
             neighbours_changed: false,
             gossip_in: Vec::new(),
+            sealed_since: None,
         }
     }
 
@@ -128,44 +133,6 @@ impl<P: Peer> Engine<P> {
     pub fn handle(&mut self, event: EngineEvent<P>, now: Instant) -> Vec<EngineAction<P>> {
         let mut out = self.handle_event(event, now);
         out.extend(self.gossip(now));
-        out
-    }
-
-    /// Relay the lists that arrived, then send our own if our neighbours changed or the keepalive
-    /// is due. Mirrors ConnectionPools relayNeighbourList and broadcastNeighbourList.
-    fn gossip(&mut self, now: Instant) -> Vec<EngineAction<P>> {
-        let mut out = Vec::new();
-        for (from, list) in std::mem::take(&mut self.gossip_in) {
-            if let Some(relay) = self.gossip.receive(list, now) {
-                // Not back to the link it came from.
-                let to: Vec<P> = self.links.keys().copied().filter(|p| *p != from).collect();
-                out.extend(self.send_gossip(&to, relay.encode(), now));
-            }
-        }
-        if self.links.is_empty() {
-            self.neighbours_changed = false;
-        } else if self.neighbours_changed || self.gossip.keepalive_due(now) {
-            self.neighbours_changed = false;
-            let mut neighbours: Vec<Prefix> = self.ids.values().map(prefix).collect();
-            // A peer linked in both roles is one neighbour.
-            neighbours.sort();
-            neighbours.dedup();
-            let ours = self.gossip.ours(neighbours, now).encode();
-            // To every link, identified or not, like Android.
-            let to: Vec<P> = self.links.keys().copied().collect();
-            out.extend(self.send_gossip(&to, ours, now));
-        }
-        out
-    }
-
-    fn send_gossip(&mut self, to: &[P], frame: Vec<u8>, now: Instant) -> Vec<EngineAction<P>> {
-        let mut out = Vec::new();
-        for &peer in to {
-            if let Some(link) = self.links.get_mut(&peer) {
-                let actions = link.handle(LinkEvent::Gossip(frame.clone()), now);
-                out.extend(self.on_link_actions(peer, actions));
-            }
-        }
         out
     }
 
@@ -267,6 +234,8 @@ impl<P: Peer> Engine<P> {
                 for (peer, actions) in ticked {
                     out.extend(self.on_link_actions(peer, actions));  
                 }
+                // Check Stage 2 - Reactive Drop:
+                out.extend(self.stage2(now));
             }
             EngineEvent::FrameSent { peer} => {
                 if let Some(link) = self.links.get_mut(&peer){
@@ -353,6 +322,107 @@ impl<P: Peer> Engine<P> {
         out
     }
 
+    /// Relay the lists that arrived, then send our own if our neighbours changed or the keepalive
+    /// is due.
+    fn gossip(&mut self, now: Instant) -> Vec<EngineAction<P>> {
+        let mut out = Vec::new();
+        for (from, list) in std::mem::take(&mut self.gossip_in) {
+            if let Some(relay) = self.gossip.receive(list, now) {
+                // Not back to the link it came from.
+                let to: Vec<P> = self.links.keys().copied().filter(|p| *p != from).collect();
+                out.extend(self.send_gossip(&to, relay.encode(), now));
+            }
+        }
+        if self.links.is_empty() {
+            self.neighbours_changed = false;
+        } else if self.neighbours_changed || self.gossip.keepalive_due(now) {
+            self.neighbours_changed = false;
+            let neighbours= self.our_neighbours();
+            let sealed = open_slots(None, prefix(&self.qaul_id), self.links.len(), self.gossip.link_state()) == 0;
+            let ours = self.gossip.ours(neighbours, sealed, now).encode();
+            // To every link, identified or not.
+            let to: Vec<P> = self.links.keys().copied().collect();
+            out.extend(self.send_gossip(&to, ours, now));
+        }
+        out
+    }
+
+    fn send_gossip(&mut self, to: &[P], frame: Vec<u8>, now: Instant) -> Vec<EngineAction<P>> {
+        let mut out = Vec::new();
+        for &peer in to {
+            if let Some(link) = self.links.get_mut(&peer) {
+                let actions = link.handle(LinkEvent::Gossip(frame.clone()), now);
+                out.extend(self.on_link_actions(peer, actions));
+            }
+        }
+        out
+    }
+
+    /// Our identified neighbours prefixes, a peer linked in both roles counted once.
+    fn our_neighbours(&self) -> Vec<Prefix> {
+        let mut n: Vec<Prefix> = self.ids.values().map(prefix).collect();
+        n.sort();
+        n.dedup();
+        n
+    }
+
+    /// Stage 1 fill gate:  skip a peer whose slots are full, or a link that is redundant
+    /// (peer already reachable through the mesh) and would seal the neighbourhood. Inverse of stage 2
+    /// so that both respect the others decisions and theres no flip flopping.
+    fn stage1_allows(&self, id_prefix: Prefix) -> bool {
+        let us = prefix(&self.qaul_id);
+        let link_state = self.gossip.link_state();
+        let our_degree = self.links.len();
+        if degree_of(id_prefix, us, our_degree, link_state) >= MAX_CONNECTIONS {
+            return false;
+        }
+        if is_reachable(id_prefix, link_state) && open_slots(Some(id_prefix), us, our_degree, link_state) == 0 {
+            return false;
+        }
+        true
+    }
+
+    /// Selection process for dropping a peer to keep slots open for better potential peers in the future.
+    fn stage2(&mut self, now: Instant) -> Vec<EngineAction<P>> {
+        let us = prefix(&self.qaul_id);
+        let link_state = self.gossip.link_state();
+        // 1. Not sealed: just reset the clock.
+        if open_slots(None, us, self.links.len(), link_state) > 0 {
+            self.sealed_since = None;
+            return vec![];
+        }
+        // 2. Just sealed: start the clock / wait.
+        let since = *self.sealed_since.get_or_insert(now);
+        if now.duration_since(since) < Duration::from_millis(T_STABLE_MS) {
+            return vec![];
+        }
+        // 3. Find triangle safe candidates, 4. Are we the elected node?
+        let neighbours = self.our_neighbours();
+        let candidates: Vec<Prefix> = neighbours.iter().copied()
+            .filter(|&p| is_triangle(p, &neighbours, link_state)).collect();
+        if candidates.is_empty() || !is_elected(us, link_state) {
+            return vec![];
+        }
+        // 5. Pick the victim. TODO: Android picks the weakest RSSI, paused until we can figure out a better RSSI
+        //    source than adverts (full peers stop advertising). For now the lowest prefix.
+        let victim = candidates[0];
+        // 6. Drop every leg to it, both roles.
+        let mut out = vec![EngineAction::TopologyDrop { victim }];
+
+        let victim_legs: Vec<P> = self.ids.iter()
+        .filter(|(_, id)| prefix(id) == victim)
+        .map(|(peer, _)| *peer)
+        .collect();
+
+        for leg in victim_legs {
+            out.push(EngineAction::Disconnect { peer: leg });
+            out.extend(self.remove_peer(leg));
+        }
+
+        self.sealed_since = None;
+        out
+    }
+
     /// Forget a peer: fail its in-flight messages, and tell libqaul it's down
     /// if it was ever identified.
     fn remove_peer(&mut self, peer: P) -> Vec<EngineAction<P>> {
@@ -405,7 +475,7 @@ impl<P: Peer> Engine<P> {
         out
     }
 
-    /// Rules 0–3: should we connect to this advert's sender now?
+    /// Rules 0–6: should we connect to this advert's sender now?
     fn should_connect(&mut self, peer: P, id_prefix: [u8; QAUL_ID_ADVERT_BYTES], now: Instant) -> bool {
         // 0. Room for another link.
         if !self.has_room() {
@@ -429,11 +499,17 @@ impl<P: Peer> Engine<P> {
             return false;
         }
 
-        // 4. If we have the lower id_prefix, we can connect as central
+        // 4. Stage 1 fill gate
+        if !self.stage1_allows(id_prefix) {
+            return false;
+        }
+
+        // 5. If we have the lower id_prefix, we can connect as central
         if self.qaul_id[..QAUL_ID_ADVERT_BYTES] < id_prefix[..] {
             return true;
         }
         
+        // 6. If we have the higher id and have deferred connecting long enough we can connect in the wrong role
         let first_seen = self.deferred_since.entry(id_prefix).or_insert(now);
         now.duration_since(*first_seen) >= Duration::from_millis(WRONG_ROLE_DEFER_MS)
     }
@@ -1011,5 +1087,124 @@ mod tests {
         let id = [0x00, 0x0a, 0xab, 0xff];
         assert_eq!(to_hex(&id), "000aabff");
         assert_eq!(from_hex(&to_hex(&id)), id);
+    }
+
+    // Topology: Stage 1 fill gate and Stage 2 drop.
+
+    const ID_D: [u8; QAUL_ID_BYTES] = [4; QAUL_ID_BYTES];
+    const ID_E: [u8; QAUL_ID_BYTES] = [5; QAUL_ID_BYTES];
+    const ID_LOW: [u8; QAUL_ID_BYTES] = [0; QAUL_ID_BYTES];
+    const PEER_D: TestPeer = TestPeer(10, Role::Peripheral);
+    const PEER_E: TestPeer = TestPeer(11, Role::Peripheral);
+    const PEER_LOW: TestPeer = TestPeer(12, Role::Peripheral);
+
+    /// A's four neighbours in the default mesh.
+    const MESH: [(TestPeer, [u8; QAUL_ID_BYTES]); 4] = [(PEER_B, ID_B), (PEER_C, ID_C), (PEER_D, ID_D), (PEER_E, ID_E)];
+
+    /// A SEND_NEIGHBOURS frame from `origin` naming `neighbours`.
+    fn list_from(origin: &[u8; QAUL_ID_BYTES], neighbours: &[[u8; QAUL_ID_BYTES]], sealed: bool, seq: u16) -> Vec<u8> {
+        NeighbourList { origin: prefix(origin), seq, ttl: 3, sealed, neighbours: neighbours.iter().map(prefix).collect() }.encode()
+    }
+
+    /// Each of `peers` sends its list, naming A and the other peers: everyone linked to everyone.
+    /// Also keeps the links alive, as any received frame does.
+    fn hear_lists(a: &mut Engine<TestPeer>, peers: &[(TestPeer, [u8; QAUL_ID_BYTES])], sealed: bool, seq: u16, at: Instant) {
+        let all: Vec<[u8; QAUL_ID_BYTES]> = peers.iter().map(|(_, id)| *id).chain([ID_A]).collect();
+        for (peer, id) in peers {
+            let others: Vec<_> = all.iter().copied().filter(|n| n != id).collect();
+            a.handle(EngineEvent::Frame { peer: *peer, bytes: list_from(id, &others, sealed, seq) }, at);
+        }
+    }
+
+    /// A linked to four peers, all five linked to each other, so every node is full: sealed.
+    fn full_mesh(peers: &[(TestPeer, [u8; QAUL_ID_BYTES]); 4], sealed: bool, at: Instant) -> Engine<TestPeer> {
+        let mut a = Engine::new(ID_A, 0);
+        for (peer, id) in peers {
+            link_up(&mut a, *peer, id, at);
+        }
+        hear_lists(&mut a, peers, sealed, 1, at);
+        a
+    }
+
+    /// Everything but Transmits (pings, gossip), which every tick produces.
+    fn quiet(actions: Actions) -> Actions {
+        actions.into_iter().filter(|a| !matches!(a, EngineAction::Transmit { .. })).collect()
+    }
+
+    #[test]
+    fn stage2_drops_a_triangle_safe_link_once_sealed_long_enough() {
+        let t0 = now();
+        let stable = Duration::from_millis(T_STABLE_MS);
+        let mut a = full_mesh(&MESH, false, t0);
+        assert_eq!(quiet(a.handle(EngineEvent::Tick, t0)), vec![], "sealed: the clock starts");
+        // T_STABLE_MS is past the liveness timeout, so the peers keep talking.
+        hear_lists(&mut a, &MESH, false, 2, t0 + stable / 2);
+        assert_eq!(quiet(a.handle(EngineEvent::Tick, t0 + stable - Duration::from_millis(1))), vec![], "not stable long enough");
+        // Every neighbour is triangle safe; with RSSI paused the lowest prefix (B) goes.
+        assert_eq!(
+            quiet(a.handle(EngineEvent::Tick, t0 + stable)),
+            vec![
+                EngineAction::TopologyDrop { victim: prefix(&ID_B) },
+                EngineAction::Disconnect { peer: PEER_B },
+                EngineAction::PeerDown { id: ID_B },
+            ]
+        );
+    }
+
+    #[test]
+    fn stage2_waits_while_a_lower_node_is_sealed() {
+        let t0 = now();
+        let stable = Duration::from_millis(T_STABLE_MS);
+        let mesh = [(PEER_LOW, ID_LOW), (PEER_C, ID_C), (PEER_D, ID_D), (PEER_E, ID_E)];
+        let mut a = full_mesh(&mesh, true, t0);
+        a.handle(EngineEvent::Tick, t0);
+        hear_lists(&mut a, &mesh, true, 2, t0 + stable / 2);
+        assert_eq!(quiet(a.handle(EngineEvent::Tick, t0 + stable)), vec![], "LOW is elected, not us");
+    }
+
+    #[test]
+    fn stage2_never_drops_while_a_slot_is_open() {
+        let t0 = now();
+        let stable = Duration::from_millis(T_STABLE_MS);
+        let mut a = full_mesh(&MESH, false, t0);
+        a.handle(EngineEvent::Tick, t0);
+        // E loses its link to D, so E has a free slot and the view isn't sealed.
+        hear_lists(&mut a, &MESH, false, 2, t0 + stable / 2);
+        a.handle(EngineEvent::Frame { peer: PEER_E, bytes: list_from(&ID_E, &[ID_A, ID_B, ID_C], false, 3) }, t0 + stable / 2);
+        assert_eq!(quiet(a.handle(EngineEvent::Tick, t0 + stable)), vec![]);
+    }
+
+    #[test]
+    fn fill_gate_skips_a_link_that_would_seal_but_takes_a_bridge() {
+        let t = now();
+        let mut a = Engine::new(ID_A, 0);
+        let three = [(PEER_B, ID_B), (PEER_C, ID_C), (PEER_D, ID_D)];
+        for (peer, id) in &three {
+            link_up(&mut a, *peer, id, t);
+        }
+        // B, C and D are linked to each other, to A and to E: all full. E has one slot left.
+        for (peer, id) in &three {
+            let others: Vec<_> = [ID_A, ID_B, ID_C, ID_D, ID_E].into_iter().filter(|n| n != id).collect();
+            a.handle(EngineEvent::Frame { peer: *peer, bytes: list_from(id, &others, false, 1) }, t);
+        }
+        a.handle(EngineEvent::Frame { peer: PEER_B, bytes: list_from(&ID_E, &[ID_B, ID_C, ID_D], false, 1) }, t);
+
+        // E is reachable through B, and A-E would fill the last slots of both: redundant, would seal.
+        assert_eq!(a.handle(advert(TestPeer(20, Role::Central), &ID_E), t), vec![]);
+        // F is in nobody's list: a bridge to something new, always taken.
+        let id_f = [6; QAUL_ID_BYTES];
+        let central_f = TestPeer(21, Role::Central);
+        assert_eq!(a.handle(advert(central_f, &id_f), t), vec![EngineAction::Connect { peer: central_f }]);
+    }
+
+    #[test]
+    fn fill_gate_skips_a_peer_whose_slots_are_full() {
+        let t = now();
+        let mut a = Engine::new(ID_A, 0);
+        link_up(&mut a, PEER_B, &ID_B, t);
+        // G's list, relayed by B: G already has MAX_CONNECTIONS neighbours.
+        let id_g = [7; QAUL_ID_BYTES];
+        a.handle(EngineEvent::Frame { peer: PEER_B, bytes: list_from(&id_g, &[ID_B, ID_C, ID_D, ID_E], false, 1) }, t);
+        assert_eq!(a.handle(advert(TestPeer(22, Role::Central), &id_g), t), vec![]);
     }
 }
