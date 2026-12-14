@@ -121,6 +121,27 @@ void main() {
           ),
           findsOneWidget,
         );
+        final indicator = tester.widget<Image>(
+          find.byKey(
+            ValueKey(
+              status == QaulUserListDeliveryStatus.sending
+                  ? 'user-list-delivery-sending'
+                  : 'user-list-delivery-status',
+            ),
+          ),
+        );
+        final expectedAsset = switch (status) {
+          QaulUserListDeliveryStatus.sending => 'chat_preview_pending.png',
+          QaulUserListDeliveryStatus.sent => 'chat_preview_sent.png',
+          QaulUserListDeliveryStatus.delivered => 'chat_preview_received.png',
+          QaulUserListDeliveryStatus.none => throw StateError(
+            'Unexpected status',
+          ),
+        };
+        expect(
+          (indicator.image as AssetImage).assetName,
+          'assets/icons/$expectedAsset',
+        );
         expect(tester.takeException(), isNull);
       }
     },

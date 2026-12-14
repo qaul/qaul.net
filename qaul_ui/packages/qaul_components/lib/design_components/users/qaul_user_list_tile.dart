@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../styles/qaul_color_sheet.dart';
 import '../../styles/qaul_typography.dart';
@@ -214,14 +213,14 @@ class _DeliveryIndicator extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final asset = switch (status) {
-      QaulUserListDeliveryStatus.sending => 'chat_preview_pending.svg',
-      QaulUserListDeliveryStatus.sent => 'chat_preview_sent.svg',
-      QaulUserListDeliveryStatus.delivered => 'chat_preview_received.svg',
+      QaulUserListDeliveryStatus.sending => 'chat_preview_pending.png',
+      QaulUserListDeliveryStatus.sent => 'chat_preview_sent.png',
+      QaulUserListDeliveryStatus.delivered => 'chat_preview_received.png',
       QaulUserListDeliveryStatus.none => throw StateError(
         'No delivery indicator for none',
       ),
     };
-    return SvgPicture.asset(
+    return Image.asset(
       'assets/icons/$asset',
       package: 'qaul_components',
       key: ValueKey(
@@ -231,7 +230,9 @@ class _DeliveryIndicator extends StatelessWidget {
       ),
       width: status == QaulUserListDeliveryStatus.sending ? 20 : 25,
       height: 20,
-      colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
+      color: color,
+      colorBlendMode: BlendMode.srcIn,
+      filterQuality: FilterQuality.high,
     );
   }
 }
