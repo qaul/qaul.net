@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../styles/qaul_color_sheet.dart';
 import '../../styles/qaul_typography.dart';
@@ -161,7 +162,7 @@ class QaulUserListTile extends StatelessWidget {
                               QaulUserListDeliveryStatus.none)
                             _DeliveryIndicator(
                               status: deliveryStatus,
-                              color: muted,
+                              color: foreground,
                             ),
                         ],
                       ),
@@ -212,49 +213,25 @@ class _DeliveryIndicator extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (status == QaulUserListDeliveryStatus.sending) {
-      return SizedBox.square(
-        key: const ValueKey('user-list-delivery-sending'),
-        dimension: 20,
-        child: CustomPaint(painter: _PendingIndicatorPainter(color)),
-      );
-    }
-    return Container(
-      key: const ValueKey('user-list-delivery-status'),
-      width: 24,
+    final asset = switch (status) {
+      QaulUserListDeliveryStatus.sending => 'chat_preview_pending.svg',
+      QaulUserListDeliveryStatus.sent => 'chat_preview_sent.svg',
+      QaulUserListDeliveryStatus.delivered => 'chat_preview_received.svg',
+      QaulUserListDeliveryStatus.none => throw StateError(
+        'No delivery indicator for none',
+      ),
+    };
+    return SvgPicture.asset(
+      'assets/icons/$asset',
+      package: 'qaul_components',
+      key: ValueKey(
+        status == QaulUserListDeliveryStatus.sending
+            ? 'user-list-delivery-sending'
+            : 'user-list-delivery-status',
+      ),
+      width: status == QaulUserListDeliveryStatus.sending ? 20 : 25,
       height: 20,
-      decoration: BoxDecoration(
-        border: Border.all(color: color),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Icon(
-        status == QaulUserListDeliveryStatus.delivered
-            ? Icons.done_all
-            : Icons.done,
-        color: color,
-        size: 16,
-      ),
+      colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
     );
   }
-}
-
-class _PendingIndicatorPainter extends CustomPainter {
-  const _PendingIndicatorPainter(this.color);
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..strokeWidth = 1.5
-      ..style = PaintingStyle.stroke;
-    final rect = (Offset.zero & size).deflate(1);
-    for (var i = 0; i < 8; i++) {
-      canvas.drawArc(rect, i * math.pi / 4, math.pi / 8, false, paint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _PendingIndicatorPainter oldDelegate) =>
-      color != oldDelegate.color;
 }
