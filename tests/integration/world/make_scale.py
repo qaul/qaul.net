@@ -13,19 +13,25 @@ Four computers, each running one region of the world in its own lab:
 Every gateway and every remote user dials one server, taking the servers in
 turn, so each server gets dialers from every computer. The servers dial each
 other. Remote users (people abroad, alone on mobile data) run on the home
-computers, so their link to a server crosses the real Internet. Internet
-links inside one lab (city gateways to the servers, server to server) get
-15 ms each way.
+computers, so their link to a server crosses the real Internet; in the full
+world only on chaika and argon, which keeps the home laptop to 140 devices.
+Internet links inside one lab (city gateways to the servers, server to
+server) get 15 ms each way.
 
-Four sizes, run in this order:
-  pair    the server and the home laptop only, 20 devices each: a first
-          rehearsal of the connections between computers
-  plumb   20 devices per computer: proves the connections between computers
-  half    about 500
-  full    about 1,000
+The sizes:
+  pair       the server and the home laptop only, 20 devices each: a first
+             rehearsal of the connections between computers
+  plumb      20 devices per computer: proves the connections between computers
+  half       about 500
+  full       about 1,000
+  full-pair  the full world's server and home parts only (364 devices): the
+             city's one 220-person mesh, tried before all four computers
 
 No radio mesh has more than 250 people: a ROUTING_UPDATE counts its index
 mappings in one byte (router_v2/codec/messages.rs, spec-review finding 3).
+The full world's city (220) and camp (230) are each one mesh. One 250-person
+mesh did not form on the server in Test 1 (2026-12-13, CPU 95 %); full-pair
+tries the city first, and if it fails they are split into districts.
 
 Usage:
     ./make_scale.py --size plumb > worlds/scale-plumb.json
@@ -89,7 +95,7 @@ SIZES = {
     },
     "full": {
         "servers": 4,
-        "remote": {"home": 20, "chaika": 40, "argon": 40},
+        "remote": {"chaika": 60, "argon": 40},
         "communities": {
             "server": [("C", 220, 8, "a city district during a blackout")],
             "home": [("V", 30, 2, "a farming village"),
@@ -108,6 +114,8 @@ SIZES = {
         "bridges": [("V", "W"), ("K", "L"), ("L", "M"), ("M", "N")],
     },
 }
+
+SIZES["full-pair"] = {**SIZES["full"], "sites": ["server", "home"]}
 
 SEED = 11
 DELAY_MS = 15

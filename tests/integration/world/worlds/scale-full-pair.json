@@ -1,0 +1,268 @@
+{
+ "name": "scale-full-pair",
+ "seed": 11,
+ "description": "Scale world (full-pair): one region per computer, joined over the real Internet through the servers on test.qaul.net. Written by make_scale.py; see SCALE.md.",
+ "sites": [
+  {
+   "name": "server",
+   "public": true,
+   "address": "test.qaul.net",
+   "devices": 300
+  },
+  {
+   "name": "home",
+   "devices": 200
+  }
+ ],
+ "internet_delay_ms": 15,
+ "servers": [
+  {
+   "name": "S1",
+   "site": "server",
+   "stands_in_for": "a community server in a data centre"
+  },
+  {
+   "name": "S2",
+   "site": "server",
+   "stands_in_for": "a community server in a data centre"
+  },
+  {
+   "name": "S3",
+   "site": "server",
+   "stands_in_for": "a community server in a data centre"
+  },
+  {
+   "name": "S4",
+   "site": "server",
+   "stands_in_for": "a community server in a data centre"
+  }
+ ],
+ "server_links": [
+  {
+   "dialer": "S1",
+   "target": "S2"
+  },
+  {
+   "dialer": "S1",
+   "target": "S3"
+  },
+  {
+   "dialer": "S1",
+   "target": "S4"
+  },
+  {
+   "dialer": "S2",
+   "target": "S3"
+  },
+  {
+   "dialer": "S2",
+   "target": "S4"
+  },
+  {
+   "dialer": "S3",
+   "target": "S4"
+  }
+ ],
+ "communities": [
+  {
+   "name": "C",
+   "site": "server",
+   "members": 220,
+   "situation": "a city district during a blackout",
+   "gateways": [
+    {
+     "name": "C1",
+     "place": "edge",
+     "peers": [
+      "S1"
+     ]
+    },
+    {
+     "name": "C2",
+     "place": "edge",
+     "peers": [
+      "S2"
+     ]
+    },
+    {
+     "name": "C3",
+     "place": "edge",
+     "peers": [
+      "S3"
+     ]
+    },
+    {
+     "name": "C4",
+     "place": "edge",
+     "peers": [
+      "S4"
+     ]
+    },
+    {
+     "name": "C5",
+     "place": "edge",
+     "peers": [
+      "S1"
+     ]
+    },
+    {
+     "name": "C6",
+     "place": "edge",
+     "peers": [
+      "S2"
+     ]
+    },
+    {
+     "name": "C7",
+     "place": "edge",
+     "peers": [
+      "S3"
+     ]
+    },
+    {
+     "name": "C8",
+     "place": "edge",
+     "peers": [
+      "S4"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "V",
+   "site": "home",
+   "members": 30,
+   "situation": "a farming village",
+   "gateways": [
+    {
+     "name": "V1",
+     "place": "edge",
+     "peers": [
+      "S1"
+     ]
+    },
+    {
+     "name": "V2",
+     "place": "edge",
+     "peers": [
+      "S2"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "W",
+   "site": "home",
+   "members": 20,
+   "situation": "a village in radio range of V, with no Internet of its own",
+   "gateways": []
+  },
+  {
+   "name": "X",
+   "site": "home",
+   "members": 25,
+   "situation": "a farming village",
+   "gateways": [
+    {
+     "name": "X1",
+     "place": "edge",
+     "peers": [
+      "S3"
+     ]
+    },
+    {
+     "name": "X2",
+     "place": "edge",
+     "peers": [
+      "S4"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Y",
+   "site": "home",
+   "members": 20,
+   "situation": "a farming village",
+   "gateways": [
+    {
+     "name": "Y1",
+     "place": "edge",
+     "peers": [
+      "S1"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "K",
+   "site": "home",
+   "members": 10,
+   "situation": "the coastal village at the end of the chain, with the Internet",
+   "gateways": [
+    {
+     "name": "K1",
+     "place": "edge",
+     "peers": [
+      "S2"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "L",
+   "site": "home",
+   "members": 10,
+   "situation": "a coastal village, second in the chain",
+   "gateways": []
+  },
+  {
+   "name": "M",
+   "site": "home",
+   "members": 10,
+   "situation": "a coastal village, third in the chain",
+   "gateways": []
+  },
+  {
+   "name": "N",
+   "site": "home",
+   "members": 10,
+   "situation": "a coastal village, last in the chain",
+   "gateways": []
+  },
+  {
+   "name": "I",
+   "site": "home",
+   "members": 5,
+   "situation": "an island with no Internet and no radio link out",
+   "gateways": []
+  }
+ ],
+ "radio_bridges": [
+  {
+   "between": [
+    "V",
+    "W"
+   ]
+  },
+  {
+   "between": [
+    "K",
+    "L"
+   ]
+  },
+  {
+   "between": [
+    "L",
+    "M"
+   ]
+  },
+  {
+   "between": [
+    "M",
+    "N"
+   ]
+  }
+ ],
+ "remote_users": []
+}

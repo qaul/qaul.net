@@ -427,7 +427,7 @@
  "remote_users": [
   {
    "name": "r1",
-   "site": "home",
+   "site": "chaika",
    "situation": "a person abroad, alone on mobile data",
    "peers": [
     "S3"
@@ -435,7 +435,7 @@
   },
   {
    "name": "r2",
-   "site": "home",
+   "site": "chaika",
    "situation": "a person abroad, alone on mobile data",
    "peers": [
     "S4"
@@ -443,7 +443,7 @@
   },
   {
    "name": "r3",
-   "site": "home",
+   "site": "chaika",
    "situation": "a person abroad, alone on mobile data",
    "peers": [
     "S1"
@@ -451,7 +451,7 @@
   },
   {
    "name": "r4",
-   "site": "home",
+   "site": "chaika",
    "situation": "a person abroad, alone on mobile data",
    "peers": [
     "S2"
@@ -459,7 +459,7 @@
   },
   {
    "name": "r5",
-   "site": "home",
+   "site": "chaika",
    "situation": "a person abroad, alone on mobile data",
    "peers": [
     "S3"
@@ -467,7 +467,7 @@
   },
   {
    "name": "r6",
-   "site": "home",
+   "site": "chaika",
    "situation": "a person abroad, alone on mobile data",
    "peers": [
     "S4"
@@ -475,7 +475,7 @@
   },
   {
    "name": "r7",
-   "site": "home",
+   "site": "chaika",
    "situation": "a person abroad, alone on mobile data",
    "peers": [
     "S1"
@@ -483,7 +483,7 @@
   },
   {
    "name": "r8",
-   "site": "home",
+   "site": "chaika",
    "situation": "a person abroad, alone on mobile data",
    "peers": [
     "S2"
@@ -491,7 +491,7 @@
   },
   {
    "name": "r9",
-   "site": "home",
+   "site": "chaika",
    "situation": "a person abroad, alone on mobile data",
    "peers": [
     "S3"
@@ -499,7 +499,7 @@
   },
   {
    "name": "r10",
-   "site": "home",
+   "site": "chaika",
    "situation": "a person abroad, alone on mobile data",
    "peers": [
     "S4"
@@ -507,7 +507,7 @@
   },
   {
    "name": "r11",
-   "site": "home",
+   "site": "chaika",
    "situation": "a person abroad, alone on mobile data",
    "peers": [
     "S1"
@@ -515,7 +515,7 @@
   },
   {
    "name": "r12",
-   "site": "home",
+   "site": "chaika",
    "situation": "a person abroad, alone on mobile data",
    "peers": [
     "S2"
@@ -523,7 +523,7 @@
   },
   {
    "name": "r13",
-   "site": "home",
+   "site": "chaika",
    "situation": "a person abroad, alone on mobile data",
    "peers": [
     "S3"
@@ -531,7 +531,7 @@
   },
   {
    "name": "r14",
-   "site": "home",
+   "site": "chaika",
    "situation": "a person abroad, alone on mobile data",
    "peers": [
     "S4"
@@ -539,7 +539,7 @@
   },
   {
    "name": "r15",
-   "site": "home",
+   "site": "chaika",
    "situation": "a person abroad, alone on mobile data",
    "peers": [
     "S1"
@@ -547,7 +547,7 @@
   },
   {
    "name": "r16",
-   "site": "home",
+   "site": "chaika",
    "situation": "a person abroad, alone on mobile data",
    "peers": [
     "S2"
@@ -555,7 +555,7 @@
   },
   {
    "name": "r17",
-   "site": "home",
+   "site": "chaika",
    "situation": "a person abroad, alone on mobile data",
    "peers": [
     "S3"
@@ -563,7 +563,7 @@
   },
   {
    "name": "r18",
-   "site": "home",
+   "site": "chaika",
    "situation": "a person abroad, alone on mobile data",
    "peers": [
     "S4"
@@ -571,7 +571,7 @@
   },
   {
    "name": "r19",
-   "site": "home",
+   "site": "chaika",
    "situation": "a person abroad, alone on mobile data",
    "peers": [
     "S1"
@@ -579,7 +579,7 @@
   },
   {
    "name": "r20",
-   "site": "home",
+   "site": "chaika",
    "situation": "a person abroad, alone on mobile data",
    "peers": [
     "S2"

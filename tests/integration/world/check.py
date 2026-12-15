@@ -220,7 +220,9 @@ def main() -> None:
     #    dial rather than from whenever the slower checks finish.
     if not args.v1:
         deadline = t0 + args.poll
+        expected = len(roles["expected"]["globally_reachable"])
         completed_at: dict[str, float] = {}
+        next_report = 60.0  # a progress line a minute while waiting
         while True:
             dirs = directory(roles, nodes)
             now = round(time.time() - t0, 1)
@@ -229,10 +231,15 @@ def main() -> None:
                     completed_at[g] = now
             if all(d["complete"] for d in dirs.values()) or time.time() >= deadline:
                 break
+            if now >= next_report:
+                behind = min(dirs.items(), key=lambda x: x[1]["entries"])
+                print(f"  +{now:.0f}s: {len(completed_at)} of {len(dirs)} gateways know all "
+                      f"{expected} users; furthest behind: {behind[0]} with "
+                      f"{behind[1]['entries']}", flush=True)
+                next_report = now - now % 60 + 60
             time.sleep(args.interval)
         result["directory"] = dirs
         result["directory_complete_at_s"] = completed_at
-        expected = len(roles["expected"]["globally_reachable"])
         print(f"\n-- directory at each gateway-role node (expected {expected} users), "
               f"read at +{now}s --")
         for g, d in dirs.items():

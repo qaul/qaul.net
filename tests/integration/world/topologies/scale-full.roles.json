@@ -25,7 +25,7 @@
    "public": false,
    "address": null,
    "devices": 200,
-   "nodes": 160,
+   "nodes": 140,
    "communities": [
     "V",
     "W",
@@ -36,6 +36,27 @@
     "M",
     "N",
     "I"
+   ],
+   "egress": [
+    "0149",
+    "0160",
+    "0181",
+    "0182",
+    "019a",
+    "01a3"
+   ],
+   "forwarded": {}
+  },
+  "chaika": {
+   "public": false,
+   "address": null,
+   "devices": 400,
+   "nodes": 360,
+   "communities": [
+    "T",
+    "U",
+    "P",
+    "Q"
    ],
    "egress": [
     "0004",
@@ -58,27 +79,6 @@
     "0015",
     "0016",
     "0017",
-    "0149",
-    "0160",
-    "0181",
-    "0182",
-    "019a",
-    "01a3"
-   ],
-   "forwarded": {}
-  },
-  "chaika": {
-   "public": false,
-   "address": null,
-   "devices": 400,
-   "nodes": 340,
-   "communities": [
-    "T",
-    "U",
-    "P",
-    "Q"
-   ],
-   "egress": [
     "0018",
     "0019",
     "001a",
@@ -255,7 +255,7 @@
    "port": 9229,
    "lan": true,
    "situation": "a person abroad, alone on mobile data",
-   "site": "home"
+   "site": "chaika"
   },
   "0005": {
    "name": "r2",
@@ -267,7 +267,7 @@
    "port": 9229,
    "lan": true,
    "situation": "a person abroad, alone on mobile data",
-   "site": "home"
+   "site": "chaika"
   },
   "0006": {
    "name": "r3",
@@ -279,7 +279,7 @@
    "port": 9229,
    "lan": true,
    "situation": "a person abroad, alone on mobile data",
-   "site": "home"
+   "site": "chaika"
   },
   "0007": {
    "name": "r4",
@@ -291,7 +291,7 @@
    "port": 9229,
    "lan": true,
    "situation": "a person abroad, alone on mobile data",
-   "site": "home"
+   "site": "chaika"
   },
   "0008": {
    "name": "r5",
@@ -303,7 +303,7 @@
    "port": 9229,
    "lan": true,
    "situation": "a person abroad, alone on mobile data",
-   "site": "home"
+   "site": "chaika"
   },
   "0009": {
    "name": "r6",
@@ -315,7 +315,7 @@
    "port": 9229,
    "lan": true,
    "situation": "a person abroad, alone on mobile data",
-   "site": "home"
+   "site": "chaika"
   },
   "000a": {
    "name": "r7",
@@ -327,7 +327,7 @@
    "port": 9229,
    "lan": true,
    "situation": "a person abroad, alone on mobile data",
-   "site": "home"
+   "site": "chaika"
   },
   "000b": {
    "name": "r8",
@@ -339,7 +339,7 @@
    "port": 9229,
    "lan": true,
    "situation": "a person abroad, alone on mobile data",
-   "site": "home"
+   "site": "chaika"
   },
   "000c": {
    "name": "r9",
@@ -351,7 +351,7 @@
    "port": 9229,
    "lan": true,
    "situation": "a person abroad, alone on mobile data",
-   "site": "home"
+   "site": "chaika"
   },
   "000d": {
    "name": "r10",
@@ -363,7 +363,7 @@
    "port": 9229,
    "lan": true,
    "situation": "a person abroad, alone on mobile data",
-   "site": "home"
+   "site": "chaika"
   },
   "000e": {
    "name": "r11",
@@ -375,7 +375,7 @@
    "port": 9229,
    "lan": true,
    "situation": "a person abroad, alone on mobile data",
-   "site": "home"
+   "site": "chaika"
   },
   "000f": {
    "name": "r12",
@@ -387,7 +387,7 @@
    "port": 9229,
    "lan": true,
    "situation": "a person abroad, alone on mobile data",
-   "site": "home"
+   "site": "chaika"
   },
   "0010": {
    "name": "r13",
@@ -399,7 +399,7 @@
    "port": 9229,
    "lan": true,
    "situation": "a person abroad, alone on mobile data",
-   "site": "home"
+   "site": "chaika"
   },
   "0011": {
    "name": "r14",
@@ -411,7 +411,7 @@
    "port": 9229,
    "lan": true,
    "situation": "a person abroad, alone on mobile data",
-   "site": "home"
+   "site": "chaika"
   },
   "0012": {
    "name": "r15",
@@ -423,7 +423,7 @@
    "port": 9229,
    "lan": true,
    "situation": "a person abroad, alone on mobile data",
-   "site": "home"
+   "site": "chaika"
   },
   "0013": {
    "name": "r16",
@@ -435,7 +435,7 @@
    "port": 9229,
    "lan": true,
    "situation": "a person abroad, alone on mobile data",
-   "site": "home"
+   "site": "chaika"
   },
   "0014": {
    "name": "r17",
@@ -447,7 +447,7 @@
    "port": 9229,
    "lan": true,
    "situation": "a person abroad, alone on mobile data",
-   "site": "home"
+   "site": "chaika"
   },
   "0015": {
    "name": "r18",
@@ -459,7 +459,7 @@
    "port": 9229,
    "lan": true,
    "situation": "a person abroad, alone on mobile data",
-   "site": "home"
+   "site": "chaika"
   },
   "0016": {
    "name": "r19",
@@ -471,7 +471,7 @@
    "port": 9229,
    "lan": true,
    "situation": "a person abroad, alone on mobile data",
-   "site": "home"
+   "site": "chaika"
   },
   "0017": {
    "name": "r20",
@@ -483,7 +483,7 @@
    "port": 9229,
    "lan": true,
    "situation": "a person abroad, alone on mobile data",
-   "site": "home"
+   "site": "chaika"
   },
   "0018": {
    "name": "r21",
