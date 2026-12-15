@@ -8,8 +8,8 @@ import 'package:qaul_rpc/qaul_rpc.dart';
 import '../l10n/app_localizations.dart';
 import '../stores/stores.dart';
 
-typedef SearchUserResultBuilder = Widget Function(
-    BuildContext context, List<User> users);
+typedef SearchUserResultBuilder =
+    Widget Function(BuildContext context, List<User> users);
 
 List<User> _localUsersForPicker(WidgetRef ref) {
   final defaultUser = ref.watch(defaultUserProvider)!;
@@ -21,7 +21,15 @@ List<User> _localUsersForPicker(WidgetRef ref) {
 }
 
 class SearchUserDecorator extends HookConsumerWidget {
-  const SearchUserDecorator({super.key, required this.builder, this.title});
+  const SearchUserDecorator({
+    super.key,
+    required this.builder,
+    this.title,
+    this.showSearchField = true,
+    this.hideUnfiltered = false,
+  });
+  final bool showSearchField;
+  final bool hideUnfiltered;
   final String? title;
   final SearchUserResultBuilder builder;
 
@@ -43,6 +51,10 @@ class SearchUserDecorator extends HookConsumerWidget {
 
     final search = ref.watch(usersSearchProvider);
     final users = search.isActive ? search.results : _localUsersForPicker(ref);
+
+    if (!showSearchField) {
+      return builder(context, hideUnfiltered && !search.isActive ? [] : users);
+    }
 
     final l10n = AppLocalizations.of(context)!;
     return UserSearchScaffold(

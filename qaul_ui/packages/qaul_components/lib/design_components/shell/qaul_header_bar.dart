@@ -34,7 +34,6 @@ const double _kVerticalPadding = 12;
 const double _kTitleSubtitleGap = 6.1;
 const double _kTwoLineBlockLift = 0.95;
 
-
 /// Height of a qaul header toolbar for [textScaler].
 ///
 /// Headers keep [kQaulHeaderHeight] until the qaul zoom setting makes the
@@ -194,6 +193,7 @@ class QaulHeaderBar extends StatelessWidget {
     this.surfaceKey,
     this.startInset,
     this.trailingGlyphWidth,
+    this.showShadow = true,
   });
 
   final Widget child;
@@ -226,6 +226,7 @@ class QaulHeaderBar extends StatelessWidget {
   /// in the 40 px tap target: the end padding then gives way so that the
   /// glyph's ink, not the tap target, ends on the margin.
   final double? trailingGlyphWidth;
+  final bool showShadow;
 
   @override
   Widget build(BuildContext context) {
@@ -262,8 +263,7 @@ class QaulHeaderBar extends StatelessWidget {
                 tooltip:
                     backButtonTooltip ??
                     MaterialLocalizations.of(context).backButtonTooltip,
-                onPressed:
-                    onBackPressed ?? () => Navigator.maybePop(context),
+                onPressed: onBackPressed ?? () => Navigator.maybePop(context),
                 icon: const QaulHeaderBackGlyph(),
               ),
             Expanded(child: child),
@@ -278,18 +278,18 @@ class QaulHeaderBar extends StatelessWidget {
       decoration: BoxDecoration(
         color: QaulColorSheet(theme.brightness).background,
         border: Border(bottom: chatSurfaceStroke(theme.brightness)),
-        boxShadow: chatSurfaceShadows(
-          theme.brightness,
-          direction: ChatSurfaceShadowDirection.below,
-        ),
+        boxShadow: showShadow
+            ? chatSurfaceShadows(
+                theme.brightness,
+                direction: ChatSurfaceShadowDirection.below,
+              )
+            : const [],
       ),
       child: Material(
         color: Colors.transparent,
         child: Padding(
           padding: EdgeInsets.only(top: extraTopPadding),
-          child: applyTopSafeArea
-              ? SafeArea(bottom: false, child: bar)
-              : bar,
+          child: applyTopSafeArea ? SafeArea(bottom: false, child: bar) : bar,
         ),
       ),
     );
