@@ -12,6 +12,9 @@ private class CentralLink {
     /// Holds frame to be sent when the queue has room. In practice it should only hold one frame as the engine holds the rest until frame sent, however a list so
     /// nothings lost if something changes down the line to send more than one at a time.
     var outbox = [Data]()
+    var l2capChannel: CBL2CAPChannel?
+    /// Bytes waiting for the L2CAP output stream. One buffer, as writes are continous.
+    var l2capOutbox = [UInt8]()
     init(_ central: CBCentral) { self.central = central }
 }
 
@@ -22,10 +25,14 @@ class BlePeripheral: NSObject {
     /// Our qaul ID, set by start(). Kept so we can publish once Bluetooth is on.
     private var qaulId: Data?
     private var msgChar: CBMutableCharacteristic?
+    /// Our L2CAP channels PSM once iOS has published it. nil until then and PSM_CHAR reads answer -1 for no L2CAP.
+    private var l2capPsm: CBL2CAPPSM?
 
+    // These should be retrieved as constants from the protocol side
     private let serviceUuid  = CBUUID(string: "c7b64399-37d9-4c00-92a0-6d0a87346816")
     private let readCharUuid = CBUUID(string: "c7b64401-37d9-4c00-92a0-6d0a87346816")
     private let msgCharUuid  = CBUUID(string: "c7b64402-37d9-4c00-92a0-6d0a87346816")
+    private let psmCharUuid  = CBUUID(string: "c7b64403-37d9-4c00-92a0-6d0a87346816")
     
     private var links = [UUID: CentralLink]()
     /// Centrals we dropped but that are still connected (we cant disconnect them). Their writes areignored until they
@@ -50,7 +57,17 @@ class BlePeripheral: NSObject {
         manager.stopAdvertising()
         manager.removeAllServices()
         msgChar = nil
+        for link in links.values { closeL2cap(link) }
         links.removeAll()
+        unpublishL2cap()
+    }
+
+    /// Unpublish ourselves as removeAllServices doesnt take the L2CAP channel down.
+    private func unpublishL2cap() {
+        if let psm = l2capPsm {
+            manager.unpublishL2CAPChannel(psm)
+            l2capPsm = nil
+        }
     }
 
     /// Build the qaul service and add it. Advertising starts in didAdd delegate, once iOS has accepted it.
@@ -73,10 +90,21 @@ class BlePeripheral: NSObject {
             value: nil,
             permissions: [.writeable])
         msgChar = msg
+        
+        // PSM_CHAR: centrals read our L2CAP PSM here. value nil: its answered in didReceiveRead
+        // a read before then just gets -1 (GATT only).
+        let psm = CBMutableCharacteristic(
+            type: psmCharUuid,
+            properties: [.read],
+            value: nil,
+            permissions: [.readable])
 
         let service = CBMutableService(type: serviceUuid, primary: true)
-        service.characteristics = [readChar, msg]
+        service.characteristics = [readChar, msg, psm]
         manager.add(service)
+
+        unpublishL2cap()   // in case of a restart, so we never publish a second channel
+        manager.publishL2CAPChannel(withEncryption: false)
     }
 
     /// the ID's first 5 bytes as base64, to that it can be stored safely as the advert's name string
@@ -92,9 +120,17 @@ class BlePeripheral: NSObject {
     /// For now, the central stays connected until its own liveness timeout ends the link. 
     func disconnect(_ peer: UUID) {
         // Only a subscribed central (has a link) will get the unsubscribe that clears it again.
-        if links.removeValue(forKey: peer) != nil {
+        if let link = links.removeValue(forKey: peer) {
+            closeL2cap(link)   // we can close the l2cap channel, unlike the GATT connection
             dropped.insert(peer)
         }
+    }
+
+    /// Queue bytes for the L2CAP channel (already framed by the caller). Just dropped if theres no channel.
+    func transmitL2cap(_ data: Data, to peer: UUID) {
+        guard let link = links[peer], link.l2capChannel != nil else { return }
+        link.l2capOutbox.append(contentsOf: data)
+        drainL2cap(link)
     }
 
     /// Queue a frame for that central on MSG_CHAR.
@@ -128,7 +164,57 @@ extension BlePeripheral: CBPeripheralManagerDelegate {
         NSLog("QAULBLE peripheral state \(peripheral.state.rawValue)")
         if peripheral.state == .poweredOn {
             publish()   // does nothing until start() has given us its qaul ID
+        } else {
+            l2capPsm = nil   // Bluetooth off takes the channel with it
         }
+    }
+
+    func peripheralManager(_ peripheral: CBPeripheralManager, didPublishL2CAPChannel PSM: CBL2CAPPSM, error: Error?) {
+        if let error {
+            NSLog("QAULBLE peripheral L2CAP publish failed: \(error)")   // PSM_CHAR then keeps answering -1
+            return
+        }
+        l2capPsm = PSM
+        NSLog("QAULBLE peripheral L2CAP published, PSM \(PSM)")
+    }
+
+    /// A central opened a channel to our PSM. Centrals open only after subscribing ,
+    /// so the link should exist. If not then, let the channel close.
+    func peripheralManager(_ peripheral: CBPeripheralManager, didOpen channel: CBL2CAPChannel?, error: Error?) {
+        if let error {
+            NSLog("QAULBLE peripheral L2CAP open error: \(error)")
+            return
+        }
+        guard let channel else { return }
+        guard let link = links[channel.peer.identifier] else {
+            NSLog("QAULBLE peripheral L2CAP from \(channel.peer.identifier) without a link, closing")
+            return
+        }
+        link.l2capChannel = channel
+        guard let inputStream = channel.inputStream, let outputStream = channel.outputStream else { return }
+        inputStream.delegate = self
+        outputStream.delegate = self
+        inputStream.schedule(in: .main, forMode: .common)   // .main: closeL2cap removes them from the same loop
+        outputStream.schedule(in: .main, forMode: .common)
+        inputStream.open()
+        outputStream.open()
+        NSLog("QAULBLE peripheral L2CAP open from \(channel.peer.identifier)")
+        qaul_l2cap_up(address(channel.peer.identifier), role, true)
+    }
+
+    /// Reads of PSM_CHAR
+    /// 4 bytes big-endian signed, -1 = no L2CAP.
+    func peripheralManager(_ peripheral: CBPeripheralManager, didReceiveRead request: CBATTRequest) {
+        guard request.characteristic.uuid == psmCharUuid else {
+            peripheral.respond(to: request, withResult: .readNotPermitted)
+            return
+        }
+        var psm: Int32 = -1
+        if let p = l2capPsm { psm = Int32(p) }
+        // 4 bytes always fit one packet, so the offset is always 0 from an honest central, so we can ignore it.
+        request.value = withUnsafeBytes(of: psm.bigEndian) { Data($0) }
+        peripheral.respond(to: request, withResult: .success)
+        NSLog("QAULBLE peripheral PSM_CHAR (\(psm)) read by \(request.central.identifier)")
     }
 
     func peripheralManager(_ peripheral: CBPeripheralManager, didAdd service: CBService, error: Error?) {
@@ -169,6 +255,7 @@ extension BlePeripheral: CBPeripheralManagerDelegate {
     func peripheralManager(_ peripheral: CBPeripheralManager, central: CBCentral, didUnsubscribeFrom characteristic: CBCharacteristic) {
         guard characteristic.uuid == msgCharUuid else { return }
         NSLog("QAULBLE peripheral \(central.identifier) unsubscribed")
+        if let link = links[central.identifier] { closeL2cap(link) }   // else the run loop keeps the streams alive
         links[central.identifier] = nil
         // The engine already forgot a dropped central, so no gone event. A later reconnect starts clean.
         if dropped.remove(central.identifier) != nil { return }
@@ -197,5 +284,65 @@ extension BlePeripheral: CBPeripheralManagerDelegate {
         for link in links.values {
             if !drain(link) { break }
         }
+    }
+}
+
+// Same stream handling as BleCentral's. TODO: move both into one shared class once Rust is wired in.
+extension BlePeripheral: StreamDelegate {
+    func stream(_ aStream: Stream, handle eventCode: Stream.Event) {
+        // Theres one delegate for every link's streams, so first find whose stream this is 
+        guard let link = links.values.first(where: {
+            $0.l2capChannel?.inputStream === aStream || $0.l2capChannel?.outputStream === aStream
+        }) else { return }
+
+        switch eventCode {
+        case .openCompleted:
+            NSLog("QAULBLE peripheral L2CAP \(aStream is InputStream ? "input" : "output") stream open from \(link.central.identifier)")
+        case .hasBytesAvailable:
+            readL2cap(link)
+        case .hasSpaceAvailable:
+            drainL2cap(link)
+        case .errorOccurred, .endEncountered:
+            NSLog("QAULBLE peripheral L2CAP from \(link.central.identifier) closed: \(String(describing: aStream.streamError))")
+            closeL2cap(link)   // GATT carries on solo
+        default:
+            break
+        }
+    }
+
+    /// Read until empty. Chunks are any size: half a frame or several, the Rust framer sorts that out.
+    private func readL2cap(_ link: CentralLink) {
+        guard let input = link.l2capChannel?.inputStream else { return }
+        var buf = [UInt8](repeating: 0, count: 4096)
+        while input.hasBytesAvailable {
+            let n = input.read(&buf, maxLength: buf.count)
+            if n <= 0 { break }   // 0 = end, -1 = error
+            qaul_l2cap_frame_received(address(link.central.identifier), role, buf, UInt32(n))   // Rust copies the first n
+        }
+    }
+
+    /// Write while the stream has room. write() may take less than offered, so only remove what it took
+    /// the rest goes on the next .hasSpaceAvailable.
+    private func drainL2cap(_ link: CentralLink) {
+        guard let output = link.l2capChannel?.outputStream else { return }
+        while !link.l2capOutbox.isEmpty && output.hasSpaceAvailable {
+            let n = output.write(link.l2capOutbox, maxLength: link.l2capOutbox.count)   // Swift passes the array as a pointer
+            if n <= 0 { break }   // error: its event follows
+            link.l2capOutbox.removeFirst(n)
+        }
+    }
+
+    /// Close both streams and take them off the run loop to fully end them.
+    private func closeL2cap(_ link: CentralLink) {
+        guard let channel = link.l2capChannel else { return }
+        let streams: [Stream?] = [channel.inputStream, channel.outputStream]
+        for stream in streams {
+            stream?.close()
+            stream?.remove(from: .main, forMode: .common)
+            stream?.delegate = nil
+        }
+        link.l2capChannel = nil
+        link.l2capOutbox.removeAll()
+        qaul_l2cap_up(address(link.central.identifier), role, false)   // large messages back to GATT
     }
 }

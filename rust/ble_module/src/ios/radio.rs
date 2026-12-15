@@ -52,8 +52,8 @@ pub enum RadioEvent {
 
     /// We read the peer's qaul ID from its READ_CHAR (central only).
     PeerIdRead { peer: PeerKey, id: [u8; QAUL_ID_BYTES] },
-    /// L2cap stream opened with peer
-    L2capOpened { peer: PeerKey },
+    /// L2cap stream opened with peer. `outbox` is () on iOS: Swift owns its strem so this is just for linux.
+    L2capOpened { peer: PeerKey, outbox: Outbox },
     /// L2cap stream closed with peer
     L2capClosed { peer: PeerKey },
     /// A connect we started didn't produce a link (central only).
@@ -131,14 +131,10 @@ impl Running {
 
     /// No scanning while one of our connects is in flight, from Connect until Subscribed or ConnectFailed. 
     /// BlueZ needs scan pausing, iOS doesn't.
-    pub fn update_scan_pause(&self) {
-     
-    }
+    pub fn update_scan_pause(&self) {}
 
-
-    pub async fn update_advertising(&mut self) {
-        // not needed on ios
-    }
+    /// not needed on ios
+    pub async fn update_advertising(&mut self) {}
 
     pub fn transmit(&self, peer: PeerKey, bytes: Vec<u8>) {
         call_swift(Action::Transmit, peer.address, peer.role, &bytes);
@@ -150,10 +146,13 @@ impl Running {
     }
 
     /// Nothing to do on iOS: Swift owns the write queue
-    pub fn peer_ready(&mut self, peer: PeerKey, outbox: Outbox) {
-     
-    }
+    pub fn peer_ready(&mut self, peer: PeerKey, outbox: Outbox) {}
 
+    /// Nothing to do on iOS: Swift owns the L2CAP stream so radio doesnt need to handle here
+    pub fn l2cap_ready(&mut self, _peer: PeerKey, _outbox: Outbox) {}
+
+    /// Nothing to do on iOS: Swift owns the L2CAP stream so radio doesnt need to handle here
+    pub fn l2cap_closed(&mut self, _peer: PeerKey) {}
    
     pub fn disconnect(&mut self, peer: PeerKey) {
         log::info!("iOS -> Swift: disconnect {}", peer.address);

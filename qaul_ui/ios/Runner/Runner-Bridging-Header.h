@@ -118,6 +118,8 @@ enum { QAUL_BLE_CENTRAL = 0, QAUL_BLE_PERIPHERAL = 1 };
 /** Swift -> Rust radio events */
 void qaul_ble_powered(bool on);
 void qaul_ble_frame_received(QaulBleAddress addr, uint8_t role, const uint8_t *bytes, uint32_t len);
+void qaul_l2cap_frame_received(QaulBleAddress addr, uint8_t role, const uint8_t *bytes, uint32_t len);
+void qaul_l2cap_up(QaulBleAddress addr, uint8_t role, bool up);
 void qaul_ble_frame_sent(QaulBleAddress addr, uint8_t role);
 void qaul_ble_subscribed(QaulBleAddress addr, uint8_t role, uint32_t mtu);
 void qaul_ble_advert(QaulBleAddress addr, const uint8_t *id_prefix, uint32_t len, int16_t rssi);

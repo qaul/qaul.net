@@ -38,6 +38,8 @@ enum BleBridge {
             if peripheralRole { BlePeripheral.shared.disconnect(peer) } else { BleCentral.shared.disconnect(peer) }
         case 4:  // Transmit
             if peripheralRole { BlePeripheral.shared.transmit(data, to: peer) } else { BleCentral.shared.transmit(data, to: peer) }
+        case 5:  // L2capTransmit: already framed by Rust
+            if peripheralRole { BlePeripheral.shared.transmitL2cap(data, to: peer) } else { BleCentral.shared.transmitL2cap(data, to: peer) }
         default: break
         }
     }
