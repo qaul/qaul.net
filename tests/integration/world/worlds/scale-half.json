@@ -75,8 +75,8 @@
   {
    "name": "C",
    "site": "server",
-   "members": 110,
-   "situation": "a city district during a blackout",
+   "members": 55,
+   "situation": "a city district during a blackout, out of radio range of the other districts",
    "gateways": [
     {
      "name": "C1",
@@ -91,16 +91,24 @@
      "peers": [
       "S2"
      ]
-    },
+    }
+   ]
+  },
+  {
+   "name": "D",
+   "site": "server",
+   "members": 55,
+   "situation": "a city district during a blackout, out of radio range of the other districts",
+   "gateways": [
     {
-     "name": "C3",
+     "name": "D1",
      "place": "edge",
      "peers": [
       "S3"
      ]
     },
     {
-     "name": "C4",
+     "name": "D2",
      "place": "edge",
      "peers": [
       "S4"
@@ -220,8 +228,8 @@
   {
    "name": "A",
    "site": "argon",
-   "members": 115,
-   "situation": "a camp",
+   "members": 58,
+   "situation": "a part of a camp, out of radio range of the other parts",
    "gateways": [
     {
      "name": "A1",
@@ -236,9 +244,17 @@
      "peers": [
       "S3"
      ]
-    },
+    }
+   ]
+  },
+  {
+   "name": "B",
+   "site": "argon",
+   "members": 57,
+   "situation": "a part of a camp, out of radio range of the other parts",
+   "gateways": [
     {
-     "name": "A3",
+     "name": "B1",
      "place": "edge",
      "peers": [
       "S4"

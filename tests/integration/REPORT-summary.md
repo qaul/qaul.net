@@ -34,6 +34,8 @@ runs.
   overhead of sending many small messages one at a time.
 - Each hop across the real Internet adds about 165 ms to a message, most likely
   for the same reason.
+- One radio network of 220 devices does not work: its routes go in circles and
+  the devices overload the computer they run on (section 6). Not fixed yet.
 
 ## 1. The old router, March 2026
 
@@ -152,6 +154,38 @@ data it sends and receives. Ten quiet minutes after the network formed:
   Adding it as an estimate, a typical device uses about 2.9 KB/s, and a
   gateway's Internet link about 26 MB a day (57 MB for the busiest).
 
+## 6. One big radio network, 220 devices, 15 December
+
+A first try at the 1,000-device world, on the server and the laptop only: 364
+devices. On the server, a city of 220 devices formed one radio network, each
+device with up to 4 radio neighbours. Two of them were 15.5 devices apart on
+average, and up to 35.
+
+The city never formed. Six minutes after it started, before any Internet link
+was up, the server was overloaded: load 105 on 20 cores, then 406, then 665.
+Its devices wrote 2.4 GB of logs a minute. The laptop's 140 devices were fine.
+A first try on 13 December, with 250 devices in one radio network, ended the
+same way. Its logs were not checked for this.
+
+The cause is a bug in qaul: inside the city, routes went in circles. For
+almost every device, following the route toward it from the other devices led
+round a loop of 2 to 16 devices, never reaching it.
+
+| Whole city, 10 seconds | 05:29, before the overload | 05:40 |
+|---|---|---|
+| Messages passed on | 496,134 | 1,079,805 |
+| Went round a loop | 82% | 99% |
+| Reached the device they were for | 7% | 0% |
+
+- Devices ask each other for their profiles. Almost every request went round a
+  loop, was thrown away by qaul's guard against loops, and was asked again 5 s
+  later. That endless asking overloaded the server.
+- Chat messages use the same routes, so they would have gone in circles too.
+- The laptop's villages, up to 30 devices, ran the same build and had no loops.
+- Why the routes form loops is not known yet.
+- One run. Logs: `runs/scale-full-pair-server-v2-20261215T052644Z` on the
+  server.
+
 ## What still needs work
 
 Fixes for 1 to 4 are planned and were checked against the routing spec. None is
@@ -170,6 +204,9 @@ built yet.
 6. Group posts were unreliable on networks of more than 9 devices. v2 does not
    touch that code and it has not been retested.
 7. The server half of the lab runs slower than the laptop half, cause unknown.
+8. Routes go in circles in a radio network of 220 devices (section 6), cause
+   unknown. It may also be behind the profile-fetch timeouts in 4. Until it is
+   fixed, the 1,000-device test splits big radio networks into districts.
 
 Not tested yet: real phones and Bluetooth, a link in the ring breaking, and
 repeats of the runs that were done only once.
