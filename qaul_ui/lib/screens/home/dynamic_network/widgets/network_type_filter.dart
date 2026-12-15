@@ -40,7 +40,7 @@ class _NetworkTypeFilterToolbar extends HookConsumerWidget {
   const _NetworkTypeFilterToolbar();
 
   static final List<NetworkTypeFilter> availableFilters = [
-    if (Platform.isAndroid || Platform.isLinux) NetworkTypeFilter.bluetooth,
+    if (Platform.isAndroid || Platform.isLinux || Platform.isIOS) NetworkTypeFilter.bluetooth,
     NetworkTypeFilter.lan,
     NetworkTypeFilter.internet,
     NetworkTypeFilter.all,
