@@ -639,7 +639,7 @@ class _NetworkOptions extends HookConsumerWidget {
       for (final transport in transports.value) transport.id: transport,
     };
     final visibleTransportIds = _transportIds.where(
-      (id) => id != 'ble' || Platform.isAndroid || Platform.isLinux,
+      (id) => id != 'ble' || Platform.isAndroid || Platform.isLinux || Platform.isIOS,
     );
     final l10n = AppLocalizations.of(context)!;
 
