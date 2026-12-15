@@ -75,6 +75,21 @@ pub extern "C" fn qaul_ble_frame_received(addr: Address, role: u8, bytes: *const
     });
 }
 
+/// Bytes read from the L2CAP channel. No size cap here, unlike GATT frames: Swift reads in
+/// pieces of up to 4096, and the decoder on the other side checks each frame's length.
+#[no_mangle]
+pub extern "C" fn qaul_l2cap_frame_received(addr: Address, role: u8, bytes: *const u8, len: u32) {
+    let Some(peer) = peer_key(addr, role) else { return };
+    if bytes.is_null() || len == 0 {
+        log::warn!("iOS radio event dropped: l2cap bytes with null pointer or zero length");
+        return;
+    }
+    push(RadioEvent::L2capBytesReceived {
+        peer,
+        bytes: unsafe { std::slice::from_raw_parts(bytes, len as usize) }.to_vec()
+    });
+}
+
 #[no_mangle]
 pub extern "C" fn qaul_ble_frame_sent(addr: Address, role: u8) {
     let Some(peer) = peer_key(addr, role) else { return };
@@ -153,6 +168,17 @@ pub extern "C" fn qaul_ble_gone(addr: Address, role: u8) {
     push(RadioEvent::Gone { peer });
 }
 
+/// The L2CAP channel on this connection opened (`up`) or closed.
+#[no_mangle]
+pub extern "C" fn qaul_l2cap_up(addr: Address, role: u8, up: bool) {
+    let Some(peer) = peer_key(addr, role) else { return };
+    if up {
+        push(RadioEvent::L2capOpened { peer, outbox: () });
+    } else {
+        push(RadioEvent::L2capClosed { peer });
+    }
+}
+
 
 
 /*********        Rust to Swift       ************/
@@ -163,7 +189,7 @@ pub type ActionCallback = extern "C" fn(action: u8, addr: Address, role: u8, byt
 /// What rust asks swift to do. The numbers are the action byte Swift receives.
 #[derive(Debug, Clone, Copy)]
 #[repr(u8)]
-pub enum Action { Start = 0, Stop = 1, Connect = 2, Disconnect = 3, Transmit = 4 }
+pub enum Action { Start = 0, Stop = 1, Connect = 2, Disconnect = 3, Transmit = 4, L2capTransmit = 5}
 
 /// Swift calls this once at startup. `Option` because Swift could pass null, and a
 /// plain Rust fn pointer must never be null: null arrives here as `None`.
