@@ -165,7 +165,14 @@ extension BlePeripheral: CBPeripheralManagerDelegate {
         if peripheral.state == .poweredOn {
             publish()   // does nothing until start() has given us its qaul ID
         } else {
-            l2capPsm = nil   // Bluetooth off takes the channel with it
+            l2capPsm = nil   // Bluetooth off takes the channel and every central with it, iOS sends no unsubscribe
+            // so clean up and tell the engine here.
+            for (id, link) in links {
+                closeL2cap(link)
+                qaul_ble_gone(address(id), role)
+            }
+            links.removeAll()
+            dropped.removeAll()
         }
     }
 
