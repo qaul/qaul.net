@@ -31,10 +31,10 @@ uses.
 
 | Computer | Site | Where | Region | Test 2 | Half | Full |
 |---|---|---|---|---|---|---|
-| Main server (test.qaul.net) | `server` | Data centre | The servers S1-S4 and a city district | 20 | 114 | 224 |
+| Main server (test.qaul.net) | `server` | Data centre | The servers S1-S4 and a city's districts | 20 | 114 | 224 |
 | Laptop 1 | `home` | Home | Countryside: villages, a coastal chain, an island; people abroad (not in the full world) | 20 | 80 | 140 |
 | Laptop 2 (chaika) | `chaika` | Another country | Towns; people abroad | 20 | 170 | 360 |
-| Desktop (Argon) | `argon` | Another country | A camp; people abroad | 20 | 135 | 270 |
+| Desktop (Argon) | `argon` | Another country | A camp, in parts; people abroad | 20 | 135 | 270 |
 | | | | | **80** | **499** | **994** |
 
 - **People abroad** are phones alone on mobile data. They run on the home
@@ -45,12 +45,12 @@ uses.
   computer". That test had villages of 50; here a gateway knows the whole
   world. So the half world comes first, to see the real load before the full
   one.
-- **No radio network has more than 250 people.** A routing message counts
-  its entries in one byte, so a bigger one could overflow it.
-- **The full world's city (220) and camp (230) are each one radio network.**
-  One network of 250 didn't form on the main server in Test 1 (CPU 95 %).
-  `scale-full-pair` tries the city first; if it doesn't form, the city and
-  the camp are split into districts.
+- **No radio network has more than 75 people.** One network of 250 (Test 1)
+  and one of 220 (15 December) overloaded the main server, because qaul's
+  routes went in circles in them ([`REPORT-summary.md`](../REPORT-summary.md),
+  section 6). Until that is fixed, the city is four districts of 55 and the
+  camp four parts of 57 or 58, each its own radio network with its own
+  gateways and no radio link to the others. The towns stay at 75.
 
 ## Before you start
 
@@ -195,7 +195,7 @@ them.
 | `scale-pair` | 40, 20 on the main server and 20 on `home` | A rehearsal of the connections between computers with only those two: the other two computers aren't needed |
 | `scale-plumb` | 80, 20 per computer | The connections between computers work: firewalls, home routers, clocks, logs |
 | `scale-half` | 499 | How the world forms at half size, and the real load on each computer |
-| `scale-full-pair` | 364, 224 on the main server and 140 on `home` | The full world's city, one radio network of 220, and the countryside, with only those two computers |
+| `scale-full-pair` | 364, 224 on the main server and 140 on `home` | The full world's city, four districts of 55, and the countryside, with only those two computers |
 | `scale-full` | 994 | The whole world |
 
 Every computer runs the same three commands. Only the site name differs

@@ -3,12 +3,12 @@
 
 Four computers, each running one region of the world in its own lab:
 
-  server   test.qaul.net, the only public one: the servers S1-S4 and a
-           district of a city, one big radio mesh
+  server   test.qaul.net, the only public one: the servers S1-S4 and the
+           districts of a city
   home     a laptop at home: countryside villages, a coastal chain whose
            gateway is at one end, an island with no gateway
   chaika   a laptop abroad: towns
-  argon    a desktop abroad: a camp, one big radio mesh
+  argon    a desktop abroad: the parts of a camp
 
 Every gateway and every remote user dials one server, taking the servers in
 turn, so each server gets dialers from every computer. The servers dial each
@@ -25,13 +25,17 @@ The sizes:
   half       about 500
   full       about 1,000
   full-pair  the full world's server and home parts only (364 devices): the
-             city's one 220-person mesh, tried before all four computers
+             city's districts, tried before all four computers
 
-No radio mesh has more than 250 people: a ROUTING_UPDATE counts its index
-mappings in one byte (router_v2/codec/messages.rs, spec-review finding 3).
-The full world's city (220) and camp (230) are each one mesh. One 250-person
-mesh did not form on the server in Test 1 (2026-12-13, CPU 95 %); full-pair
-tries the city first, and if it fails they are split into districts.
+No radio mesh has more than 75 people (MAX_MESH). One mesh of 250 (Test 1,
+2026-12-13) and one of 220 (2026-12-15) overloaded the server: in the 220
+one, routes went in circles (REPORT-summary.md, section 6). Until that is
+fixed, the city and the camp are split into districts of 55 to 58, each its
+own mesh with its own gateways. Districts get no radio bridge between them:
+gen_world.py makes bridged communities one mesh, which would rebuild the big
+one. The towns stay at 75; no mesh that size has been checked for loops yet.
+(A ROUTING_UPDATE also counts its index mappings in one byte, which caps a
+mesh at 250 anyway: router_v2/codec/messages.rs, spec-review finding 3.)
 
 Usage:
     ./make_scale.py --size plumb > worlds/scale-plumb.json
@@ -55,6 +59,9 @@ SITES = [
 # servers, remote users per home computer, and each computer's
 # communities as (name, people, gateways, situation). A community with no
 # gateways reaches the Internet only through a radio bridge, or not at all.
+CITY = "a city district during a blackout, out of radio range of the other districts"
+CAMP = "a part of a camp, out of radio range of the other parts"
+
 SIZES = {
     "pair": {
         "sites": ["server", "home"],
@@ -83,13 +90,13 @@ SIZES = {
         "servers": 4,
         "remote": {"home": 10, "chaika": 20, "argon": 20},
         "communities": {
-            "server": [("C", 110, 4, "a city district during a blackout")],
+            "server": [("C", 55, 2, CITY), ("D", 55, 2, CITY)],
             "home": [("V", 30, 2, "a farming village"),
                      ("W", 20, 0, "a village in radio range of V, with no Internet of its own"),
                      ("X", 15, 1, "a farming village"),
                      ("I", 5, 0, "an island with no Internet and no radio link out")],
             "chaika": [("T", 75, 3, "a town"), ("U", 75, 3, "a town")],
-            "argon": [("A", 115, 3, "a camp")],
+            "argon": [("A", 58, 2, CAMP), ("B", 57, 1, CAMP)],
         },
         "bridges": [("V", "W")],
     },
@@ -97,7 +104,8 @@ SIZES = {
         "servers": 4,
         "remote": {"chaika": 60, "argon": 40},
         "communities": {
-            "server": [("C", 220, 8, "a city district during a blackout")],
+            "server": [("C", 55, 2, CITY), ("D", 55, 2, CITY),
+                       ("E", 55, 2, CITY), ("F", 55, 2, CITY)],
             "home": [("V", 30, 2, "a farming village"),
                      ("W", 20, 0, "a village in radio range of V, with no Internet of its own"),
                      ("X", 25, 2, "a farming village"),
@@ -109,7 +117,8 @@ SIZES = {
                      ("I", 5, 0, "an island with no Internet and no radio link out")],
             "chaika": [("T", 75, 3, "a town"), ("U", 75, 3, "a town"),
                        ("P", 75, 3, "a town"), ("Q", 75, 3, "a town")],
-            "argon": [("A", 230, 4, "a camp")],
+            "argon": [("A", 58, 1, CAMP), ("B", 58, 1, CAMP),
+                      ("G", 57, 1, CAMP), ("H", 57, 1, CAMP)],
         },
         "bridges": [("V", "W"), ("K", "L"), ("L", "M"), ("M", "N")],
     },
@@ -119,7 +128,7 @@ SIZES["full-pair"] = {**SIZES["full"], "sites": ["server", "home"]}
 
 SEED = 11
 DELAY_MS = 15
-MAX_MESH = 250
+MAX_MESH = 75
 
 
 def main() -> None:
