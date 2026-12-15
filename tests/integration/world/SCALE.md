@@ -32,19 +32,25 @@ uses.
 | Computer | Site | Where | Region | Test 2 | Half | Full |
 |---|---|---|---|---|---|---|
 | Main server (test.qaul.net) | `server` | Data centre | The servers S1-S4 and a city district | 20 | 114 | 224 |
-| Laptop 1 | `home` | Home | Countryside: villages, a coastal chain, an island; people abroad | 20 | 80 | 160 |
-| Laptop 2 (chaika) | `chaika` | Another country | Towns; people abroad | 20 | 170 | 340 |
+| Laptop 1 | `home` | Home | Countryside: villages, a coastal chain, an island; people abroad (not in the full world) | 20 | 80 | 140 |
+| Laptop 2 (chaika) | `chaika` | Another country | Towns; people abroad | 20 | 170 | 360 |
 | Desktop (Argon) | `argon` | Another country | A camp; people abroad | 20 | 135 | 270 |
 | | | | | **80** | **499** | **994** |
 
 - **People abroad** are phones alone on mobile data. They run on the home
-  computers, so their connection to a server really crosses the Internet.
+  computers, so their connection to a server really crosses the Internet. In
+  the full world they run on chaika and argon only, which keeps Laptop 1 to
+  140 devices.
 - **The numbers stay under what each computer carried** in "Measure each
   computer". That test had villages of 50; here a gateway knows the whole
   world. So the half world comes first, to see the real load before the full
   one.
 - **No radio network has more than 250 people.** A routing message counts
   its entries in one byte, so a bigger one could overflow it.
+- **The full world's city (220) and camp (230) are each one radio network.**
+  One network of 250 didn't form on the main server in Test 1 (CPU 95 %).
+  `scale-full-pair` tries the city first; if it doesn't form, the city and
+  the camp are split into districts.
 
 ## Before you start
 
@@ -189,6 +195,7 @@ them.
 | `scale-pair` | 40, 20 on the main server and 20 on `home` | A rehearsal of the connections between computers with only those two: the other two computers aren't needed |
 | `scale-plumb` | 80, 20 per computer | The connections between computers work: firewalls, home routers, clocks, logs |
 | `scale-half` | 499 | How the world forms at half size, and the real load on each computer |
+| `scale-full-pair` | 364, 224 on the main server and 140 on `home` | The full world's city, one radio network of 220, and the countryside, with only those two computers |
 | `scale-full` | 994 | The whole world |
 
 Every computer runs the same three commands. Only the site name differs
@@ -242,15 +249,20 @@ sudo ./site.sh dial WORLD SITE 15:30
 ```
 
 It waits until 15:30 UTC, then connects this computer's gateways to the
-servers. Then it checks this computer's devices for up to 10 minutes:
+servers. Then it checks this computer's devices for up to 10 minutes (30 in
+a world over 200 devices), with a progress line every minute:
 - every connection to and from this computer is up;
 - the right devices are gateways;
 - no two radio networks merged;
 - members know only the people in their own network;
 - every gateway knows everyone in the world who can be reached.
 
-It ends with `SITE: dial ok, check passed`, or with what failed. The devices
-keep running.
+It ends with this computer's load since `up` (see below), then
+`SITE: dial ok, check passed`, or with what failed. The devices keep running.
+
+From `up` to `finish`, every computer records its load every 30 seconds:
+load, free memory, the memory qaul uses, and free disk. In another terminal,
+`sudo ./site.sh status` shows the latest.
 
 ### 4. Finish and send the result
 
@@ -274,11 +286,12 @@ With the files from all four computers, on one computer:
 ```
 
 It puts the four archives together and checks what no single computer can:
-- every computer ran the same commit and the same build;
+- every computer ran the same commit, with qaul built from it;
 - their clocks agreed, and they connected at the same time;
 - each connection between computers reached the right device.
 
-It prints one line per computer, and ends with any problem found.
+It prints one line per computer, then each computer's peak load, and ends
+with any problem found.
 
 ### If something goes wrong
 
@@ -286,4 +299,18 @@ It prints one line per computer, and ends with any problem found.
 - `sudo ./site.sh finish` always cleans up, even after a failure, and keeps
   the logs.
 - A computer that connects late is fine: qaul retries every 10 seconds, and
-  the check waits up to 5 minutes for every connection.
+  the check waits up to 5 minutes for every connection (10 in a world over
+  200 devices).
+- **A home computer's address changed** (its connection dropped, or it moved
+  to another network): the main server drops its connections from then on.
+  Find its new address (`curl -4 -s https://ifconfig.me`), then on the main
+  server, also during a run:
+
+  ```sh
+  sudo ./site.sh admit NEW_ADDRESS
+  ```
+
+  Its devices reconnect within 10 seconds.
+- **A home computer's devices can't reach the server** at `up` ("no ping
+  answer"): another firewall on that computer drops forwarded traffic. If it
+  is Docker's, `up` prints the two commands that let the test through.

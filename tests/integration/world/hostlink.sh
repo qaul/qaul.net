@@ -20,16 +20,18 @@
 # Port forwarding (ring-2: laptop gateways dial server-lab gateways; the
 # scale worlds: home computers dial the servers): each forwarded public UDP
 # port, from the home addresses only (one, or several split by commas), is
-# rewritten to
-# the node's hostlink address and its own QUIC port, and leaves the host as
-# 198.19.0.1, so the node answers over its hostlink. Nothing else is
-# forwarded into or out of a qh-* link. ip_forward is switched on for it and
-# set back by `down`.
+# rewritten to the node's hostlink address and its own QUIC port, and leaves
+# the host as 198.19.0.1, so the node answers over its hostlink. Nothing else
+# is forwarded into or out of a qh-* link. ip_forward is switched on for it
+# and set back by `down`. The home addresses are a named set, so `admit` lets
+# a home computer whose address changed back in while the lab runs; qaul
+# redials within 10 s.
 #
 # Usage, as root on the server:
 #   hostlink.sh up ID...                         a link per server-lab node id
 #   hostlink.sh forward HOME_IP[,IP...] PUB:ID:PORT...
 #                                                forward public UDP PUB to node ID's PORT
+#   hostlink.sh admit IP                         also forward from IP, while running
 #   hostlink.sh down                             remove every link, forward and table
 #   hostlink.sh status
 set -eu
@@ -111,12 +113,16 @@ forward() {
     nip="$(ip -n "ns-$id" -4 -o addr show dev hostlink 2>/dev/null | awk '{print $4}' | cut -d/ -f1)"
     [ -n "$nip" ] || die "ns-$id has no hostlink; run 'hostlink.sh up' for it first"
     rules="$rules
-    iifname \"$wan\" ip saddr $homes udp dport $pub counter dnat to $nip:$port comment \"$id\""
+    iifname \"$wan\" ip saddr @homes udp dport $pub counter dnat to $nip:$port comment \"$id\""
     echo "  :$pub -> ns-$id $nip:$port"
   done
   echo "FORWARD_BEFORE=$(cat /proc/sys/net/ipv4/ip_forward)" > "$STATE"
   nft -f - <<EOF
 table ip $FWD_TABLE {
+  set homes {
+    type ipv4_addr
+    elements = $homes
+  }
   chain pre {
     type nat hook prerouting priority dstnat; policy accept;$rules
   }
@@ -135,6 +141,17 @@ table ip $FWD_TABLE {
 EOF
   sysctl -q -w net.ipv4.ip_forward=1
   echo "forwarding up: $# port(s) from $home on $wan"
+}
+
+admit() {
+  [ $# -eq 1 ] || die "usage: hostlink.sh admit IP"
+  echo "$1" | grep -Eq '^[0-9]{1,3}(\.[0-9]{1,3}){3}$' || die "IP must be one IPv4 address, got '$1'"
+  nft list set ip "$FWD_TABLE" homes >/dev/null 2>&1 || die "no forwarding is up; nothing to admit to"
+  nft add element ip "$FWD_TABLE" homes "{ $1 }"
+  # A packet the forward missed was dropped before conntrack confirmed it, so
+  # no stale entry should hold this address; clear any, to be sure.
+  command -v conntrack >/dev/null && conntrack -D -p udp -s "$1" >/dev/null 2>&1
+  echo "forwarding now also from $1"
 }
 
 down() {
@@ -163,7 +180,8 @@ cmd="${1:-}"; [ $# -gt 0 ] && shift
 case "$cmd" in
   up) up "$@" ;;
   forward) forward "$@" ;;
+  admit) admit "$@" ;;
   down) down ;;
   status) status ;;
-  *) die "usage: hostlink.sh up ID... | forward HOME_IP[,IP...] PUB:ID:PORT... | down | status" ;;
+  *) die "usage: hostlink.sh up ID... | forward HOME_IP[,IP...] PUB:ID:PORT... | admit IP | down | status" ;;
 esac

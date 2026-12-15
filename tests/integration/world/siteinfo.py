@@ -3,9 +3,10 @@
 
   siteinfo.py env ROLES SITE
       KEY=value lines: PUBLIC (1 or 0), ADDRESS (the public computer's name
-      or address), NODES, EGRESS (this computer's ends of links to the public
-      one, space-separated ids), FORWARDED (this computer's nodes that the
-      others dial). site.sh reads them with sed; nothing is sourced.
+      or address), NODES, WORLD_NODES (the whole world), EGRESS (this
+      computer's ends of links to the public one, space-separated ids),
+      FORWARDED (this computer's nodes that the others dial). site.sh reads
+      them with sed; nothing is sourced.
   siteinfo.py far ROLES SITE PUBLIC_IP
       --far NAME=MULTIADDR for every node this computer dials on the public
       one, one word per line, for wire.py and check.py.
@@ -16,6 +17,10 @@
   siteinfo.py homes
       The home computers' addresses in SCALE.md's firewall set
       (inet qaul_scale homes), split by commas. Run as root.
+  siteinfo.py load FILE [SINCE]
+      One line on the load site.sh recorded in FILE (results/site-load-*.txt),
+      from the epoch SINCE on if given: peak load against the cores, the
+      least memory left, the most qaul used.
 """
 
 import ipaddress
@@ -43,6 +48,7 @@ def cmd_env(roles: dict, site: str) -> None:
     print(f"PUBLIC_SITE={public or ''}")
     print(f"ADDRESS={roles['sites'][public]['address'] if public else ''}")
     print(f"NODES={s['nodes']}")
+    print(f"WORLD_NODES={len(roles['nodes'])}")
     print(f"EGRESS={' '.join(s['egress'])}")
     print(f"FORWARDED={' '.join(sorted(s['forwarded']))}")
 
@@ -81,6 +87,50 @@ def cmd_homes() -> None:
     print(",".join(out))
 
 
+LOAD_COLUMNS = ("utc", "load1", "mem_avail_mb", "mem_total_mb", "qauld", "qauld_rss_mb",
+                "tmp_free_mb", "disk_free_mb")
+
+
+def load_summary(path: str, since: float | None = None) -> dict | None:
+    """Peaks of a site.sh load file: '# cores N', then one sample a line."""
+    cores, rows = None, []
+    with open(path) as f:
+        for line in f:
+            if line.startswith("# cores "):
+                cores = int(line.split()[2])
+            elif line.strip() and not line.startswith("#"):
+                v = line.split()
+                if len(v) == len(LOAD_COLUMNS):
+                    rows.append(dict(zip(LOAD_COLUMNS, map(float, v))))
+    rows = [r for r in rows if since is None or r["utc"] >= since]
+    if not rows:
+        return None
+    peak = max(rows, key=lambda r: r["qauld_rss_mb"])
+    return {
+        "samples": len(rows), "minutes": round((rows[-1]["utc"] - rows[0]["utc"]) / 60, 1),
+        "cores": cores, "load_max": max(r["load1"] for r in rows),
+        "mem_total_gb": round(rows[0]["mem_total_mb"] / 1024, 1),
+        "mem_avail_min_gb": round(min(r["mem_avail_mb"] for r in rows) / 1024, 1),
+        "qaul_max_gb": round(peak["qauld_rss_mb"] / 1024, 1),
+        "qaul_per_device_mb": round(peak["qauld_rss_mb"] / peak["qauld"]) if peak["qauld"] else None,
+        "tmp_free_min_gb": round(min(r["tmp_free_mb"] for r in rows) / 1024, 1),
+        "disk_free_min_gb": round(min(r["disk_free_mb"] for r in rows) / 1024, 1),
+    }
+
+
+def cmd_load(path: str, since: float | None) -> None:
+    x = load_summary(path, since)
+    if x is None:
+        print("no load samples yet")
+        return
+    print(f"load at most {x['load_max']:.1f} on {x['cores'] or '?'} cores; "
+          f"memory free at least {x['mem_avail_min_gb']} of {x['mem_total_gb']} GB; "
+          f"qaul used at most {x['qaul_max_gb']} GB "
+          f"({x['qaul_per_device_mb'] or '?'} MB a device); "
+          f"/tmp free at least {x['tmp_free_min_gb']} GB "
+          f"({x['samples']} samples over {x['minutes']} min)")
+
+
 def main() -> None:
     a = sys.argv[1:]
     if a[:1] == ["env"] and len(a) == 3:
@@ -91,6 +141,8 @@ def main() -> None:
         cmd_forwards(load_roles(a[1]), a[2])
     elif a == ["homes"]:
         cmd_homes()
+    elif a[:1] == ["load"] and len(a) in (2, 3):
+        cmd_load(a[1], float(a[2]) if len(a) == 3 else None)
     else:
         raise SystemExit(__doc__)
 

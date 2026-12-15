@@ -38,6 +38,8 @@ import shutil
 import sys
 import tarfile
 
+from siteinfo import load_summary
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 RUNS = os.path.join(os.path.dirname(HERE), "runs")
 SITE_FILES = ("run.txt", "counters.txt", "counters.json", "sphere-scan.json",
@@ -107,6 +109,8 @@ def load(archive: str) -> dict:
     if os.path.isfile(path):
         with open(path) as f:
             decode = next((l.split()[1] for l in f if l.startswith("total ")), None)
+    load_files = sorted(glob.glob(os.path.join(archive, "results", "site-load-*.txt")))
+    load_sum = load_summary(load_files[-1]) if load_files else None
     scan = None
     if os.path.isfile(os.path.join(archive, "sphere-scan.json")):
         with open(os.path.join(archive, "sphere-scan.json")) as f:
@@ -114,7 +118,7 @@ def load(archive: str) -> dict:
     return {"path": archive, "run": run, "roles": roles, "roles_sha": sha(roles_path),
             "check": max(checks, key=lambda x: x[0])[1] if checks else None,
             "nodes": nodes, "decode": int(decode) if decode is not None else None,
-            "scan": scan}
+            "scan": scan, "load": load_sum}
 
 
 def node_ids(archive: str, nid: str) -> dict:
@@ -177,10 +181,18 @@ def main() -> int:
     # builds of one commit never match byte for byte (rustc embeds the paths
     # it built from), so the binaries can't be compared: each must only be
     # newer than the last change to rust/ (site.sh records QAULD_STALE).
+    # Each checkout abbreviates the hash to its own length (321892b7 on one,
+    # 321892b71 on another), so the same commit means: every hash is a prefix
+    # of the longest, and none has uncommitted changes.
     revs = {s: r["run"].get("GIT_REV", "?") for s, r in by_site.items()}
-    if len(set(revs.values())) > 1:
+    bare = {s: v.removesuffix("-dirty") for s, v in revs.items()}
+    longest = max(bare.values(), key=len)
+    if any(not longest.startswith(v) for v in bare.values()):
         problems.append("not the same commit everywhere: "
                         + ", ".join(f"{s} {v}" for s, v in revs.items()))
+    dirty = [s for s, v in revs.items() if v.endswith("-dirty")]
+    if dirty:
+        problems.append(f"uncommitted changes in the checkout of: {', '.join(dirty)}")
     for s, r in by_site.items():
         if r["run"].get("QAULD_STALE") == "1":
             problems.append(f"{s}: qauld was built before the last change to rust/ "
@@ -259,6 +271,7 @@ def main() -> int:
             "rejected": r["decode"],
             "check_ok": c.get("ok"),
             "clock": r["run"].get("CLOCK_OFFSET", "?"),
+            "load": r["load"],
         })
     summary = {"world": world, "out": out, "sites": rows, "problems": problems,
                "warnings": warnings, "far_ends_checked": far_checked}
@@ -281,6 +294,17 @@ def main() -> int:
               f"{'passed' if x['check_ok'] else 'FAILED' if x['check_ok'] is False else '-'}")
         for m in x["missing_links"][:6]:
             print(f"{'':<11}missing: {m}")
+    loads = [x for x in rows if not x.get("missing") and x.get("load")]
+    if loads:
+        print(f"\nload on each computer, from up to finish (site.sh's recorder, every 30 s):")
+        print(f"{'computer':<9} {'cores':>5}  {'load max':>8}  {'memory free, least':>19}  "
+              f"{'qaul, most':>10}  {'a device':>8}")
+        for x in loads:
+            l = x["load"]
+            print(f"{x['site']:<9} {l['cores'] or '?':>5}  {l['load_max']:>8.1f}  "
+                  f"{str(l['mem_avail_min_gb']) + ' of ' + str(l['mem_total_gb']) + ' GB':>19}  "
+                  f"{str(l['qaul_max_gb']) + ' GB':>10}  "
+                  f"{str(l['qaul_per_device_mb'] or '?') + ' MB':>8}")
     print(f"far ends checked against their real ids: {far_checked}")
     for w in warnings:
         print(f"warning: {w}")
