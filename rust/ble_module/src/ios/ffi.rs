@@ -59,7 +59,7 @@ pub extern "C" fn qaul_ble_powered(on: bool) {
 // Swift to Rust callbacks for BLE radio events. These are called from Swift when the corresponding event occurs.
 
 #[no_mangle]
-pub extern "C" fn qaul_ble_frame_received(addr: Address, role: u8, bytes: *const u8, len: u32) {
+pub unsafe extern "C" fn qaul_ble_frame_received(addr: Address, role: u8, bytes: *const u8, len: u32) {
     let Some(peer) = peer_key(addr, role) else { return };
     if bytes.is_null() || len == 0 {
         log::warn!("iOS radio event dropped: frame received with null pointer or zero length");
@@ -78,7 +78,7 @@ pub extern "C" fn qaul_ble_frame_received(addr: Address, role: u8, bytes: *const
 /// Bytes read from the L2CAP channel. No size cap here, unlike GATT frames: Swift reads in
 /// pieces of up to 4096, and the decoder on the other side checks each frame's length.
 #[no_mangle]
-pub extern "C" fn qaul_l2cap_frame_received(addr: Address, role: u8, bytes: *const u8, len: u32) {
+pub unsafe extern "C" fn qaul_l2cap_frame_received(addr: Address, role: u8, bytes: *const u8, len: u32) {
     let Some(peer) = peer_key(addr, role) else { return };
     if bytes.is_null() || len == 0 {
         log::warn!("iOS radio event dropped: l2cap bytes with null pointer or zero length");
@@ -108,7 +108,7 @@ pub extern "C" fn qaul_ble_subscribed(addr: Address, role: u8, mtu: u32) {
 
 /// `len` is what Swift received, Rust checks it, so a short advert cant make us read past Swifts buffer.
 #[no_mangle]
-pub extern "C" fn qaul_ble_advert(addr: Address, id_prefix: *const u8, len: u32, rssi: i16) {
+pub unsafe extern "C" fn qaul_ble_advert(addr: Address, id_prefix: *const u8, len: u32, rssi: i16) {
     if id_prefix.is_null() {
         log::warn!("iOS advert from {} dropped: null pointer", addr);
         return;
@@ -124,7 +124,7 @@ pub extern "C" fn qaul_ble_advert(addr: Address, id_prefix: *const u8, len: u32,
 /// An advert without qaul manufacturer data, but with a name: so another iPhone. Rust has to then
 /// decode this seperately. 
 #[no_mangle]
-pub extern "C" fn qaul_ble_advert_name(addr: Address, name: *const u8, len: u32, rssi: i16) {
+pub unsafe extern "C" fn qaul_ble_advert_name(addr: Address, name: *const u8, len: u32, rssi: i16) {
     if name.is_null() {
         log::warn!("iOS advert from {} dropped: null pointer", addr);
         return;
@@ -142,7 +142,7 @@ pub extern "C" fn qaul_ble_advert_name(addr: Address, name: *const u8, len: u32,
 }
 
 #[no_mangle]
-pub extern "C" fn qaul_ble_peer_id_read(addr: Address, role: u8, id: *const u8, len: u32) {
+pub unsafe extern "C" fn qaul_ble_peer_id_read(addr: Address, role: u8, id: *const u8, len: u32) {
     let Some(peer) = peer_key(addr, role) else { return };
     if id.is_null() {
         log::warn!("iOS peer id from {} dropped: null pointer", addr);
