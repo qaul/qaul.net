@@ -653,7 +653,9 @@ open class BleWrapperClass(context: Activity) {
                 return false
             }
         }
-        if (!isLocationEnable()) {
+        // Location services only need to be on below Android 12. From 12 we scan with BLUETOOTH_SCAN
+        // which doesnt require location permissions.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S && !isLocationEnable()) {
             AppLog.e(TAG, "isLocationEnable : false")
             RemoteLog[context]!!.addDebugLog("$TAG:isLocationEnable : false")
             isBleScanConditionSatisfy = false
