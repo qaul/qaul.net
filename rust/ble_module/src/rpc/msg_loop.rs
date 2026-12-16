@@ -8,7 +8,14 @@ use tokio::time::{interval, MissedTickBehavior};
 
 use crate::{
     radio::{get_device_info, PeerKey, RadioEvent, Running},
-    rpc::{proto_sys::{ble::Message::*, *}, utils::*, SysRpcReceiver},
+    rpc::{
+        proto_sys::{
+            ble::Message::{DirectSend, InfoRequest, InfoResponse, StartRequest, StopRequest},
+            BleError,
+        },
+        utils::BleResultSender,
+        SysRpcReceiver,
+    },
 };
 
 use super::BleRpc;
