@@ -13,6 +13,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.ParcelUuid
+import android.util.Base64
 import android.util.Log
 import net.qaul.ble.BleConstants
 import net.qaul.ble.test.ble.connection.BleRole
@@ -437,7 +438,7 @@ object BleScanner {
         var deferred: (() -> Unit)? = null
         synchronized(lock) {
             val mac = result.device.address
-            val prefix = result.scanRecord?.getManufacturerSpecificData(BleConstants.QAUL_MANUFACTURER_ID)
+            val prefix = advertPrefix(result)
             rememberPrefix(mac, prefix)   // so backoff survives this peer rotating its RPA
             if (mac in nonQaulPeers) { noteSkip(prefix?.toHexKey() ?: mac, "non_qaul"); return }
             val vkey = prefix?.toHexKey() ?: mac
@@ -566,7 +567,7 @@ object BleScanner {
             val phy = if (currentPhy == BluetoothDevice.PHY_LE_CODED)
                           BluetoothDevice.PHY_LE_CODED_MASK
                       else BluetoothDevice.PHY_LE_1M_MASK
-            Log.i(TAG, "Auto-connecting to $mac (${if (phy == BluetoothDevice.PHY_LE_CODED_MASK) "Coded/long-range" else "1M/short-range"})")
+            Log.i(TAG, "Auto-connecting to $mac, prefix ${prefix?.toHexKey() ?: "NONE (MAC fallback)"} (${if (phy == BluetoothDevice.PHY_LE_CODED_MASK) "Coded/long-range" else "1M/short-range"})")
             appContext?.let { ctx ->
                 SessionLogger[ctx].attemptStarted(
                     mac, BleRole.CENTRAL.name,
@@ -580,12 +581,30 @@ object BleScanner {
         deferred?.invoke()
     }
 
+    /** Finds the peer's 5 byte qaul ID prefix: either in the manufacturer data (Android, Linux), or the local name
+     *  "q" + base64url of 5 bytes, for iOS. */
+    private fun advertPrefix(result: ScanResult): ByteArray? {
+        val record = result.scanRecord ?: return null
+        record.getManufacturerSpecificData(BleConstants.QAUL_MANUFACTURER_ID)?.let { return it }
+        val name = record.deviceName ?: return null
+        val n = BleConstants.QAUL_ID_ADVERT_BYTES
+        // "q" + base64url of 5 bytes: 1 + ( 40 bits / 6 per char = 7 chars (rounded up)) = 8 total.
+        // this changes with qaul id advert bytes length
+        if (name.length != 1 + (n * 8 + 5) / 6 || name[0] != 'q') return null
+        return try {
+            Base64.decode(name.substring(1), Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP)
+                .takeIf { it.size == n }
+        } catch (e: IllegalArgumentException) {
+            null
+        }
+    }
+
     /** Record that we saw [result]'s peer on the 1M PHY (short range), keyed by advertised prefix.
      *  API 26+ only. */
     private fun recordPhySighting(result: ScanResult) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         if (result.primaryPhy != BluetoothDevice.PHY_LE_1M) return
-        val prefix = result.scanRecord?.getManufacturerSpecificData(BleConstants.QAUL_MANUFACTURER_ID) ?: return
+        val prefix =  advertPrefix(result) ?: return
         synchronized(lock) {
             val key = prefix.toHexString()
             val now = System.currentTimeMillis()
