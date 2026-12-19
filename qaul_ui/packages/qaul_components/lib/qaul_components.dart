@@ -57,6 +57,7 @@ export 'design_components/shell/qaul_popup_menu.dart';
 export 'design_components/shell/qaul_search_field.dart';
 export 'design_components/shell/search_scaffold.dart';
 export 'design_components/users/qaul_avatar.dart';
+export 'design_components/users/qaul_user_list_tile.dart';
 export 'design_components/users/user_search_scaffold.dart';
 export 'domain/duplicate_username_on_join.dart';
 export 'l10n/qaul_components_l10n_ext.dart';
