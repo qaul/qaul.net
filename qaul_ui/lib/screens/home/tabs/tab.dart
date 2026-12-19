@@ -13,7 +13,6 @@ import 'package:qaul_components/qaul_components.dart' hide QaulAvatar;
 import 'package:qaul_rpc/qaul_rpc.dart';
 import 'package:utils/utils.dart';
 
-import '../../../decorators/cron_task_decorator.dart';
 import '../../../decorators/disabled_state_decorator.dart';
 import '../../../decorators/empty_state_text_decorator.dart';
 import '../../../decorators/loading_decorator.dart';

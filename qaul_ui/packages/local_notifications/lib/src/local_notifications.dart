@@ -108,8 +108,9 @@ class _LocalNotifications implements LocalNotifications {
     if (!Platform.isLinux && (await AppBadgePlus.isSupported())) {
       AppBadgePlus.updateBadge(1);
     }
-    await _localNotificationsPlugin.show(
-        message.id, message.title, message.body, _notificationDetails(),
+    // Ids come from hash codes; the plugin rejects anything outside 32 bits.
+    await _localNotificationsPlugin.show(message.id & 0x7fffffff,
+        message.title, message.body, _notificationDetails(),
         payload: message.payload);
   }
 

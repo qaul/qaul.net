@@ -204,9 +204,9 @@ void main() {
 
       resetSessionScopedState(container);
 
-      // `NotificationController.initialize()` assigns `late final` fields, so
-      // re-initializing the same instance for a second account throws. The
-      // reset must hand back new instances.
+      // `NotificationController.initialize()` runs once per instance and
+      // captures the signed-in account, so a second account needs new
+      // instances from the reset.
       expect(
         container.read(chatNotificationControllerProvider),
         isNot(same(before)),

@@ -11,6 +11,13 @@ class PublicNotificationController
 
   int _lastIndex = -1;
 
+  /// False until this account's feed has been seen once: what it holds then is
+  /// history, so it sets the starting index instead of being announced.
+  bool _hasBaseline = false;
+
+  /// Loaded by [initialize], kept for the first tab that asks.
+  PaginatedPosts? _firstPage;
+
   final _log = Logger('PublicNotificationController');
 
   @override
@@ -26,29 +33,39 @@ class PublicNotificationController
       get strategy => MapEntry(feedMessageStoreProvider, execute);
 
   @override
-  Future<void> initialize() async {
-    await super.initialize();
-    await _loadFirstPage();
+  Future<void> restoreCache() async {
+    _hasBaseline = preferences.containsKey(cacheKey);
+    _lastIndex = _hasBaseline ? preferences.getInt(cacheKey)! : -1;
+  }
+
+  @override
+  Future<void> afterListening() async {
+    _firstPage = await _loadFirstPage();
+    _log.config('Initialized:\n\t· Last Post Index: $_lastIndex');
   }
 
   Future<PaginatedPosts?> initializeWithFirstPage() async {
-    await super.initialize();
-    return _loadFirstPage();
+    await initialize();
+    final firstPage = _firstPage;
+    _firstPage = null;
+    return firstPage ?? _loadFirstPage();
   }
 
   Future<PaginatedPosts?> _loadFirstPage() async {
-    if (preferences.containsKey(cacheKey)) {
-      _lastIndex = preferences.getInt(cacheKey)!;
-    }
-
     final result = await ref
         .read(qaulWorkerProvider)
         .requestPublicMessages(offset: 0, limit: 50);
     if (result != null) {
+      if (!_hasBaseline) _adoptBaseline(result.posts.map((p) => p.index));
       await ref.read(feedMessageStoreProvider.notifier).applyPaginatedPosts(result);
     }
-    _log.config('Initialized:\n\t· Last Post Index: $_lastIndex');
     return result;
+  }
+
+  void _adoptBaseline(Iterable<int?> indexes) {
+    _hasBaseline = true;
+    _lastIndex = indexes.fold(_lastIndex, (last, i) => max(last, i ?? 0));
+    updatePersistentCachedData();
   }
 
   @override
@@ -59,6 +76,11 @@ class PublicNotificationController
   // ***************************************************************************
   @override
   Iterable<FeedMessage> entriesToBeProcessed(List<FeedMessage> values) {
+    if (!_hasBaseline) {
+      // The first page failed to load, so this is the first sight of the feed.
+      if (values.isNotEmpty) _adoptBaseline(values.map((f) => f.index));
+      return [];
+    }
     var newPosts = values.where((f) => (f.index ?? 1) > _lastIndex).toList();
     if (UserPrefsHelper.instance.notifyOnlyForVerifiedUsers) {
       final verifiedIds = ref

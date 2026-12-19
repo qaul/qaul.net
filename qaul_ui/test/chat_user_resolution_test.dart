@@ -53,6 +53,12 @@ class _NoopChatNotificationController implements ChatNotificationController {
   TabType get currentVisibleHomeTab => TabType.chat;
 
   @override
+  Future<void> restoreCache() async {}
+
+  @override
+  Future<void> afterListening() async {}
+
+  @override
   User get localUser =>
       User(name: 'noop', id: Uint8List.fromList('noop'.codeUnits));
 
