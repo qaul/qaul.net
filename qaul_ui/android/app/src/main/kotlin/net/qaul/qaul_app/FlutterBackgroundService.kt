@@ -72,7 +72,8 @@ class FlutterBackgroundService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        return START_STICKY
+        // Only the activity starts libqaul, so a service restarted on its own has nothing to keep alive.
+        return START_NOT_STICKY
     }
 
     override fun onTaskRemoved(rootIntent: Intent) {

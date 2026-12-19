@@ -20,6 +20,11 @@ class NavigationHelper {
   static const support = '/support';
   static const fileHistory = '/fileHistory';
 
+  /// Clears the stack rather than replacing the top route: auth screens are
+  /// pushed over the landing page, and back from home must not reveal it.
+  static void enterHome(BuildContext context) =>
+      Navigator.pushNamedAndRemoveUntil(context, home, (_) => false);
+
   static Route<T> _buildRoute<T>(
     final RouteSettings settings,
     final WidgetBuilder page,
