@@ -30,6 +30,7 @@ use crate::utilities::filelogger::FileLoggerState;
 // crate modules
 pub mod api;
 pub mod connections;
+pub mod metrics;
 pub mod node;
 pub mod router;
 pub mod router_v2;
@@ -99,6 +100,8 @@ pub struct QaulState {
     pub default_configs: BTreeMap<String, String>,
     /// Whether the instance has finished initializing (event loop started).
     pub initialized: AtomicBool,
+    /// Node metrics (counters and histograms, reset on restart)
+    pub metrics: metrics::MetricsState,
 }
 
 /// Per-request RPC context threaded through the generated `dispatch::<S, T>`.
@@ -172,6 +175,7 @@ impl QaulState {
             filelogger: FileLoggerState::new(),
             default_configs: BTreeMap::new(),
             initialized: AtomicBool::new(false),
+            metrics: metrics::MetricsState::new(),
         }
     }
 
@@ -202,6 +206,7 @@ impl QaulState {
             filelogger: FileLoggerState::new(),
             default_configs,
             initialized: AtomicBool::new(false),
+            metrics: metrics::MetricsState::new(),
         }
     }
 }
@@ -374,6 +379,19 @@ impl Libqaul {
             *qaul_state.router_v2.write().unwrap() = Some(Arc::clone(&router_v2_handle.state));
 
             router_v2_rx = Some(router_v2_handle.rx);
+        }
+
+        // metrics: an explicit config choice wins, otherwise the
+        // client's startup default decides (off when not given)
+        {
+            let config = storage::configuration::Configuration::get(&qaul_state);
+            let client_default = qaul_state
+                .default_configs
+                .get("metrics")
+                .is_some_and(|v| v == "true");
+            qaul_state
+                .metrics
+                .set_enabled(config.metrics.enabled.unwrap_or(client_default));
         }
 
         // Bring back the sessions of accounts that were left logged in
@@ -1104,7 +1122,7 @@ impl Libqaul {
                                 received_from: neighbour_id,
                                 data,
                             };
-                            Messaging::received(&*self.state, message);
+                            Messaging::received(&*self.state, message, ConnectionModule::Local);
                         }
                         ConnectionModule::None => {}
                     }
