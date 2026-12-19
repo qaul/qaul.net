@@ -41,7 +41,7 @@ class AccountManagementCoordinator {
     final path = picked?.files.single.path;
     if (path == null || !context.mounted) return;
 
-    await _runWithProgress(context, () async {
+    final succeeded = await _runWithProgress<bool>(context, () async {
       final worker = ref.read(qaulWorkerProvider);
       final restored = await ref.read(qaulWorkerProvider).restoreAccount(path);
       if (restored == null) throw const RpcRequestException('Restore failed');
@@ -65,9 +65,11 @@ class AccountManagementCoordinator {
 
       final loggedIn = await worker.loginLocalAccount(restoredAccount);
       if (!loggedIn) throw const RpcRequestException('Restore login failed');
+      return true;
     });
-    if (!context.mounted) return;
-    Navigator.pushReplacementNamed(context, NavigationHelper.home);
+    // A failed restore has already reported its error and stays on this screen.
+    if (!context.mounted || succeeded != true) return;
+    NavigationHelper.enterHome(context);
   }
 
   static Future<void> showLoginFlow(BuildContext context, WidgetRef ref) async {
@@ -119,7 +121,7 @@ class AccountManagementCoordinator {
     );
     if (!context.mounted || loggedIn != true) return;
 
-    Navigator.pushReplacementNamed(context, NavigationHelper.home);
+    NavigationHelper.enterHome(context);
   }
 
   static Future<void> showExportFlow(

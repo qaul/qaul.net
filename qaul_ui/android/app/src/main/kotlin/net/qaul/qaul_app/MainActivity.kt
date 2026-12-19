@@ -49,6 +49,7 @@ class MainActivity : FlutterActivity() {
         const val STORAGE_PERMISSION_REQ_CODE = 116
 
         lateinit var permissionHandler: PermissionHandler
+        private var libqaulStarted = false
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -62,6 +63,9 @@ class MainActivity : FlutterActivity() {
             requestNotificationPermissionThenStartService()
         }
     }
+
+    // Root back backgrounds the app: finishing would discard the flutter engine while the node keeps running.
+    override fun popSystemNavigator(): Boolean = moveTaskToBack(true)
 
     override fun configureFlutterEngine(@NonNull FlutterEngine: FlutterEngine) {
         super.configureFlutterEngine(FlutterEngine)
@@ -360,6 +364,10 @@ class MainActivity : FlutterActivity() {
 
     /// start libqaul
     private fun startLibqaul() {
+        // libqaul outlives the activity, and a second start in the same process aborts it.
+        if (libqaulStarted) return
+        libqaulStarted = true
+
         // get path to storage directory
         val storagePath = context.filesDir.absolutePath
 

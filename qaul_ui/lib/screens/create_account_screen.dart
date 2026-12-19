@@ -180,7 +180,7 @@ class CreateAccountScreen extends HookConsumerWidget {
     loading.value = false;
 
     if (createdUser != null) {
-      Navigator.pushReplacementNamed(context, NavigationHelper.home);
+      NavigationHelper.enterHome(context);
       return;
     }
 
