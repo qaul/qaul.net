@@ -12,6 +12,8 @@ class _ChatState extends _BaseTabState<_Chat> {
   static const _pageSize = ChatRoomsStore.defaultPageSize;
   late final ScrollController _scrollController;
   bool _isLoadingMore = false;
+  bool _isSearchOpen = false;
+  bool _hasScrolled = false;
   bool _hasLoadedFirstPage = false;
   bool _hasMoreChatRooms = true;
   bool _hasMoreInvites = true;
@@ -37,6 +39,9 @@ class _ChatState extends _BaseTabState<_Chat> {
   }
 
   void _onScroll() {
+    final scrolled = _scrollController.offset > 0;
+    if (_hasScrolled != scrolled) setState(() => _hasScrolled = scrolled);
+    if (_isSearchOpen && !ref.read(chatRoomsSearchProvider).isActive) return;
     if (_scrollController.position.pixels <
         _scrollController.position.maxScrollExtent * 0.8) {
       return;
@@ -178,10 +183,10 @@ class _ChatState extends _BaseTabState<_Chat> {
     final filteredRooms = chatRooms
         .where((m) => !blockedIds.contains(m.conversationId))
         .toList();
-    final displayRooms = roomSearch.isActive
-        ? roomSearch.results
+    final displayRooms = _isSearchOpen
+        ? (roomSearch.isActive ? roomSearch.results : <ChatRoom>[])
         : filteredRooms;
-    final showInvites = !roomSearch.isActive;
+    final showInvites = !_isSearchOpen;
     final listItemCount =
         (showInvites ? groupInvites.length : 0) + displayRooms.length;
     final isListLoading =
@@ -233,18 +238,11 @@ class _ChatState extends _BaseTabState<_Chat> {
             isLoading: isListLoading,
             child: ChatRoomList(
               scrollController: _scrollController,
-              searchHint: l10n.searchChat,
-              searchController: searchController,
-              onQueryChanged: ref
-                  .read(chatRoomsSearchProvider.notifier)
-                  .setQuery,
-              onClear: () {
-                searchController.clear();
-                ref.read(chatRoomsSearchProvider.notifier).clear();
-              },
               onRefresh: _refreshChatsAndInvites,
               isEmpty: listItemCount == 0,
-              emptyMessage: l10n.emptyChatsList,
+              emptyMessage: _isSearchOpen && !roomSearch.isActive
+                  ? null
+                  : l10n.emptyChatsList,
               itemCount: listItemCount,
               itemBuilder: (_, i) {
                 final theme = Theme.of(context).textTheme;
@@ -277,8 +275,8 @@ class _ChatState extends _BaseTabState<_Chat> {
                                   ),
                                 ),
                           style: QaulTypography.listMeta.copyWith(
-                          color: theme.bodySmall!.color,
-                        ),
+                            color: theme.bodySmall!.color,
+                          ),
                         ),
                         const Icon(Icons.chevron_right),
                       ],
@@ -344,12 +342,41 @@ class _ChatState extends _BaseTabState<_Chat> {
       context,
       title: l10n.chatNavButtonTooltip,
       showBackButton: false,
+      searchTooltip: l10n.searchChat,
+      showShadow:
+          !_isSearchOpen ||
+          _hasScrolled ||
+          Theme.of(context).brightness == Brightness.dark,
+      onSearchPressed: () {
+        setState(() {
+          _isSearchOpen = !_isSearchOpen;
+          _hasScrolled = false;
+        });
+        if (_scrollController.hasClients) _scrollController.jumpTo(0);
+        if (!_isSearchOpen) {
+          searchController.clear();
+          chatRoomsSearch.clear();
+          FocusScope.of(context).unfocus();
+        }
+      },
+    );
+    final searchAndList = Column(
+      children: [
+        if (_isSearchOpen)
+          QaulSimpleSearchField(
+            controller: searchController,
+            hintText: l10n.searchChat,
+            autofocus: true,
+            onChanged: chatRoomsSearch.setQuery,
+          ),
+        Expanded(child: chatRoomsListView),
+      ],
     );
 
     return ResponsiveLayout(
       mobileBody: Scaffold(
         appBar: chatListHeader,
-        body: chatRoomsListView,
+        body: searchAndList,
         floatingActionButton: createChatButton,
         floatingActionButtonLocation: qaulFabLocation,
       ),
@@ -361,7 +388,7 @@ class _ChatState extends _BaseTabState<_Chat> {
           appBar: chatListHeader,
           body: Stack(
             children: [
-              chatRoomsListView,
+              searchAndList,
               Positioned.directional(
                 textDirection: Directionality.of(context),
                 end: 0,
@@ -470,9 +497,9 @@ class _ChatState extends _BaseTabState<_Chat> {
         return Text(
           l10n.unknown,
           style: QaulTypography.listPreview.copyWith(
-          color: theme.bodyLarge!.color,
-          fontStyle: FontStyle.italic,
-        ),
+            color: theme.bodyLarge!.color,
+            fontStyle: FontStyle.italic,
+          ),
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
         );

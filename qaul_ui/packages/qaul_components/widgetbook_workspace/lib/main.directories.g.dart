@@ -54,6 +54,8 @@ import 'package:qaul_components_widgetbook/use_cases/design_components/shell/qau
     as _qaul_components_widgetbook_use_cases_design_components_shell_qaul_fab;
 import 'package:qaul_components_widgetbook/use_cases/design_components/shell/qaul_navbar.dart'
     as _qaul_components_widgetbook_use_cases_design_components_shell_qaul_navbar;
+import 'package:qaul_components_widgetbook/use_cases/design_components/shell/simple_search.dart'
+    as _qaul_components_widgetbook_use_cases_design_components_shell_simple_search;
 import 'package:qaul_components_widgetbook/use_cases/design_components/users/qaul_avatar.dart'
     as _qaul_components_widgetbook_use_cases_design_components_users_qaul_avatar;
 import 'package:widgetbook/widgetbook.dart' as _widgetbook;
@@ -644,6 +646,23 @@ final directories = <_widgetbook.WidgetbookNode>[
                 builder:
                     _qaul_components_widgetbook_use_cases_design_components_shell_qaul_navbar
                         .buildNavBarVerticalUseCase,
+              ),
+            ],
+          ),
+          _widgetbook.WidgetbookComponent(
+            name: 'SimpleSearchStory',
+            useCases: [
+              _widgetbook.WidgetbookUseCase(
+                name: 'Interactive',
+                builder:
+                    _qaul_components_widgetbook_use_cases_design_components_shell_simple_search
+                        .simpleSearchInteractive,
+              ),
+              _widgetbook.WidgetbookUseCase(
+                name: 'Search results',
+                builder:
+                    _qaul_components_widgetbook_use_cases_design_components_shell_simple_search
+                        .simpleSearchResults,
               ),
             ],
           ),
