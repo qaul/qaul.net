@@ -319,6 +319,12 @@ class NullChatNotificationController implements ChatNotificationController {
   TabType get currentVisibleHomeTab => throw UnimplementedError();
 
   @override
+  Future<void> restoreCache() async {}
+
+  @override
+  Future<void> afterListening() async {}
+
+  @override
   Iterable<ChatRoom> entriesToBeProcessed(List<ChatRoom> values) {
     throw UnimplementedError();
   }

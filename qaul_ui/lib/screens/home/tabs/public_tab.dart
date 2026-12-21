@@ -173,45 +173,41 @@ class _PublicTabViewState extends ConsumerState<_PublicTabView> {
         heroTag: 'publicTabFAB',
         tooltip: l10n.createPublicPostTooltip,
       ),
-      body: CronTaskDecorator(
-        schedule: const Duration(milliseconds: 2500),
-        callback: () async => await _refreshPublic(),
-        child: RefreshIndicator(
-          onRefresh: () async => await _refreshPublic(),
-          child: LoadingDecorator(
-            isLoading: isInitialContentLoading || _isLoadingMore,
-            backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-            child: EmptyStateTextDecorator(
-              l10n.emptyPublicList,
-              isEmpty: !isInitialContentLoading && messages.isEmpty,
-              child: ListView.separated(
-                controller: _scrollController,
-                physics: const AlwaysScrollableScrollPhysics(),
-                itemCount: messages.length,
-                separatorBuilder: (_, _) => const Divider(height: 12.0),
-                itemBuilder: (_, i) {
-                  final msg = messages[i];
-                  var theme = Theme.of(context).textTheme;
-                  return QaulListTile.user(
-                    msg.author,
-                    useUserColorOnName: true,
-                    isContentSelectable: true,
-                    content: Text(
-                      msg.content ?? '',
-                      style: QaulTypography.feedBody.copyWith(
-                        color: theme.bodyLarge!.color,
-                      ),
+      body: RefreshIndicator(
+        onRefresh: () async => await _refreshPublic(),
+        child: LoadingDecorator(
+          isLoading: isInitialContentLoading || _isLoadingMore,
+          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+          child: EmptyStateTextDecorator(
+            l10n.emptyPublicList,
+            isEmpty: !isInitialContentLoading && messages.isEmpty,
+            child: ListView.separated(
+              controller: _scrollController,
+              physics: const AlwaysScrollableScrollPhysics(),
+              itemCount: messages.length,
+              separatorBuilder: (_, _) => const Divider(height: 12.0),
+              itemBuilder: (_, i) {
+                final msg = messages[i];
+                var theme = Theme.of(context).textTheme;
+                return QaulListTile.user(
+                  msg.author,
+                  useUserColorOnName: true,
+                  isContentSelectable: true,
+                  content: Text(
+                    msg.content ?? '',
+                    style: QaulTypography.feedBody.copyWith(
+                      color: theme.bodyLarge!.color,
                     ),
-                    trailingMetadata: Text(
-                      msg.sentTimestamp,
-                      style: QaulTypography.listMeta.copyWith(
-                        color: theme.bodySmall!.color,
-                      ),
+                  ),
+                  trailingMetadata: Text(
+                    msg.sentTimestamp,
+                    style: QaulTypography.listMeta.copyWith(
+                      color: theme.bodySmall!.color,
                     ),
-                    nameTapRoutesToDetailsScreen: true,
-                  );
-                },
-              ),
+                  ),
+                  nameTapRoutesToDetailsScreen: true,
+                );
+              },
             ),
           ),
         ),

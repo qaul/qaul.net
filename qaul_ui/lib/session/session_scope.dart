@@ -46,10 +46,13 @@ final sessionScopedProviders = <ProviderOrFamily>[
   feedMessageStoreProvider,
 
   // Notifications. These hold the previous account's unread caches and capture
-  // `defaultUserProvider` in a `late final` at `initialize()` time, so they must
-  // be replaced rather than re-initialized.
+  // `defaultUserProvider` at `initialize()` time, so they must be replaced
+  // rather than re-initialized.
   chatNotificationControllerProvider,
   publicNotificationControllerProvider,
+
+  // Polls on behalf of one account; `main.dart` starts the next session's.
+  sessionPollerProvider,
 
   // Navigation state, so a new session always lands on the default tab.
   homeScreenControllerProvider,

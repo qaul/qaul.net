@@ -25,9 +25,8 @@ class ChatNotificationController extends NotificationController<List<ChatRoom>>
   get strategy => MapEntry(chatRoomsProvider, execute);
 
   @override
-  Future<void> initialize() async {
-    await super.initialize();
-    ref.listen(groupInvitesProvider, _processNewGroupInvite);
+  Future<void> restoreCache() async {
+    _chats.clear();
     if (preferences.containsKey(cacheKey)) {
       _chats.addAll(
         preferences.getStringList(cacheKey)!.map((e) {
@@ -35,6 +34,11 @@ class ChatNotificationController extends NotificationController<List<ChatRoom>>
         }),
       );
     }
+  }
+
+  @override
+  Future<void> afterListening() async {
+    ref.listen(groupInvitesProvider, _processNewGroupInvite);
     await ref.read(chatRoomsStoreProvider.notifier).refreshChatRooms();
     _log.config(
       'Initialized:\n\t· User: ${localUser.name}\n\t· Cached chats: $_chats',
@@ -67,23 +71,26 @@ class ChatNotificationController extends NotificationController<List<ChatRoom>>
   // ***************************************************************************
   @override
   Iterable<ChatRoom> entriesToBeProcessed(List<ChatRoom> values) {
-    // Sync cache for rooms where messages were read (unreadCount decreased),
-    // so future increases are correctly detected as new messages.
+    // A room has news when its unread count grew past what was last
+    // announced. Otherwise only the cache is updated: for a count that dropped
+    // (messages were read), so a later increase is detected, and for a room
+    // first seen with nothing unread, so a session starting from an empty
+    // cache does not announce every existing chat.
     var cacheUpdated = false;
-    for (final room in values.where(_localCacheContains)) {
-      final cached = _chats.firstWhereOrNull(
-        (c) => c.roomIdBase58 == room.idBase58,
-      );
-      if (cached != null && room.unreadCount < cached.unreadCount) {
+    var newMessages = <ChatRoom>[];
+    for (final room in values) {
+      final announced = _chats
+          .firstWhereOrNull((c) => c.roomIdBase58 == room.idBase58)
+          ?.unreadCount;
+      if (room.unreadCount > (announced ?? 0)) {
+        newMessages.add(room);
+      } else if (announced == null || room.unreadCount < announced) {
         _updateLocalCachedChatWith(room);
         cacheUpdated = true;
       }
     }
     if (cacheUpdated) updatePersistentCachedData();
 
-    var newMessages = List<ChatRoom>.from(
-      values.where((room) => !_localCacheContains(room)),
-    )..addAll(values.where(_localCacheContains).where(_hasNewMessage));
     if (UserPrefsHelper.instance.notifyOnlyForVerifiedUsers) {
       final verifiedIds = ref
           .read(usersStoreProvider)
@@ -99,15 +106,6 @@ class ChatNotificationController extends NotificationController<List<ChatRoom>>
     }
     _log.fine('Chat Rooms updated. New ones are: $newMessages');
     return newMessages;
-  }
-
-  bool _localCacheContains(ChatRoom r1) =>
-      !_chats.indexWhere((r2) => r2.roomIdBase58 == r1.idBase58).isNegative;
-
-  bool _hasNewMessage(ChatRoom r1) {
-    final r2 = _chats.firstWhereOrNull((r2) => r2.roomIdBase58 == r1.idBase58);
-    if (r2 == null) return false;
-    return r2.unreadCount < r1.unreadCount;
   }
 
   @override

@@ -13,6 +13,7 @@ import 'coordinators/email_logging_coordinator/email_logging_coordinator.dart';
 import 'force_update.dart';
 import 'helpers/user_prefs_helper.dart';
 import 'l10n/app_localizations.dart';
+import 'providers/providers.dart';
 import 'qaul_app.dart';
 import 'session/session_scope.dart';
 import 'stores/stores.dart';
@@ -90,11 +91,11 @@ class _CustomProviderScopeState extends State<_CustomProviderScope>
     WidgetsBinding.instance.addObserver(this);
     // The single session boundary: it discards the outgoing account's state and
     // then brings polling in line with the incoming one. A session reset takes
-    // UsersStore's polling timer down with it, so polling has to be restarted
-    // per session rather than once at startup.
+    // the polling timers down with it, so polling has to be restarted per
+    // session rather than once at startup.
     _sessionSubscription = listenForSessionChanges(
       _container,
-      onSessionChanged: (_) => _syncOnlinePolling(),
+      onSessionChanged: (_) => _syncPolling(),
     );
   }
 
@@ -102,8 +103,8 @@ class _CustomProviderScopeState extends State<_CustomProviderScope>
   void dispose() {
     _sessionSubscription?.close();
     WidgetsBinding.instance.removeObserver(this);
-    // Disposing the globally self managed container. UsersStore cancels its
-    // polling timer from `ref.onDispose`.
+    // Disposing the globally self managed container. UsersStore and
+    // SessionPoller cancel their timers from `ref.onDispose`.
     _container.dispose();
     super.dispose();
   }
@@ -111,15 +112,25 @@ class _CustomProviderScopeState extends State<_CustomProviderScope>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _resumed = state == AppLifecycleState.resumed;
-    _syncOnlinePolling();
+    _syncPolling();
   }
 
   /// Polling is a function of two inputs — a foregrounded app and a signed-in
   /// account — evaluated in one place so the two triggers cannot disagree.
-  void _syncOnlinePolling() {
-    final shouldPoll = _resumed && _container.read(sessionKeyProvider) != null;
+  void _syncPolling() {
+    final signedIn = _container.read(sessionKeyProvider) != null;
+
+    // Who is online only matters while someone is looking.
     final store = _container.read(usersStoreProvider.notifier);
-    shouldPoll ? store.startOnlinePolling() : store.stopOnlinePolling();
+    signedIn && _resumed
+        ? store.startOnlinePolling()
+        : store.stopOnlinePolling();
+
+    // Chats and the public feed are polled in the background too, to raise
+    // notifications. Signing out drops the poller with the session state.
+    if (signedIn) {
+      _container.read(sessionPollerProvider).start(foreground: _resumed);
+    }
   }
 
   @override
