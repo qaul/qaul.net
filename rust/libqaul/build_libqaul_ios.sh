@@ -4,7 +4,7 @@
 # and copy the binaries automatically to the ios location.
 
 # Build universel binary for ios
-cargo lipo --release
+cargo lipo --release --features ble
 
 # copy library and header file to ios
 #cp ../include/libqaul.h ../../flutter/ios/
