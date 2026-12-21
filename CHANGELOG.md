@@ -5,8 +5,39 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.0 Release Candidate 10] Unreleased
 
-## [2.0.0 Release Candidate 8] Unreleased
+Added
+
+- Bluetooth transport for iOS & Linux
+
+Changed
+
+- Upgraded UI towards new layout
+- upgraded libp2p library to 0.57.1
+- upgraded many system libraries
+
+Fixed
+
+- Many UI inconsistencies
+- problem where people were able to press backwards until login screen
+
+## [2.0.0 Release Candidate 9] 2026-10-12
+
+Added
+
+- Chat messenger functionality: Copy, Forward, Share, Info, Safe
+- Storage setting configuration
+
+Fixed
+
+- LAN & Internet enable/disable functionality
+- Small Bluetooth bugs in Android
+- fixed updated user propagation over 1 hop
+- fixed possible data-base corruption 
+- fixed chat notifications
+
+## [2.0.0 Release Candidate 8] 2026-08-30
 
 Added
 
@@ -40,7 +71,6 @@ Changed
 Fixed
 
 - Persist UI authentication sessions between restarts
-- 
 - Emoji avatar support
 - qauld-ctl help inconsistency
 

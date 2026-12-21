@@ -3,7 +3,7 @@ description: qaul - Internet Independent Wireless Mesh Communication App
 
 publish_to: "none"
 
-version: 2.0.0-rc.9+1811
+version: 2.0.0-rc.10+2062
 
 environment:
   sdk: ">=3.9.0 <4.0.0"
