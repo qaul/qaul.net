@@ -418,7 +418,7 @@ class _ChatState extends _BaseTabState<_Chat> {
     } else if (message is FileShareContent) {
       return Text(
         '${message.fileName} · ${fileSize(message.size)}',
-        maxLines: 2,
+        maxLines: 1,
         style: QaulTypography.listPreview.copyWith(
           color: theme.bodyLarge!.color,
           fontStyle: FontStyle.italic,
