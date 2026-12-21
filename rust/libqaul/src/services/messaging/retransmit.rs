@@ -94,7 +94,7 @@ impl MessagingRetransmit {
                 if let Some(_hc) = online_users.get(qaul_id) {
                     let mut timeout: u64 = 0;
                     if unconfirmed_message.scheduled {
-                        timeout = 20 * 1000;
+                        timeout = 60 * 1000; //large multi-hop BLE transfers can take longer than 20s to be confirmed
                     }
 
                     //check if expired timeout
