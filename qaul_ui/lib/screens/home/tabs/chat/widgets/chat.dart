@@ -298,10 +298,17 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
 
   User? _directChatPeer(ChatRoom forRoom) {
     if (resolveChatRenderMode(forRoom) == ChatRenderMode.group) return null;
-    if (otherUser != null) return otherUser;
-    return ref
-        .read(usersStoreProvider.notifier)
-        .otherUserInDirectRoom(forRoom, user);
+    final users = ref.watch(usersStoreProvider);
+    final peer =
+        otherUser ??
+        forRoom.members.firstWhereOrNull(
+          (member) => member.idBase58 != user.idBase58,
+        );
+    if (peer == null) return null;
+    return users.firstWhereOrNull(
+          (candidate) => candidate.idBase58 == peer.idBase58,
+        ) ??
+        peer;
   }
 
   final Map<String, String> _overflowMenuOptions = {};
