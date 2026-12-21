@@ -308,7 +308,9 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('chat-footer-send')));
     await tester.pump();
 
-    expect(StubLibqaulWorker.sentFiles, [(path: file.path, description: '')]);
+    expect(StubLibqaulWorker.sentFiles, [
+      (path: file.path, description: ''),
+    ]);
     expect(find.byKey(const ValueKey('chat-footer-preview')), findsNothing);
   });
 
@@ -1497,100 +1499,99 @@ void main() {
   });
 
   for (final action in ['Share', 'Save']) {
-    testWidgets('${action == 'Share' ? 'shares' : 'saves'} attachments from '
-        'the long-press menu', (tester) async {
-      final messageShareService = FakeMessageShareService();
-      await pumpChatScreen(
-        tester,
-        buildDirectChat(),
-        otherUser: otherUser,
-        messageShareService: messageShareService,
+  testWidgets('${action == 'Share' ? 'shares' : 'saves'} attachments from '
+      'the long-press menu', (tester) async {
+    final messageShareService = FakeMessageShareService();
+    await pumpChatScreen(
+      tester,
+      buildDirectChat(),
+      otherUser: otherUser,
+      messageShareService: messageShareService,
+    );
+
+    final chat = tester.widget<chat_ui.Chat>(find.byType(chat_ui.Chat));
+    final attachmentMessages = <types.Message>[
+      types.FileMessage(
+        id: 'file',
+        author: types.User(id: otherUser.idBase58),
+        name: 'document.pdf',
+        size: 1,
+        uri: '/tmp/document.pdf',
+      ),
+      types.ImageMessage(
+        id: 'image',
+        author: types.User(id: otherUser.idBase58),
+        name: 'photo.jpg',
+        size: 1,
+        uri: '/tmp/photo.jpg',
+      ),
+      types.AudioMessage(
+        id: 'audio',
+        author: types.User(id: otherUser.idBase58),
+        duration: Duration.zero,
+        name: 'recording.mp3',
+        size: 1,
+        uri: '/tmp/recording.mp3',
+      ),
+      types.VideoMessage(
+        id: 'video',
+        author: types.User(id: otherUser.idBase58),
+        name: 'clip.mp4',
+        size: 1,
+        uri: '/tmp/clip.mp4',
+      ),
+    ];
+
+    if (isDesktop) {
+      chat.onMessageLongPress!(
+        tester.element(find.byType(chat_ui.Chat)),
+        attachmentMessages.first,
       );
+      await tester.pumpAndSettle();
+      expect(find.text('Share'), findsNothing);
+      return;
+    }
 
-      final chat = tester.widget<chat_ui.Chat>(find.byType(chat_ui.Chat));
-      final attachmentMessages = <types.Message>[
-        types.FileMessage(
-          id: 'file',
-          author: types.User(id: otherUser.idBase58),
-          name: 'document.pdf',
-          size: 1,
-          uri: '/tmp/document.pdf',
-        ),
-        types.ImageMessage(
-          id: 'image',
-          author: types.User(id: otherUser.idBase58),
-          name: 'photo.jpg',
-          size: 1,
-          uri: '/tmp/photo.jpg',
-        ),
-        types.AudioMessage(
-          id: 'audio',
-          author: types.User(id: otherUser.idBase58),
-          duration: Duration.zero,
-          name: 'recording.mp3',
-          size: 1,
-          uri: '/tmp/recording.mp3',
-        ),
-        types.VideoMessage(
-          id: 'video',
-          author: types.User(id: otherUser.idBase58),
-          name: 'clip.mp4',
-          size: 1,
-          uri: '/tmp/clip.mp4',
-        ),
-      ];
+    for (final message in attachmentMessages) {
+      chat.onMessageLongPress!(
+        tester.element(find.byType(chat_ui.Chat)),
+        message,
+      );
+      await tester.pumpAndSettle();
 
-      if (isDesktop) {
-        chat.onMessageLongPress!(
-          tester.element(find.byType(chat_ui.Chat)),
-          attachmentMessages.first,
+      expect(find.byType(ChatMessageContextMenu), findsOneWidget);
+      expect(find.text('Forward'), findsOneWidget);
+      expect(find.text('Save'), findsOneWidget);
+      expect(find.text('Share'), findsOneWidget);
+      expect(find.text('Copy'), findsOneWidget);
+      expect(find.text('Reply'), findsNothing);
+      expect(find.text('Edit'), findsNothing);
+      expect(find.text('Info'), findsNothing);
+      expect(find.text('Delete'), findsNothing);
+
+      final labels = ['Forward', 'Save', 'Share', 'Copy'];
+      for (var index = 1; index < labels.length; index++) {
+        expect(
+          tester.getTopLeft(find.text(labels[index])).dy,
+          greaterThan(tester.getTopLeft(find.text(labels[index - 1])).dy),
         );
-        await tester.pumpAndSettle();
-        expect(find.text('Share'), findsNothing);
-        return;
       }
 
-      for (final message in attachmentMessages) {
-        chat.onMessageLongPress!(
-          tester.element(find.byType(chat_ui.Chat)),
-          message,
-        );
-        await tester.pumpAndSettle();
+      await tester.tap(find.text(action));
+      await tester.pumpAndSettle();
+    }
 
-        expect(find.byType(ChatMessageContextMenu), findsOneWidget);
-        expect(find.text('Forward'), findsOneWidget);
-        expect(find.text('Save'), findsOneWidget);
-        expect(find.text('Share'), findsOneWidget);
-        expect(find.text('Copy'), findsOneWidget);
-        expect(find.text('Reply'), findsNothing);
-        expect(find.text('Edit'), findsNothing);
-        expect(find.text('Info'), findsNothing);
-        expect(find.text('Delete'), findsNothing);
-
-        final labels = ['Forward', 'Save', 'Share', 'Copy'];
-        for (var index = 1; index < labels.length; index++) {
-          expect(
-            tester.getTopLeft(find.text(labels[index])).dy,
-            greaterThan(tester.getTopLeft(find.text(labels[index - 1])).dy),
-          );
-        }
-
-        await tester.tap(find.text(action));
-        await tester.pumpAndSettle();
-      }
-
-      expect(
-        action == 'Share'
-            ? messageShareService.sharedFiles
-            : messageShareService.savedFiles,
-        [
-          (name: 'document.pdf', path: '/tmp/document.pdf'),
-          (name: 'photo.jpg', path: '/tmp/photo.jpg'),
-          (name: 'recording.mp3', path: '/tmp/recording.mp3'),
-          (name: 'clip.mp4', path: '/tmp/clip.mp4'),
-        ],
-      );
-    });
+    expect(
+      action == 'Share'
+          ? messageShareService.sharedFiles
+          : messageShareService.savedFiles,
+      [
+      (name: 'document.pdf', path: '/tmp/document.pdf'),
+      (name: 'photo.jpg', path: '/tmp/photo.jpg'),
+      (name: 'recording.mp3', path: '/tmp/recording.mp3'),
+      (name: 'clip.mp4', path: '/tmp/clip.mp4'),
+    ]);
+  });
   }
 
   Future<void> saveAttachment(
