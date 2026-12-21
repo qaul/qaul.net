@@ -347,6 +347,66 @@ void main() {
     expect(find.byKey(const ValueKey('chat-footer-preview')), findsNothing);
   });
 
+  for (final narrow in [false, true]) {
+    testWidgets('file overview truncates without overflow (narrow: $narrow)', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1200, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      const filename = 'A very long document name that will not fit.pdf';
+      TestChatRoomListNotifier.rooms = [
+        buildGroupChat().copyWith(
+          lastMessagePreview: const FileShareContent(
+            historyIndex: 0,
+            fileId: 'file',
+            fileName: filename,
+            size: 1024,
+            description: '',
+          ),
+        ),
+      ];
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            defaultUserProvider.overrideWith((_) => defaultUser),
+            chatNotificationControllerProvider.overrideWithValue(
+              NullChatNotificationController(),
+            ),
+            chatRoomsProvider.overrideWith(TestChatRoomListNotifier.new),
+            usersStoreProvider.overrideWith(TestUsersStore.new),
+            qaulWorkerProvider.overrideWith((ref) => StubLibqaulWorker(ref)),
+          ],
+          child: materialAppWithLocalizations(BaseTab.chat(key: chatKey)),
+        ),
+      );
+      await tester.pump();
+      await tester.drag(
+        find.byKey(const ValueKey('chat-sidebar-resize-handle')),
+        Offset(narrow ? -1000 : 1000, 0),
+      );
+      await tester.pump();
+      final preview = find.byWidgetPredicate(
+        (widget) =>
+            widget is Text && (widget.data?.endsWith(' · 1.00 KB') ?? false),
+      );
+      expect(preview, findsOneWidget);
+      final shown = tester.widget<Text>(preview).data!;
+      expect(shown, isNot(startsWith(filename)));
+      if (!narrow) {
+        // Only the name is shortened, keeping its extension.
+        expect(shown, contains('…'));
+        expect(shown, endsWith('.pdf · 1.00 KB'));
+      }
+      final paragraph = tester.renderObject<RenderParagraph>(
+        find.descendant(of: preview, matching: find.byType(RichText)).first,
+      );
+      expect(paragraph.didExceedMaxLines, isFalse);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   testWidgets('desktop chat sidebar resizes within window bounds', (
     tester,
   ) async {
