@@ -315,9 +315,19 @@ impl Search {
             return Ok(vec![]);
         }
 
-        // Normalize the query to match the TEXT tokenizer's lowercasing.
-        let query_lower = query.to_lowercase();
-        let words: Vec<&str> = query_lower.split_whitespace().collect();
+        // Analyze queries with the same tokenizer used to index TEXT fields. In
+        // particular, punctuation separates indexed terms, so splitting only on
+        // whitespace would search for terms that can never exist in the index.
+        let mut analyzer = searcher
+            .index()
+            .tokenizers()
+            .get("default")
+            .expect("the default TEXT tokenizer must be registered");
+        let mut stream = analyzer.token_stream(query);
+        let mut words = Vec::new();
+        while stream.advance() {
+            words.push(stream.token().text.clone());
+        }
 
         if words.is_empty() {
             return Ok(vec![]);
@@ -830,6 +840,44 @@ mod tests {
             regex_results.is_empty(),
             "regex capture group syntax should not match anything"
         );
+    }
+
+    #[test]
+    fn punctuation_in_queries_uses_the_index_tokenizer() {
+        for ranked in [false, true] {
+            let (mut search, _dir) = if ranked {
+                make_ranked_search()
+            } else {
+                make_search()
+            };
+            index_and_commit(
+                &mut search,
+                &[
+                    msg("hyphen", "QA-local-regression"),
+                    msg("underscore", "hello_world"),
+                    msg("unicode", "Olá-mundo"),
+                ],
+            );
+
+            for (query, expected) in [
+                ("QA-local", "hyphen"),
+                ("QA-local-regression", "hyphen"),
+                ("hello_world", "underscore"),
+                ("OLÁ-mundo", "unicode"),
+            ] {
+                let results: Vec<String> = search
+                    .search(query, None, |id| Some(id.to_string()))
+                    .expect("punctuated query should succeed");
+                assert!(
+                    results.iter().any(|id| id == expected),
+                    "{query}: {results:?}"
+                );
+            }
+            let punctuation_only: Vec<String> = search
+                .search("-_.", None, |id| Some(id.to_string()))
+                .expect("punctuation-only query should succeed");
+            assert!(punctuation_only.is_empty());
+        }
     }
 
     /// `index_many` with an empty slice should be a harmless no-op.
