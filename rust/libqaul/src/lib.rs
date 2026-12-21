@@ -915,9 +915,9 @@ impl Libqaul {
                             msg.message.clone(),
                         );
                     }
-                    if !matches!(msg.incoming_via, ConnectionModule::Ble1m) {
-                        Ble::send_feed_message(&*self.state, msg.topic, msg.message);
-                    }
+                    // Always forward over BLE, even when it came in over BLE: unlike LAN/Internet flood,
+                    // skipping it stopped posts after one hop. The feed stores seen check prior to flooding prevents duplicates/looping.
+                    Ble::send_feed_message(&*self.state, msg.topic, msg.message);
                 }
             }
             EventType::FeedRequest => {
