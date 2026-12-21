@@ -347,6 +347,69 @@ void main() {
     expect(find.byKey(const ValueKey('chat-footer-preview')), findsNothing);
   });
 
+  for (final narrow in [false, true]) {
+    testWidgets('file overview truncates without overflow (narrow: $narrow)', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1200, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      const filename = 'A very long document name that will not fit.pdf';
+      TestChatRoomListNotifier.rooms = [
+        buildGroupChat().copyWith(
+          lastMessagePreview: const FileShareContent(
+            historyIndex: 0,
+            fileId: 'file',
+            fileName: filename,
+            size: 1024,
+            description: '',
+          ),
+        ),
+      ];
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            defaultUserProvider.overrideWith((_) => defaultUser),
+            chatNotificationControllerProvider.overrideWithValue(
+              NullChatNotificationController(),
+            ),
+            chatRoomsProvider.overrideWith(TestChatRoomListNotifier.new),
+            usersStoreProvider.overrideWith(TestUsersStore.new),
+            qaulWorkerProvider.overrideWith((ref) => StubLibqaulWorker(ref)),
+          ],
+          child: materialAppWithLocalizations(BaseTab.chat(key: chatKey)),
+        ),
+      );
+      await tester.pump();
+      if (narrow) {
+        await tester.drag(
+          find.byKey(const ValueKey('chat-sidebar-resize-handle')),
+          const Offset(-1000, 0),
+        );
+        await tester.pump();
+      }
+      final preview = find.byWidgetPredicate(
+        (widget) =>
+            widget is Text && (widget.data?.startsWith(filename) ?? false),
+      );
+      expect(preview, findsOneWidget);
+      final text = tester.widget<Text>(preview);
+      expect(text.maxLines, 1);
+      expect(text.overflow, TextOverflow.ellipsis);
+      expect(
+        tester.getSize(find.byKey(const ValueKey('chat-list-sidebar'))).width,
+        narrow ? 240 : 300,
+      );
+      final paragraph = tester.renderObject<RenderParagraph>(
+        find.descendant(of: preview, matching: find.byType(RichText)).first,
+      );
+      expect(paragraph.didExceedMaxLines, isTrue);
+      expect(tester.getSize(preview).width, greaterThan(0));
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   testWidgets('desktop chat sidebar resizes within window bounds', (
     tester,
   ) async {
