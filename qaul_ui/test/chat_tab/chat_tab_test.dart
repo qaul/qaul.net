@@ -382,30 +382,27 @@ void main() {
         ),
       );
       await tester.pump();
-      if (narrow) {
-        await tester.drag(
-          find.byKey(const ValueKey('chat-sidebar-resize-handle')),
-          const Offset(-1000, 0),
-        );
-        await tester.pump();
-      }
+      await tester.drag(
+        find.byKey(const ValueKey('chat-sidebar-resize-handle')),
+        Offset(narrow ? -1000 : 1000, 0),
+      );
+      await tester.pump();
       final preview = find.byWidgetPredicate(
         (widget) =>
-            widget is Text && (widget.data?.startsWith(filename) ?? false),
+            widget is Text && (widget.data?.endsWith(' · 1.00 KB') ?? false),
       );
       expect(preview, findsOneWidget);
-      final text = tester.widget<Text>(preview);
-      expect(text.maxLines, 1);
-      expect(text.overflow, TextOverflow.ellipsis);
-      expect(
-        tester.getSize(find.byKey(const ValueKey('chat-list-sidebar'))).width,
-        narrow ? 240 : 300,
-      );
+      final shown = tester.widget<Text>(preview).data!;
+      expect(shown, isNot(startsWith(filename)));
+      if (!narrow) {
+        // Only the name is shortened, keeping its extension.
+        expect(shown, contains('…'));
+        expect(shown, endsWith('.pdf · 1.00 KB'));
+      }
       final paragraph = tester.renderObject<RenderParagraph>(
         find.descendant(of: preview, matching: find.byType(RichText)).first,
       );
-      expect(paragraph.didExceedMaxLines, isTrue);
-      expect(tester.getSize(preview).width, greaterThan(0));
+      expect(paragraph.didExceedMaxLines, isFalse);
       expect(tester.takeException(), isNull);
     });
   }

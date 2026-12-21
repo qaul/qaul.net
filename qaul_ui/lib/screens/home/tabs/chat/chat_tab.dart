@@ -416,14 +416,42 @@ class _ChatState extends _BaseTabState<_Chat> {
     } else if (message is GroupEventContent) {
       return _contentFromGroupEvent(message, theme, room: room, l10n: l10n);
     } else if (message is FileShareContent) {
-      return Text(
-        '${message.fileName} · ${fileSize(message.size)}',
-        maxLines: 1,
-        style: QaulTypography.listPreview.copyWith(
-          color: theme.bodyLarge!.color,
-          fontStyle: FontStyle.italic,
-        ),
-        overflow: TextOverflow.ellipsis,
+      final style = QaulTypography.listPreview.copyWith(
+        color: theme.bodyLarge!.color,
+        fontStyle: FontStyle.italic,
+      );
+      final suffix = ' · ${fileSize(message.size)}';
+      // Only the name shrinks (middle ellipsis keeping the extension), so the
+      // size stays visible; it is clipped only when it alone does not fit.
+      return LayoutBuilder(
+        builder: (context, constraints) {
+          final textScaler = MediaQuery.textScalerOf(context);
+          final textDirection = Directionality.of(context);
+          final suffixPainter = TextPainter(
+            text: TextSpan(text: suffix, style: style),
+            textScaler: textScaler,
+            textDirection: textDirection,
+            maxLines: 1,
+          )..layout();
+          final suffixWidth = suffixPainter.width;
+          suffixPainter.dispose();
+          final name = shortenFileName(
+            message.fileName,
+            maxWidth: constraints.maxWidth - suffixWidth,
+            style: style,
+            textScaler: textScaler,
+            textDirection: textDirection,
+            locale: Localizations.maybeLocaleOf(context),
+          );
+          return Text(
+            '$name$suffix',
+            style: style,
+            maxLines: 1,
+            softWrap: false,
+            overflow: TextOverflow.ellipsis,
+            semanticsLabel: '${message.fileName}$suffix',
+          );
+        },
       );
     } else {
       _log.fine('overview type ${message.runtimeType} has not been rendered');
