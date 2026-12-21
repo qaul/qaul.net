@@ -2978,7 +2978,7 @@ dependencies = [
 
 [[package]]
 name = "libqaul"
-version = "2.0.0-rc.9"
+version = "2.0.0-rc.10"
 dependencies = [
  "android_logger",
  "argon2",
@@ -3953,7 +3953,7 @@ dependencies = [
 
 [[package]]
 name = "qaul-cli"
-version = "2.0.0-rc.9"
+version = "2.0.0-rc.10"
 dependencies = [
  "argon2",
  "bs58",
@@ -3973,7 +3973,7 @@ dependencies = [
 
 [[package]]
 name = "qaul-proto"
-version = "2.0.0-rc.9"
+version = "2.0.0-rc.10"
 dependencies = [
  "prost",
  "prost-build",
@@ -4040,7 +4040,7 @@ dependencies = [
 
 [[package]]
 name = "qauld"
-version = "2.0.0-rc.9"
+version = "2.0.0-rc.10"
 dependencies = [
  "bs58",
  "clap",
@@ -4059,7 +4059,7 @@ dependencies = [
 
 [[package]]
 name = "qauld-ctl"
-version = "2.0.0-rc.9"
+version = "2.0.0-rc.10"
 dependencies = [
  "async-trait",
  "bs58",
@@ -4085,7 +4085,7 @@ dependencies = [
 
 [[package]]
 name = "qauld-rpc"
-version = "2.0.0-rc.9"
+version = "2.0.0-rc.10"
 dependencies = [
  "async-trait",
  "bs58",
