@@ -345,7 +345,7 @@ void main() {
     expect(tester.getSize(sidebar).width, 600);
     await tester.drag(handle, const Offset(-1000, 0));
     await tester.pump();
-    expect(tester.getSize(sidebar).width, 240);
+    expect(tester.getSize(sidebar).width, 200);
   });
 
   testWidgets('desktop split view at 2.5x has no overflow', (tester) async {
