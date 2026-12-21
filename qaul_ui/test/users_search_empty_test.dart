@@ -48,4 +48,39 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await tester.pump();
   });
+  testWidgets('unmatched search does not claim existing users are absent', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final container = ProviderContainer(
+      overrides: [
+        defaultUserProvider.overrideWith((_) => defaultUser),
+        qaulWorkerProvider.overrideWith((ref) => StubLibqaulWorker(ref)),
+      ],
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: materialAppWithLocalizations(BaseTab.users()),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 150));
+    await tester.pumpAndSettle();
+    expect(container.read(usersStoreProvider), isNotEmpty);
+    expect(find.byType(ListView), findsOneWidget);
+    await tester.enterText(find.byType(TextField).first, 'missing');
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pumpAndSettle();
+    expect(container.read(usersStoreProvider), isNotEmpty);
+    expect(find.text('not found'), findsOneWidget);
+    expect(find.text('No users added yet'), findsNothing);
+    await tester.enterText(find.byType(TextField).first, '');
+    await tester.pumpAndSettle();
+    expect(find.byType(ListView), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump();
+  });
 }
