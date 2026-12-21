@@ -6,15 +6,19 @@ void main() {
   testWidgets('sidebar bounds follow window width', (tester) async {
     const startKey = Key('start');
     const handleKey = Key('handle');
-    await tester.pumpWidget(const MaterialApp(
-      home: MediaQuery(
-        data: MediaQueryData(size: Size(1200, 800)),
-        child: ResizableSplitView(
-          startKey: startKey, handleKey: handleKey,
-          start: SizedBox(), end: SizedBox(),
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: MediaQuery(
+          data: MediaQueryData(size: Size(1200, 800)),
+          child: ResizableSplitView(
+            startKey: startKey,
+            handleKey: handleKey,
+            start: SizedBox(),
+            end: SizedBox(),
+          ),
         ),
       ),
-    ));
+    );
     await tester.drag(find.byKey(handleKey), const Offset(-1000, 0));
     await tester.pump();
     expect(tester.getSize(find.byKey(startKey)).width, 200);
