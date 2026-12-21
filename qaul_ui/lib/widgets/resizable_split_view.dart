@@ -3,8 +3,8 @@ part of 'widgets.dart';
 /// A [start] pane with a draggable divider and an [end] pane filling the rest.
 ///
 /// The start pane is [initialStartWidth] wide until the user drags the
-/// divider. Its width stays between [minStartWidth] and [maxStartFraction] of
-/// the available width, and follows window resizes. Dragging only rebuilds the
+/// divider. Its width stays between [minStartFraction] and [maxStartFraction] of
+/// the window width, and follows window resizes. Dragging only rebuilds the
 /// split, not the panes. With a [storageId], the chosen width survives the
 /// split being rebuilt, e.g. when the window crosses a layout breakpoint.
 class ResizableSplitView extends StatefulWidget {
@@ -13,7 +13,7 @@ class ResizableSplitView extends StatefulWidget {
     required this.start,
     required this.end,
     this.initialStartWidth = 300,
-    this.minStartWidth = 240,
+    this.minStartFraction = 1 / 6,
     this.maxStartFraction = 0.5,
     this.startKey,
     this.handleKey,
@@ -23,7 +23,7 @@ class ResizableSplitView extends StatefulWidget {
   final Widget start;
   final Widget end;
   final double initialStartWidth;
-  final double minStartWidth;
+  final double minStartFraction;
   final double maxStartFraction;
   final Key? startKey;
   final Key? handleKey;
@@ -65,10 +65,13 @@ class _ResizableSplitViewState extends State<ResizableSplitView> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final available = constraints.maxWidth;
-        final maxWidth = (available * widget.maxStartFraction)
-            .clamp(widget.minStartWidth, available)
+        final windowWidth = MediaQuery.sizeOf(context).width;
+        final maxWidth = (windowWidth * widget.maxStartFraction)
+            .clamp(0.0, available)
             .toDouble();
-        final minWidth = widget.minStartWidth.clamp(0.0, maxWidth).toDouble();
+        final minWidth = (windowWidth * widget.minStartFraction)
+            .clamp(0.0, maxWidth)
+            .toDouble();
         final startWidth = (_startWidth ?? widget.initialStartWidth)
             .clamp(minWidth, maxWidth)
             .toDouble();
