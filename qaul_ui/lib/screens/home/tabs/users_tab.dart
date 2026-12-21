@@ -123,7 +123,7 @@ class _UsersState extends _BaseTabState<_Users> {
           },
           child: SearchUserDecorator(builder: (_, users) {
             return EmptyStateTextDecorator(
-              l10n.emptyUsersList,
+              search.isActive ? l10n.notFoundErrorMessage : l10n.emptyUsersList,
               isEmpty: users.isEmpty,
               child: ListView.separated(
                 controller: _scrollController,
