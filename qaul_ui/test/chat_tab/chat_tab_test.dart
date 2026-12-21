@@ -18,6 +18,7 @@ import 'package:qaul_components/qaul_components.dart'
         ChatHeader,
         ChatMessageContextMenu,
         QaulChatBubble,
+        QaulAvatarBadge,
         QaulHeaderMoreGlyph,
         QaulTextScaler,
         QaulLoadingIndicator,
@@ -54,6 +55,8 @@ class TestUsersStore extends UsersStore {
 
   @override
   List<User> build() => users;
+
+  void setUsers(List<User> users) => state = users;
 }
 
 class TestUnreadChatRoomListNotifier extends ChatRoomListNotifier {
@@ -188,6 +191,36 @@ void main() {
     await tester.pumpWidget(wut);
     await tester.pump();
   }
+
+  testWidgets('direct chat avatar tracks the current peer connection state', (
+    tester,
+  ) async {
+    await pumpChatScreen(tester, buildDirectChat(), otherUser: otherUser);
+    final context = tester.element(find.byType(ChatScreen));
+    final container = ProviderScope.containerOf(context);
+    final store = container.read(usersStoreProvider.notifier) as TestUsersStore;
+
+    bool badgeVisible() => tester
+        .widgetList<QaulAvatarBadge>(
+          find.descendant(
+            of: find.byType(ChatHeader),
+            matching: find.byType(QaulAvatarBadge),
+          ),
+        )
+        .any((badge) => badge.isVisible);
+
+    expect(badgeVisible(), isFalse);
+    store.setUsers([
+      otherUser.copyWith(
+        availableTypes: {ConnectionType.internet: const ConnectionInfo()},
+      ),
+    ]);
+    await tester.pump();
+    expect(badgeVisible(), isTrue);
+    store.setUsers([otherUser.copyWith(availableTypes: {})]);
+    await tester.pump();
+    expect(badgeVisible(), isFalse);
+  });
 
   void expectSingleLineFileName(WidgetTester tester, String name) {
     final finder = find.byWidgetPredicate(
