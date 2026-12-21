@@ -244,7 +244,9 @@ class _ChatState extends _BaseTabState<_Chat> {
               },
               onRefresh: _refreshChatsAndInvites,
               isEmpty: listItemCount == 0,
-              emptyMessage: l10n.emptyChatsList,
+              emptyMessage: roomSearch.isActive
+                  ? l10n.notFoundErrorMessage
+                  : l10n.emptyChatsList,
               itemCount: listItemCount,
               itemBuilder: (_, i) {
                 final theme = Theme.of(context).textTheme;
