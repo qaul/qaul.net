@@ -46,4 +46,40 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('No chat rooms yet'), findsOneWidget);
   });
+  testWidgets('unmatched search does not claim existing chats are absent', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    TestChatRoomListNotifier.rooms = [buildGroupChat()];
+    final container = ProviderContainer(
+      overrides: [
+        defaultUserProvider.overrideWith((_) => defaultUser),
+        chatNotificationControllerProvider.overrideWithValue(
+          NullChatNotificationController(),
+        ),
+        chatRoomsProvider.overrideWith(TestChatRoomListNotifier.new),
+        usersStoreProvider.overrideWith(TestUsersStore.new),
+        qaulWorkerProvider.overrideWith((ref) => StubLibqaulWorker(ref)),
+      ],
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: materialAppWithLocalizations(BaseTab.chat()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(container.read(chatRoomsProvider), isNotEmpty);
+    await tester.enterText(find.byType(TextField).first, 'missing');
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
+    expect(container.read(chatRoomsProvider), isNotEmpty);
+    expect(find.text('not found'), findsOneWidget);
+    expect(find.text('No chat rooms yet'), findsNothing);
+    await tester.enterText(find.byType(TextField).first, '');
+    await tester.pumpAndSettle();
+    expect(container.read(chatRoomsProvider), isNotEmpty);
+    expect(find.text('not found'), findsNothing);
+  });
 }
