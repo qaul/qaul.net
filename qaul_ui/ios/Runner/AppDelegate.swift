@@ -3,7 +3,7 @@ import Flutter
 import Photos
 
 @main
-@objc class AppDelegate: FlutterAppDelegate, UIDocumentPickerDelegate {
+@objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate, UIDocumentPickerDelegate {
   // The document picker may retain the exported URL after this method returns.
   // Keep its temporary parent directory until the user finishes or cancels the
   // export, then remove only that directory.
@@ -14,14 +14,25 @@ import Photos
   ) -> Bool {
     BleBridge.register()
     NSLog("QAULBLE creating central")
-    let controller : FlutterViewController = window?.rootViewController as! FlutterViewController
-    let libqaulChannel = FlutterMethodChannel(name: "libqaul", binaryMessenger: controller.binaryMessenger)
-    let attachmentClipboardChannel = FlutterMethodChannel(name: "qaul/attachment_clipboard", binaryMessenger: controller.binaryMessenger)
-    let attachmentSaverChannel = FlutterMethodChannel(name: "qaul/attachment_saver", binaryMessenger: controller.binaryMessenger)
     if #available(iOS 10.0, *) {
       UNUserNotificationCenter.current().delegate = self as? UNUserNotificationCenterDelegate
     }
-    
+    // With the scene lifecycle UIKit no longer calls the app delegate's
+    // background/foreground methods, but still posts these notifications.
+    NotificationCenter.default.addObserver(self, selector: #selector(appDidEnterBackground), name: UIApplication.didEnterBackgroundNotification, object: nil)
+    NotificationCenter.default.addObserver(self, selector: #selector(appWillEnterForeground), name: UIApplication.willEnterForegroundNotification, object: nil)
+    return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+  }
+
+  // The window and its FlutterViewController belong to the scene now, so the
+  // channels are registered on the engine once the storyboard has created it.
+  func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
+    GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    let messenger = engineBridge.applicationRegistrar.messenger()
+    let libqaulChannel = FlutterMethodChannel(name: "libqaul", binaryMessenger: messenger)
+    let attachmentClipboardChannel = FlutterMethodChannel(name: "qaul/attachment_clipboard", binaryMessenger: messenger)
+    let attachmentSaverChannel = FlutterMethodChannel(name: "qaul/attachment_saver", binaryMessenger: messenger)
+
     libqaulChannel.setMethodCallHandler({
       (call: FlutterMethodCall, result: @escaping FlutterResult) -> Void in
       if ("start" == call.method) {
@@ -34,7 +45,7 @@ import Photos
           let ok = initialized()
           // If the app is launched straight into the background,
           // didEnterBackground will have fired too early, so sync now.
-          if ok == 1 && application.applicationState == .background {
+          if ok == 1 && UIApplication.shared.applicationState == .background {
               qaul_set_foreground(false)
           }
           result(ok)
@@ -112,20 +123,16 @@ import Photos
         URL(fileURLWithPath: path),
         name: name,
         kind: kind,
-        from: controller,
         result: result
       )
     })
-
-    GeneratedPluginRegistrant.register(with: self)
-    return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
     
   // Drop QUIC before iOS can suspend us: quinns UDP driver spins and causes crash on sockets iOS reclaims during 
   // suspension. The background task keeps awake long enough to rebuild TCP only and for
   // quinn to close properly while its sockets are still healthy.
-  override func applicationDidEnterBackground(_ application: UIApplication) {
-    super.applicationDidEnterBackground(application)
+  @objc private func appDidEnterBackground() {
+    let application = UIApplication.shared
     var task: UIBackgroundTaskIdentifier = .invalid
     task = application.beginBackgroundTask(withName: "qaul-drop-quic") {
       application.endBackgroundTask(task)
@@ -140,8 +147,7 @@ import Photos
     }
   }
 
-  override func applicationWillEnterForeground(_ application: UIApplication) {
-    super.applicationWillEnterForeground(application)
+  @objc private func appWillEnterForeground() {
     qaul_set_foreground(true)
   }
 
@@ -151,8 +157,12 @@ import Photos
 
   /// Saves photos and videos to the photo library; other files go through the system export
   /// dialog. Replies "saved" or "handedToSystem", always on the main thread.
-  private func saveAttachment(_ url: URL, name: String, kind: String, from controller: UIViewController, result: @escaping FlutterResult) {
+  private func saveAttachment(_ url: URL, name: String, kind: String, result: @escaping FlutterResult) {
     guard kind == "image" || kind == "video" else {
+      guard let controller = rootViewController() else {
+        result(FlutterError(code: "export_prepare_failed", message: "Could not prepare the attachment for export", details: "no window to present from"))
+        return
+      }
       let fileManager = FileManager.default
       let fallbackName = url.lastPathComponent
       let requestedName = URL(fileURLWithPath: name).lastPathComponent
@@ -207,6 +217,13 @@ import Photos
         status == .authorized ? save() : denied()
       }
     }
+  }
+
+  private func rootViewController() -> UIViewController? {
+    let windows = UIApplication.shared.connectedScenes
+      .compactMap { $0 as? UIWindowScene }
+      .flatMap { $0.windows }
+    return (windows.first { $0.isKeyWindow } ?? windows.first)?.rootViewController
   }
 
   func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
