@@ -10,6 +10,9 @@ PreferredSizeWidget qaulPageAppBar(
   double leadingVisualInkInset = 0,
   List<Widget> actions = const [],
   bool showBackButton = true,
+  bool showShadow = true,
+  VoidCallback? onSearchPressed,
+  String? searchTooltip,
 }) {
   return qc.QaulPageHeader(
     title: title,
@@ -18,6 +21,9 @@ PreferredSizeWidget qaulPageAppBar(
     leadingVisualGap: leadingVisualGap,
     leadingVisualInkInset: leadingVisualInkInset,
     actions: actions,
+    showShadow: showShadow,
+    onSearchPressed: onSearchPressed,
+    searchTooltip: searchTooltip,
     showBackButton: showBackButton,
     height: qc.qaulHeaderHeight(MediaQuery.textScalerOf(context)),
   );

@@ -33,6 +33,9 @@ class QaulPageHeader extends StatelessWidget implements PreferredSizeWidget {
     this.leadingVisualGap = kQaulHeaderVisualTitleGap,
     this.leadingVisualInkInset = 0,
     this.trailingGlyphWidth,
+    this.showShadow = true,
+    this.onSearchPressed,
+    this.searchTooltip,
   });
 
   final String title;
@@ -58,6 +61,9 @@ class QaulPageHeader extends StatelessWidget implements PreferredSizeWidget {
 
   /// See [QaulHeaderBar.trailingGlyphWidth].
   final double? trailingGlyphWidth;
+  final bool showShadow;
+  final VoidCallback? onSearchPressed;
+  final String? searchTooltip;
   final VoidCallback? onBackPressed;
   final String? backButtonTooltip;
   final bool showBackButton;
@@ -74,9 +80,27 @@ class QaulPageHeader extends StatelessWidget implements PreferredSizeWidget {
       onBackPressed: onBackPressed,
       backButtonTooltip: backButtonTooltip,
       hasSubtitle: subtitle != null && subtitle!.isNotEmpty,
-      actions: actions,
+      actions: [
+        if (onSearchPressed != null)
+          QaulHeaderIconButton(
+            tooltip:
+                searchTooltip ??
+                MaterialLocalizations.of(context).searchFieldLabel,
+            onPressed: onSearchPressed,
+            icon: Image.asset(
+              'assets/icons/simple_search.png',
+              package: 'qaul_components',
+              width: 20,
+              height: 20,
+            ),
+          ),
+        ...actions,
+      ],
+      showShadow: showShadow,
       height: height,
-      trailingGlyphWidth: trailingGlyphWidth,
+      trailingGlyphWidth:
+          trailingGlyphWidth ??
+          (onSearchPressed != null && actions.isEmpty ? 20 : null),
       startInset: leadingVisual == null
           ? _kTitleFirstStartInset
           : qaulEdgePadding(leadingVisualInkInset),
@@ -99,7 +123,9 @@ class QaulPageHeader extends StatelessWidget implements PreferredSizeWidget {
             SizedBox(width: leadingVisualGap)
           else if (showBackButton)
             const SizedBox(width: kQaulHeaderVisualTitleGap),
-          Expanded(child: QaulHeaderTitle(title: title, subtitle: subtitle)),
+          Expanded(
+            child: QaulHeaderTitle(title: title, subtitle: subtitle),
+          ),
         ],
       ),
     );

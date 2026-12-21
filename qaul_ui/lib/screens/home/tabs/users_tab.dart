@@ -11,6 +11,8 @@ class _UsersState extends _BaseTabState<_Users> {
   static const _pageSize = 50;
   late final ScrollController _scrollController;
   bool _isLoadingMore = false;
+  bool _isSearchOpen = false;
+  bool _hasScrolled = false;
   bool _hasMore = true;
   int _currentOffset = 0;
 
@@ -32,6 +34,9 @@ class _UsersState extends _BaseTabState<_Users> {
   }
 
   void _onScroll() {
+    final scrolled = _scrollController.offset > 0;
+    if (_hasScrolled != scrolled) setState(() => _hasScrolled = scrolled);
+    if (_isSearchOpen && !ref.read(usersSearchProvider).isActive) return;
     if (_scrollController.position.pixels <
         _scrollController.position.maxScrollExtent * 0.8) {
       return;
@@ -71,10 +76,9 @@ class _UsersState extends _BaseTabState<_Users> {
 
     setState(() => _isLoadingMore = true);
     try {
-      final result = await ref.read(usersStoreProvider.notifier).getMoreUsers(
-            _currentOffset,
-            limit: _pageSize,
-          );
+      final result = await ref
+          .read(usersStoreProvider.notifier)
+          .getMoreUsers(_currentOffset, limit: _pageSize);
       _updatePaginationFromResult(result);
     } finally {
       if (mounted) setState(() => _isLoadingMore = false);
@@ -101,7 +105,9 @@ class _UsersState extends _BaseTabState<_Users> {
     });
 
     final search = ref.watch(usersSearchProvider);
-    final isLoading = _isLoadingMore ||
+    final searchController = useTextEditingController();
+    final isLoading =
+        _isLoadingMore ||
         (search.isActive && search.isLoading && search.results.isEmpty);
 
     final l10n = AppLocalizations.of(context)!;
@@ -110,79 +116,113 @@ class _UsersState extends _BaseTabState<_Users> {
         context,
         title: l10n.usersNavButtonTooltip,
         showBackButton: false,
+        searchTooltip: l10n.searchUser,
+        showShadow:
+            !_isSearchOpen ||
+            _hasScrolled ||
+            Theme.of(context).brightness == Brightness.dark,
+        onSearchPressed: () {
+          setState(() {
+            _isSearchOpen = !_isSearchOpen;
+            _hasScrolled = false;
+          });
+          if (_scrollController.hasClients) _scrollController.jumpTo(0);
+          if (!_isSearchOpen) {
+            searchController.clear();
+            ref.read(usersSearchProvider.notifier).clear();
+            FocusScope.of(context).unfocus();
+          }
+        },
       ),
-      body: LoadingDecorator(
-        isLoading: isLoading,
-        child: RefreshIndicator(
-          onRefresh: () async {
-            if (ref.read(usersSearchProvider).isActive) {
-              await ref.read(usersSearchProvider.notifier).refresh();
-            } else {
-              await _refreshUsers();
-            }
-          },
-          child: SearchUserDecorator(builder: (_, users) {
-            return EmptyStateTextDecorator(
-              l10n.emptyUsersList,
-              isEmpty: users.isEmpty,
-              child: ListView.separated(
-                controller: _scrollController,
-                physics: const AlwaysScrollableScrollPhysics(),
-                itemCount: users.length,
-                separatorBuilder: (_, _) => const Divider(height: 12.0),
-                itemBuilder: (_, i) {
-                  final user = users[i];
-                  var theme = Theme.of(context).textTheme;
-                  var hasConnections =
-                      user.availableTypes != null && user.availableTypes!.isNotEmpty;
-
-                  var userId = Text(
-                    'ID: ${user.idBase58}',
-                    style: theme.bodySmall!.copyWith(fontSize: 10),
-                  );
-                  var content = !hasConnections
-                      ? userId
-                      : Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            userId,
-                            if (hasConnections) ...[
-                              const SizedBox(height: 8),
-                              _AvailableConnections(user: user),
-                            ],
-                          ],
-                        );
-
-                  return DisabledStateDecorator(
-                    isDisabled: user.isBlocked ?? false,
-                    ignorePointer: false,
-                    child: QaulListTile.user(
-                      user,
-                      content: content,
-                      isThreeLine: hasConnections,
-                      trailingIcon: (user.isVerified ?? false)
-                          ? const Icon(Icons.verified_user, size: 24)
-                          : const SizedBox(),
-                      trailingInkInset: (user.isVerified ?? false)
-                          ? qaulIconInkInset(24)
-                          : 0,
-                      tapRoutesToDetailsScreen: true,
-                    ),
-                  );
+      body: Column(
+        children: [
+          if (_isSearchOpen)
+            QaulSimpleSearchField(
+              controller: searchController,
+              hintText: l10n.searchUser,
+              autofocus: true,
+              onChanged: ref.read(usersSearchProvider.notifier).setQuery,
+            ),
+          Expanded(
+            child: LoadingDecorator(
+              isLoading: isLoading,
+              child: RefreshIndicator(
+                onRefresh: () async {
+                  if (ref.read(usersSearchProvider).isActive) {
+                    await ref.read(usersSearchProvider.notifier).refresh();
+                  } else {
+                    await _refreshUsers();
+                  }
                 },
+                child: SearchUserDecorator(
+                  showSearchField: false,
+                  hideUnfiltered: _isSearchOpen,
+                  builder: (_, users) {
+                    return EmptyStateTextDecorator(
+                      l10n.emptyUsersList,
+                      isEmpty:
+                          users.isEmpty && (!_isSearchOpen || search.isActive),
+                      child: ListView.separated(
+                        controller: _scrollController,
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        itemCount: users.length,
+                        separatorBuilder: (_, _) => const Divider(height: 12.0),
+                        itemBuilder: (_, i) {
+                          final user = users[i];
+                          var theme = Theme.of(context).textTheme;
+                          var hasConnections =
+                              user.availableTypes != null &&
+                              user.availableTypes!.isNotEmpty;
+
+                          var userId = Text(
+                            'ID: ${user.idBase58}',
+                            style: theme.bodySmall!.copyWith(fontSize: 10),
+                          );
+                          var content = !hasConnections
+                              ? userId
+                              : Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    userId,
+                                    if (hasConnections) ...[
+                                      const SizedBox(height: 8),
+                                      _AvailableConnections(user: user),
+                                    ],
+                                  ],
+                                );
+
+                          return DisabledStateDecorator(
+                            isDisabled: user.isBlocked ?? false,
+                            ignorePointer: false,
+                            child: QaulListTile.user(
+                              user,
+                              content: content,
+                              isThreeLine: hasConnections,
+                              trailingIcon: (user.isVerified ?? false)
+                                  ? const Icon(Icons.verified_user, size: 24)
+                                  : const SizedBox(),
+                              trailingInkInset: (user.isVerified ?? false)
+                                  ? qaulIconInkInset(24)
+                                  : 0,
+                              tapRoutesToDetailsScreen: true,
+                            ),
+                          );
+                        },
+                      ),
+                    );
+                  },
+                ),
               ),
-            );
-          }),
-        ),
+            ),
+          ),
+        ],
       ),
     );
   }
 }
 
 class _AvailableConnections extends StatelessWidget {
-  const _AvailableConnections({
-    required this.user,
-  });
+  const _AvailableConnections({required this.user});
 
   final User user;
 
@@ -202,11 +242,14 @@ class _AvailableConnections extends StatelessWidget {
     );
   }
 
-  bool get _hasBluetooth => user.availableTypes!.keys.contains(ConnectionType.ble);
+  bool get _hasBluetooth =>
+      user.availableTypes!.keys.contains(ConnectionType.ble);
 
   bool get _hasLan => user.availableTypes!.keys.contains(ConnectionType.lan);
 
-  bool get _hasLocal => user.availableTypes!.keys.contains(ConnectionType.local);
+  bool get _hasLocal =>
+      user.availableTypes!.keys.contains(ConnectionType.local);
 
-  bool get _hasInternet => user.availableTypes!.keys.contains(ConnectionType.internet);
+  bool get _hasInternet =>
+      user.availableTypes!.keys.contains(ConnectionType.internet);
 }
