@@ -17,8 +17,10 @@ steps:
       name: Install dlltool via MSYS2
       shell: powershell.exe
       command: |
-        choco install msys2 -y
-        C:\tools\msys64\usr\bin\bash.exe -lc "pacman -S --noconfirm mingw-w64-x86_64-toolchain"
+        # MSYS2 skips its first-run setup (incl. the pacman keyring) when $HOME
+        # already exists, as it can on CI, so initialise the keyring explicitly.
+        choco install msys2 -y --params "/NoUpdate"
+        C:\tools\msys64\usr\bin\bash.exe -lc "pacman-key --init && pacman-key --populate msys2 && GNUPGHOME=/etc/pacman.d/gnupg gpgconf --kill all && pacman -Sy --noconfirm mingw-w64-x86_64-toolchain"
   - run:
       name: Install Rust
       command: |

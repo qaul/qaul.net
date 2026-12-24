@@ -217,7 +217,7 @@ executors:
         environment:
             CARGO_NET_GIT_FETCH_WITH_CLI: "true"
         macos:
-            xcode: 26.3.0
+            xcode: 27.2.0
         resource_class: m4pro.medium
         shell: /bin/bash --login -o pipefail
         working_directory: ~/qaul.net
@@ -655,8 +655,10 @@ jobs:
                 shell: powershell.exe
             - run:
                 command: |
-                    choco install msys2 -y
-                    C:\tools\msys64\usr\bin\bash.exe -lc "pacman -S --noconfirm mingw-w64-x86_64-toolchain"
+                    # MSYS2 skips its first-run setup (incl. the pacman keyring) when $HOME
+                    # already exists, as it can on CI, so initialise the keyring explicitly.
+                    choco install msys2 -y --params "/NoUpdate"
+                    C:\tools\msys64\usr\bin\bash.exe -lc "pacman-key --init && pacman-key --populate msys2 && GNUPGHOME=/etc/pacman.d/gnupg gpgconf --kill all && pacman -Sy --noconfirm mingw-w64-x86_64-toolchain"
                 name: Install dlltool via MSYS2
                 shell: powershell.exe
             - run:

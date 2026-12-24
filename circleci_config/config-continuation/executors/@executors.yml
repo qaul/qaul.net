@@ -28,7 +28,7 @@ rust-linux-arm:
     CARGO_NET_GIT_FETCH_WITH_CLI: "true"
 rust-macos:
   macos:
-      xcode: 26.3.0
+      xcode: 27.2.0
   resource_class: m4pro.medium
   working_directory: ~/qaul.net
   shell: /bin/bash --login -o pipefail
