@@ -54,8 +54,8 @@ flutter-android:
     FASTLANE_LANE: upload_beta_playstore
     LANG: en_US.UTF-8
     LC_ALL: en_US.UTF-8
-    _JAVA_OPTIONS: "-Xmx2048m"
-    GRADLE_OPTS: '-Dorg.gradle.jvmargs="-Xmx2048m"'
+    _JAVA_OPTIONS: "-Xmx3g"
+    GRADLE_OPTS: '-Dorg.gradle.jvmargs="-Xmx3g"'
     SUPPLY_JSON_KEY: ~/qaul.net/qaul_ui/android/fastlane/google-credentials.json
     FLUTTER_VERSION: "3.47.9"
     REPO_URL: "https://github.com/qaul/qaul.net"

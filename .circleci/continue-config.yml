@@ -135,11 +135,11 @@ executors:
         docker:
             - image: cimg/android:2026.03.1
         environment:
-            _JAVA_OPTIONS: -Xmx2048m
+            _JAVA_OPTIONS: -Xmx3g
             FASTLANE_LANE: upload_beta_playstore
             FL_OUTPUT_DIR: output
             FLUTTER_VERSION: 3.47.9
-            GRADLE_OPTS: -Dorg.gradle.jvmargs="-Xmx2048m"
+            GRADLE_OPTS: -Dorg.gradle.jvmargs="-Xmx3g"
             LANG: en_US.UTF-8
             LC_ALL: en_US.UTF-8
             REPO_URL: https://github.com/qaul/qaul.net
