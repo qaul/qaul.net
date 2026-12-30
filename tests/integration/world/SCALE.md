@@ -257,8 +257,30 @@ a world over 200 devices), with a progress line every minute:
 - members know only the people in their own network;
 - every gateway knows everyone in the world who can be reached.
 
+Then it sends messages, at the agreed time plus the check's window plus 5
+minutes (35 minutes after 15:30 in a world over 200 devices, 15 in a
+smaller one). By then every computer's check is over. `dial` prints the
+time when it starts. Every computer works out the same list of pairs from
+the world, and does its own half of each, at the same moment:
+- the sender's computer looks the recipient up by name on one of its own
+  gateways, creates a group, invites them, waits until they join, and sends
+  5 messages, 2 seconds apart;
+- the recipient's computer accepts the invitation and collects the messages,
+  with qaul's own sent and received times.
+
+The pairs: inside one radio network, between two networks on one computer,
+every direction between computers, to and from people abroad, from a
+community with no gateway of its own, and from the island, which is
+expected not to arrive. This takes a few minutes, and prints this
+computer's half of each pair. `-m 0` skips the messages; `-m 10` sends 10
+per pair. Every computer must give the same `-s`, if any, so they all start
+together.
+
 It ends with this computer's load since `up` (see below), then
 `SITE: dial ok, check passed`, or with what failed. The devices keep running.
+
+Each computer also notes its bytes over the real Internet at the dial,
+after the check, before and after the messages, and at `finish`.
 
 From `up` to `finish`, every computer records its load every 30 seconds:
 load, free memory, the memory qaul uses, and free disk. In another terminal,
@@ -290,8 +312,20 @@ It puts the four archives together and checks what no single computer can:
 - their clocks agreed, and they connected at the same time;
 - each connection between computers reached the right device.
 
-It prints one line per computer, then each computer's peak load, and ends
-with any problem found.
+It prints one line per computer and each computer's peak load. Then:
+- **messages**, both ends of every pair joined: by kind and by direction
+  between computers, how many arrived, how long the first message and the
+  later ones took, how long the invitation took and the recipient took to
+  join, then every pair that didn't get through and where it stopped. A
+  time between two computers includes the difference between their clocks;
+  the clocks as each computer read them at `up` are listed;
+- **data over the real Internet**, from each computer's own counters, while
+  the world formed, once it had settled, and during the messages;
+- **qaul's routing data per device**, from each device's own counters, for
+  the same three windows, and how much extra the messages cost.
+
+It ends with any problem found. `../lab/overhead.py` on the merged folder
+gives the routing data in full detail, kind by kind.
 
 ### If something goes wrong
 

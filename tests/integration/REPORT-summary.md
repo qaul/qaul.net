@@ -183,8 +183,9 @@ round a loop of 2 to 16 devices, never reaching it.
 - Chat messages use the same routes, so they would have gone in circles too.
 - The laptop's villages, up to 30 devices, ran the same build and had no loops.
 - Why the routes form loops is not known yet.
-- One run. Logs: `runs/scale-full-pair-server-v2-20261215T052644Z` on the
-  server.
+- One run. Its full logs were deleted on 16 December. The forwards from the two
+  10-second windows in the table, and the script that found the loops, were
+  kept.
 
 ## What still needs work
 

@@ -34,6 +34,8 @@
 #   hostlink.sh admit IP                         also forward from IP, while running
 #   hostlink.sh down                             remove every link, forward and table
 #   hostlink.sh status
+#   hostlink.sh counters                         "ID UP_BYTES DOWN_BYTES" per link:
+#                                                what each node sent and got through it
 set -eu
 
 TABLE=qaul_hostlink
@@ -176,6 +178,16 @@ status() {
   nft list table ip "$FWD_TABLE" 2>/dev/null || true
 }
 
+counters() {
+  # The host receives what the node sends, so rx here is the node's upload
+  # (egress.sh counters reads its qe-* links the same way).
+  awk '/^ *qh-/ {
+    sub(/^ */, ""); split($0, f, /[: ]+/)
+    id = f[1]; sub(/^qh-/, "", id)
+    print id, f[2], f[10]
+  }' /proc/net/dev
+}
+
 cmd="${1:-}"; [ $# -gt 0 ] && shift
 case "$cmd" in
   up) up "$@" ;;
@@ -183,5 +195,6 @@ case "$cmd" in
   admit) admit "$@" ;;
   down) down ;;
   status) status ;;
-  *) die "usage: hostlink.sh up ID... | forward HOME_IP[,IP...] PUB:ID:PORT... | admit IP | down | status" ;;
+  counters) counters ;;
+  *) die "usage: hostlink.sh up ID... | forward HOME_IP[,IP...] PUB:ID:PORT... | admit IP | down | status | counters" ;;
 esac

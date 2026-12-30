@@ -17,14 +17,21 @@
 #       (results/site-load-WORLD-SITE-v2.txt).
 #       -r REV   refuse unless the checkout is at REV (a commit's start)
 #       -S IP    the public computer's address (default: from the world)
-#   site.sh dial WORLD SITE HH:MM [-s SECS] [-w SECS]
+#   site.sh dial WORLD SITE HH:MM [-s SECS] [-w SECS] [-m N]
 #       Wait for the agreed time (UTC, today; "now" to go at once), dial
 #       this computer's Internet links, wait up to -w SECS for every link to
 #       and from it to come up, then check its devices with check.py: links,
 #       gateway role, spheres, containment, and every gateway's directory
 #       against the whole world, re-read for up to -s SECS after the agreed
 #       time. Defaults: -w 300 -s 600; for a world over 200 devices -w 600
-#       -s 1800. The lab keeps running.
+#       -s 1800.
+#       Then messages (scale_traffic.py): at the agreed time + SECS + 5
+#       minutes, when every computer's check is over, this computer does its
+#       half of every pair: N messages each (default 5; -m 0: none). Every
+#       computer must give the same -s, so they all start together.
+#       This computer's bytes over the real Internet are noted at the dial,
+#       after the check, around the messages and at finish
+#       (results/site-bytes-WORLD-SITE-v2.txt). The lab keeps running.
 #   site.sh finish
 #       Archive every device's log and this run's results, scan them for
 #       sphere crossings and rejected routing messages, take everything
@@ -91,6 +98,37 @@ load_stop() {
 }
 
 [[ $EUID -eq 0 ]] || { echo "run it with sudo: sudo $0 $*"; exit 1; }
+# What this computer's devices have sent and got over the real Internet
+# since up, appended to results/site-bytes-$1.txt as "@ $2 EPOCH SOURCE"
+# and "ID UP_BYTES DOWN_BYTES" lines: a home computer's ways out to the
+# public computer (egress.sh), or the public computer's links to its
+# servers (hostlink.sh). Nothing to note on a computer with neither.
+bytes_snapshot() {
+  local f="$RESULTS/site-bytes-$1.txt" src
+  if [[ -n $(marker SERVER_IP) ]]; then
+    src=egress
+  elif ip -br link show 2>/dev/null | grep -q '^qh-'; then
+    src=hostlink
+  else
+    return 0
+  fi
+  { echo "@ $2 $(date +%s.%N) $src"; "$SUITE/$src.sh" counters; } >> "$f"
+  owned "$f"
+}
+
+# Sleep until epoch $1, saying how long is left each minute and in the last
+# ten seconds.
+wait_until() {
+  local now left
+  while :; do
+    now="$(date +%s)"
+    (( now >= $1 )) && break
+    left=$(( $1 - now ))
+    (( left % 60 == 0 || left <= 10 )) && echo "  $left s"
+    sleep 1
+  done
+}
+
 # A fresh clone has no results folder (it is in .gitignore).
 [[ -d $RESULTS ]] || { mkdir -p "$RESULTS" && owned "$RESULTS"; } || exit 1
 # shellcheck source=common.sh
@@ -303,14 +341,15 @@ EOF
 }
 
 cmd_dial() {
-  [[ $# -ge 3 ]] || die "usage: site.sh dial WORLD SITE HH:MM [-s SECS] [-w SECS]"
+  [[ $# -ge 3 ]] || die "usage: site.sh dial WORLD SITE HH:MM [-s SECS] [-w SECS] [-m N]"
   load_site "$1" "$2"; local at="$3"; shift 3
-  local settle=600 wait_links=300 opt OPTIND=1
+  local settle=600 wait_links=300 messages=5 opt OPTIND=1
   if (( $(env_of WORLD_NODES) > 200 )); then settle=1800; wait_links=600; fi
-  while getopts "s:w:" opt; do
+  while getopts "s:w:m:" opt; do
     case "$opt" in
       s) settle="$OPTARG" ;;
       w) wait_links="$OPTARG" ;;
+      m) messages="$OPTARG" ;;
       *) die "unknown option; see the top of $0" ;;
     esac
   done
@@ -328,14 +367,16 @@ cmd_dial() {
     (( T0 < now - 90 )) && die "$at UTC has passed (it is $(date -u +%H:%M) UTC now)"
     (( T0 > now + 43200 )) && die "$at UTC is more than 12 hours away; is that the right time?"
   fi
+  [[ $messages =~ ^[0-9]+$ ]] || die "-m takes a number of messages, got '$messages'"
+  # Every computer's check is over by T0 + settle; the margin covers its
+  # last reads. A group invitation makes two people known to each other,
+  # which a check still running would count as a leak.
+  local MSG_AT=$(( T0 + settle + 300 ))
   step "waiting for $(date -u -d "@$T0" +%H:%M:%S) UTC"
-  while :; do
-    now="$(date +%s)"
-    (( now >= T0 )) && break
-    local left=$(( T0 - now ))
-    (( left % 60 == 0 || left <= 10 )) && echo "  $left s"
-    sleep 1
-  done
+  if (( messages > 0 )); then
+    echo "  messages at $(date -u -d "@$MSG_AT" +%H:%M:%S) UTC, after every computer's check"
+  fi
+  wait_until "$T0"
 
   local FAR=() SERVER_IP
   SERVER_IP="$(marker SERVER_IP)"
@@ -344,6 +385,8 @@ cmd_dial() {
   fi
   local TAG="$WORLD-$SITE-v2"
   cd "$SUITE" || exit 1
+  rm -f "$RESULTS/site-bytes-$TAG.txt"
+  bytes_snapshot "$TAG" dial
   step "phase 2: dial this computer's links at $(date -u +%T.%3N) UTC"
   ./wire.py phase2 --roles "$ROLES" --hybrid --side "$SITE" "${FAR[@]}" --settle 15 \
     --wait-links "$wait_links"
@@ -361,6 +404,21 @@ cmd_dial() {
     } > "$RESULTS/site-egress-$TAG.txt"
     owned "$RESULTS/site-egress-$TAG.txt"
   fi
+  bytes_snapshot "$TAG" settled
+
+  if (( messages > 0 )); then
+    step "messages at $(date -u -d "@$MSG_AT" +%H:%M:%S) UTC: this computer's half of every pair"
+    if (( $(date +%s) > MSG_AT )); then
+      echo "  the check ended after that time: starting now (the other computers' halves wait"
+      echo "  several minutes for this one's)"
+    fi
+    wait_until "$MSG_AT"
+    bytes_snapshot "$TAG" messages-start
+    ./scale_traffic.py run --roles "$ROLES" --site "$SITE" --start "$MSG_AT" --tag "m$T0" \
+      --messages "$messages" --json "$RESULTS/site-messages-$TAG.json"
+    owned "$RESULTS/site-messages-$TAG.json" 2>/dev/null
+    bytes_snapshot "$TAG" messages-end
+  fi
   echo
   echo "load since up: $(./siteinfo.py load "$RESULTS/site-load-$TAG.txt" 2>/dev/null)"
   echo
@@ -377,6 +435,7 @@ cmd_finish() {
   [[ -n $SITE ]] || die "nothing to finish: no site.sh run is up (see $MARKER)"
   local TAG="$WORLD-$SITE-v2"
   load_stop
+  bytes_snapshot "$TAG" finish
   if [[ -n $(marker SERVER_IP) ]]; then
     { echo "# id up_bytes down_bytes over the real Internet, at finish"
       "$SUITE/egress.sh" counters
@@ -460,6 +519,6 @@ case "$cmd" in
   finish) cmd_finish ;;
   admit) cmd_admit "$@" ;;
   status) cmd_status ;;
-  *) echo "usage: site.sh up WORLD SITE [-r REV] [-S IP] | dial WORLD SITE HH:MM [-s SECS] [-w SECS] | finish | admit IP | status"
+  *) echo "usage: site.sh up WORLD SITE [-r REV] [-S IP] | dial WORLD SITE HH:MM [-s SECS] [-w SECS] [-m N] | finish | admit IP | status"
      exit 2 ;;
 esac

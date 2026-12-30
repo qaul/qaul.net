@@ -18,7 +18,10 @@ world, and it checks what no single computer could:
 
 Then one line per computer: links up, gateway directories complete, members
 who know users outside their sphere, sphere crossings and rejected routing
-messages.
+messages; each computer's load; and, from scale_report.py, the messages
+(both ends of every pair joined) and the data use: bytes over the real
+Internet and qaul's routing data per device, while the world formed, once it
+had settled, and during the messages.
 
 The archives come from other people's computers, so a .tgz is unpacked with
 tarfile's "data" filter (no links out, no absolute paths, no devices) and
@@ -38,6 +41,7 @@ import shutil
 import sys
 import tarfile
 
+import scale_report
 from siteinfo import load_summary
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -111,6 +115,7 @@ def load(archive: str) -> dict:
             decode = next((l.split()[1] for l in f if l.startswith("total ")), None)
     load_files = sorted(glob.glob(os.path.join(archive, "results", "site-load-*.txt")))
     load_sum = load_summary(load_files[-1]) if load_files else None
+    msgs, snaps = scale_report.load_site_files(os.path.join(archive, "results"))
     scan = None
     if os.path.isfile(os.path.join(archive, "sphere-scan.json")):
         with open(os.path.join(archive, "sphere-scan.json")) as f:
@@ -118,7 +123,7 @@ def load(archive: str) -> dict:
     return {"path": archive, "run": run, "roles": roles, "roles_sha": sha(roles_path),
             "check": max(checks, key=lambda x: x[0])[1] if checks else None,
             "nodes": nodes, "decode": int(decode) if decode is not None else None,
-            "scan": scan, "load": load_sum}
+            "scan": scan, "load": load_sum, "messages": msgs, "bytes": snaps}
 
 
 def node_ids(archive: str, nid: str) -> dict:
@@ -273,8 +278,23 @@ def main() -> int:
             "clock": r["run"].get("CLOCK_OFFSET", "?"),
             "load": r["load"],
         })
+    # Messages: both halves of every pair. A computer without its half, when
+    # another has one, ran dial with -m 0 or stopped before the messages.
+    files = {s: r["messages"] for s, r in by_site.items() if r["messages"]}
+    pairs, minfo = scale_report.join_pairs(files, problems)
+    if files:
+        for s in by_site:
+            if s not in files:
+                warnings.append(f"{s}: no message results (dial -m 0, or stopped before them)")
+        with open(os.path.join(out, "results", "messages.json"), "w") as f:
+            json.dump({"info": minfo, "pairs": pairs}, f, indent=1)
+    checks = [r["check"] for r in by_site.values() if r["check"]]
+
     summary = {"world": world, "out": out, "sites": rows, "problems": problems,
                "warnings": warnings, "far_ends_checked": far_checked}
+    if pairs:
+        d, n, wrong = scale_report.message_verdict(pairs, minfo["messages"])
+        summary["messages"] = {"delivered": d, "sent": n, "pairs_wrong": wrong}
     with open(os.path.join(out, "summary.json"), "w") as f:
         json.dump(summary, f, indent=1)
 
@@ -305,7 +325,21 @@ def main() -> int:
                   f"{str(l['mem_avail_min_gb']) + ' of ' + str(l['mem_total_gb']) + ' GB':>19}  "
                   f"{str(l['qaul_max_gb']) + ' GB':>10}  "
                   f"{str(l['qaul_per_device_mb'] or '?') + ' MB':>8}")
-    print(f"far ends checked against their real ids: {far_checked}")
+    clocks = {s: r["run"].get("CLOCK_OFFSET", "?") for s, r in by_site.items()}
+    for line in scale_report.message_lines(pairs, minfo, clocks):
+        print(line)
+    for line in scale_report.internet_lines({s: r["bytes"] for s, r in by_site.items()}):
+        print(line)
+    windows = scale_report.windows_of(checks, minfo)
+    if windows:
+        print(f"\nreading qaul's traffic counters from {len(seen)} logs ...", flush=True)
+        for line in scale_report.per_device_lines(out, windows):
+            print(line)
+    print(f"\nfar ends checked against their real ids: {far_checked}")
+    if pairs:
+        d, n, wrong = scale_report.message_verdict(pairs, minfo["messages"])
+        print(f"messages: {d} of {n} arrived"
+              + (f"; {wrong} pair(s) went wrong (listed above)" if wrong else ""))
     for w in warnings:
         print(f"warning: {w}")
     for p in problems:

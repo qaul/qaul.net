@@ -31,6 +31,9 @@ Phases are cut from what the archive already holds:
   formation       the dial (world-check t0) to the check's verdict
   join-<step>     stagger runs: one community's dial to the next's
   quiet           run.sh -q: the steady-state window
+  settled         a scale run (site.sh): the last computer's verdict to the
+                  messages, the baseline for...
+  messages        ...scale_traffic.py's messages, every computer's together
   <scenario>:<p>  scenario.py's phases (baseline, fault, recovery, ...)
   <scenario>:event  every phase after the baseline, as one window
   whole           first line to last line
@@ -170,9 +173,8 @@ def find_phases(archive: str, nodes: dict) -> list:
     checks = results(archive, "world-check")
     staggers = results(archive, "stagger")
     check_end = None
-    if checks:
-        c = checks[-1]
-        check_end = c["t0"] + c.get("judged_at_s", 0)
+    if checks:  # a scale run has one per computer: the last verdict ends forming
+        check_end = max(c["t0"] + c.get("judged_at_s", 0) for c in checks)
     first_dial = None
     if staggers:
         s = staggers[-1]
@@ -182,7 +184,7 @@ def find_phases(archive: str, nodes: dict) -> list:
             end = steps[i + 1]["t_abs"] if i + 1 < len(steps) else (check_end or last)
             phases.append((f"join-{e['step']}", e["t_abs"], end))
     elif checks:
-        first_dial = checks[-1]["t0"]
+        first_dial = min(c["t0"] for c in checks)
         phases.append(("formation", first_dial, check_end))
     if first_dial and first_dial - first >= 2 * LINE_INTERVAL_S:
         phases.insert(0, ("bring-up", first, first_dial))
@@ -191,6 +193,13 @@ def find_phases(archive: str, nodes: dict) -> list:
                      f"{LINE_INTERVAL_S:.0f}s lines: it is inside the first formation/join window")
     for q in results(archive, "quiet"):
         phases.append(("quiet", q["t_start"], q["t_end"]))
+    msgs = results(archive, "site-messages")
+    if msgs:
+        m_start = min(m["start"] for m in msgs)
+        m_end = max(m["end"] for m in msgs)
+        if check_end and m_start > check_end:
+            phases.append(("settled", check_end, m_start))
+        phases.append(("messages", m_start, m_end))
     for sc in results(archive, "scenario"):
         ev = sc["events"]
         t_end = sc.get("t_end")
@@ -569,6 +578,8 @@ def main() -> None:
         base = None
         if part and part != "baseline":
             base = quiet or next((p for p in phases if p[0] == f"{scen}:baseline"), None)
+        elif name == "messages":
+            base = next((p for p in phases if p[0] == "settled"), None)
         if base is not None:
             base_rates = {}
             for nid, node in nodes.items():
